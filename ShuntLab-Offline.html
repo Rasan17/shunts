@@ -416,7 +416,7 @@ dialog::backdrop{background:#0e263e61}
     <label class="checkline distalLink"><input type="checkbox" id="distLinked">Link distal pressure to tilt</label>
     <div id="outletLink" hidden>
      <div id="outletEnd"></div>
-     <p class="hint">Set the absolute upright pressure here. Edit the supine pressure under <strong>Pressures &amp; tube</strong>. Both endpoints are illustrative.</p>
+     <p class="hint">Set the absolute pressure at 90° here and the supine pressure under <strong>Pressures &amp; tube</strong>. Both are illustrative.</p>
     </div>
     <div class="outletStatus"><span id="outletNow"></span><button class="textbtn" data-pane-link="fluid">Edit</button></div>
    </div>
@@ -430,6 +430,7 @@ dialog::backdrop{background:#0e263e61}
      <h4>Gravitational valve</h4>
      <div id="valve"></div>
      <div id="axis"></div>
+     <div class="ends" id="offsetSign"><span>− Posterior</span><span>+ Anterior</span></div>
      <div class="axisLine"><svg viewBox="0 0 60 40" width="60" height="40" role="img" aria-label="Body and valve axes" id="axisIcon"></svg><div><span id="axisReading"></span><small>Dashed body · solid valve</small></div><button class="textbtn" id="align">Align</button></div>
      <div class="settings" id="openNow"></div>
      <p class="hint">For combined valve settings, set fixed DP to 0. For a separate gravity unit, enter its added pressures.</p>
@@ -495,7 +496,7 @@ dialog::backdrop{background:#0e263e61}
 <section id="evidence" class="page reading" hidden></section>
 <noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
 </main>
-<footer class="wrap"><span>ShuntLab 1.1.2 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<footer class="wrap"><span>ShuntLab 1.1.3 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
@@ -503,11 +504,11 @@ dialog::backdrop{background:#0e263e61}
 const mod_model=(()=>{
 // Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-const release='ShuntLab 1.1.2';
+const release='ShuntLab 1.1.3';
 function display(x,d=2){
  return (Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d)).replaceAll('-','−');
 }
-const base={prox:10,dist:0,distLinked:false,dist90:15,offset:0,height:0,span:50,linked:true,angle:0,open:5,g0:0,g90:20,
+const base={prox:10,dist:0,distLinked:false,dist90:20,offset:0,height:0,span:50,linked:true,angle:0,open:5,g0:0,g90:20,
  len:60,dia:1.2,mu:.7,extra:0,asd:false,position:20,tissue:5};
 const upright={...base,angle:90};
 const cases=[
@@ -520,16 +521,16 @@ const cases=[
  {title:'Intermediate tilt',subtitle:'30° vs 60° with a 5/25 valve',plot:'angle:flow',pane:'devices',states:[{...base,angle:30,open:0,g0:5,g90:25},{...base,angle:60,open:0,g0:5,g90:25}]},
  {title:'Anti-siphon position',subtitle:'Upright at 20% vs 80% along the tube',plot:'position:flow',pane:'devices',states:[{...upright,asd:true},{...upright,asd:true,position:80}]},
  {title:'With and without ASD',subtitle:'Upright with the device at 80% in B',plot:'angle:flow',pane:'devices',states:[upright,{...upright,asd:true,position:80}]},
- {title:'Distal pressure with tilt',subtitle:'Fixed vs 0 to 15 cmH₂O with posture',plot:'angle:flow',pane:'fluid',states:[upright,{...upright,distLinked:true}]},
+ {title:'Distal pressure with tilt',subtitle:'Fixed vs 0 to 15 cmH₂O with posture',plot:'angle:flow',pane:'fluid',states:[upright,{...upright,distLinked:true,dist90:15}]},
  {title:'Gravity unit alignment',subtitle:'Aligned vs +30° with the body horizontal',plot:'angle:threshold',pane:'devices',states:[base,{...base,offset:30}]},
  {title:'Nominal vs effective bore',subtitle:'90 cm tubing, 1.20 vs 1.00 mm',plot:'dia:total',pane:'fluid',states:[{...base,len:90},{...base,len:90,dia:1}]}
 ];
 const fields = [
  ['prox','Proximal pressure','P',-20,40,.1,'Inlet pressure at the proximal tip. Use the same pressure reference as the distal tip.'],
  ['dist','Distal pressure','P',-15,35,.1,'Outlet compartment pressure at the distal tip. Raising it opposes forward flow. When linked to angle, this field specifies the supine endpoint.'],
- ['dist90','Upright distal','P',-15,35,.1,'Absolute outlet pressure at 90°, using the same reference as the supine value. This is a hypothetical endpoint. Only used when distal pressure is linked.'],
- ['offset','Valve angle offset','°',-90,90,1,'Signed difference between the axis of the gravity unit and the body in one plane. Positive adds to body tilt. Zero aligns the two. Only the gravity unit responds to this offset.'],
- ['span','Upright height','cm',0,80,1,'Vertical drop between tips at 90°. When linked, the current drop is this height multiplied by the sine of the body angle.'],
+ ['dist90','Upright distal','P',-15,35,.1,'Absolute outlet pressure at 90°, using the same reference as the supine value. The starting value of 20 cmH₂O (about 14.7 mmHg) illustrates the seated group mean in Kajimoto et al. [9]. It is adjustable and only used with the distal link. The worked comparison uses 15 cmH₂O.'],
+ ['offset','Valve angle offset','°',-90,90,1,'Positive means anterior inclination and negative means posterior inclination, following Huang et al. [6, Fig. 6]. Zero aligns the valve and body. The model adds the signed offset to body tilt in one plane. Only the gravity unit responds to this offset.'],
+ ['span','Upright height','cm',0,80,1,'Vertical drop between tips at 90°. When linked, the current drop is this height multiplied by the sine of the body angle. The tube must accommodate the full upright span even if the current angle is 0°.'],
  ['height','Manual height','cm',-30,80,1,'Signed vertical drop between tips at the current angle. A lower outlet gives a positive drop. A higher outlet gives a negative drop. The absolute vertical separation cannot exceed tube length. In manual mode body tilt no longer changes this drop.'],
  ['angle','Body angle','°',0,90,1,'Tilt from horizontal. Supine is 0° and standing is 90°. Adjust valve angle offset to tilt the gravity unit relative to the body.'],
  ['open','Fixed DP valve','P',0,35,.1,'A separate differential-pressure opening threshold added at every angle. Set to zero if entering combined opening pressures below.'],
@@ -638,7 +639,7 @@ function sweep(s,p,x){
 function sample(s,plot,x){return sweep(s,plot,x)[plot.y]}
 // The sign controls hydrostatic head. Geometry depends on magnitude only.
 function geometryWarning(m){
- if(m.spanInvalid)return 'Upright span exceeds tube length';
+ if(m.spanInvalid)return 'Upright span exceeds tube length. Linked geometry must also fit at 90°';
  if(!m.impossible)return '';
  return 'Absolute vertical tip separation exceeds tube length (outlet '+(m.height<0?'above':'below')+' inlet)';
 }
@@ -794,7 +795,8 @@ function transitions(seed,add,at,asd){
 function summary(s){
  return 'P '+s.prox+' / '+s.dist+(s.distLinked?' to '+s.dist90:' fixed')+
   ' cmH₂O, body '+s.angle+'°, '+(s.linked?'upright span '+s.span:'manual h '+s.height)+' cm, DP '+s.open+
-  ', G '+s.g0+'/'+s.g90+' cmH₂O, offset '+s.offset+'°, tube '+s.len+' cm × '+s.dia+
+  ', G '+s.g0+'/'+s.g90+' cmH₂O, offset '+(s.offset>0?'+':'')+s.offset+'°'+
+  (s.offset>0?' anterior':s.offset<0?' posterior':' aligned')+', tube '+s.len+' cm × '+s.dia+
   ' mm, μ '+s.mu+' mPa·s, extra R '+s.extra+' cmH₂O·min/mL, ASD '+(s.asd?s.position+'% at '+s.tissue+' cmH₂O':'off');
 }
 
@@ -954,8 +956,8 @@ function draw(states,index,unit,divisor,visible){
  if(gaps.some((g,i)=>visible[i]&&g.size))notes.push('Gap at the ideal ASD switch. The filled dot marks closure at equality. The hollow dot shows the open limit.');
  if(p.key==='dist')notes.push('This sweep sets the current outlet pressure directly, at the chosen body angle.');
  const fixed=states.flatMap((s,i)=>visible[i]&&!s.distLinked?[i?'B':'A']:[]);
- if(p.key==='angle'&&p.y==='flow'&&fixed.length)notes.push('Fixed outlet in '+fixed.join(' and ')+'. Upright flow may be overestimated if abdominal pressure rises.');
- if(p.key==='offset')notes.push('The offset changes the valve axis only. The projected tip separation stays fixed.');
+ if(p.key==='angle'&&p.y==='flow'&&fixed.length)notes.push('Fixed outlet in '+fixed.join(' and ')+'. Upright drive may be overestimated if abdominal pressure rises or intracranial pressure falls.');
+ if(p.key==='offset')notes.push('Positive offset is anterior and negative is posterior. Only the valve axis changes. The projected tip separation stays fixed.');
 
  if(p.key==='height')notes.push('Negative height places the outlet above the inlet. Positive height places it below. Body angle stays fixed.');
  if(['position','tissue'].includes(p.key)){
@@ -1108,11 +1110,11 @@ function buildReading(){
  ['What changes when the outlet pressure rises?',
  'Keep the fixed 5 cmH₂O valve, 0/20 gravity unit, 10 cmH₂O inlet and 50 cm upright drop. In A hold the outlet at 0. In B link it to tilt with illustrative endpoints of 0 and 15 cmH₂O.',
  'Upright A · D = 10 + 50 − 0 − 25 = 35 cmH₂O, Q ≈ 24.955 mL/min<br>Upright B · D = 10 + 50 − 15 − 25 = 20 cmH₂O, Q ≈ 14.260 mL/min<br>At 30° in B, the distal pressure is 7.5 cmH₂O.',
- 'The 15 cmH₂O endpoint is a hypothetical input. Abdominal and intracranial pressures can both change with posture [8, 9]. The inlet stays fixed in this demonstration.'],
+ 'This example uses 15 cmH₂O to illustrate a lower outlet pressure. Change B to the usual starting value of 20 cmH₂O and upright flow falls to 10.695 mL/min. The inlet stays fixed here. In the sitting measurements from Kajimoto et al. [9], intracranial pressure also fell.'],
  ['Does the gravity unit follow the head or the trunk?',
- 'Set body tilt to 0° with a 5 cmH₂O fixed threshold, 0/20 accessory, 10 cmH₂O inlet and zero outlet. In A align the unit. In B give it a +30° offset. The tips stay level.',
+ 'Set body tilt to 0° with a 5 cmH₂O fixed threshold, 0/20 accessory, 10 cmH₂O inlet and zero outlet. In A align the unit. In B give it a +30° anterior offset. The tips stay level.',
  'A · G = 0, total opening = 5 cmH₂O, Q ≈ 3.565 mL/min<br>B · G = 20 × sin 30° = 10 cmH₂O, total opening = 15 cmH₂O, Q = 0<br>With +30° offset the opening peaks at 60° body tilt, when the unit reaches 90°.',
- 'This reproduces the idealised alignment example in Huang et al. [6, Fig. 6]. The offset is constant during a sweep. The model does not assign an angle or an outcome to an anatomical site.'],
+ 'Huang et al. [6, Fig. 6] use positive angles for anterior inclination and negative angles for posterior inclination. Try +10° with the body horizontal to obtain 8.47 cmH₂O. At −10° the opening remains 5 cmH₂O. The offset stays constant during a body angle sweep. The model does not assign an angle or an outcome to an anatomical site.'],
  ['Why can measured resistance exceed the tube calculation?',
  'Compare two 90 cm tubes at 0.70 mPa·s with no added open-valve resistance, a drive of 5 cmH₂O and the ASD off. B uses a hypothetical effective bore to demonstrate sensitivity.',
  'A · 1.20 mm → 1.547 mmHg·min/mL, Q ≈ 2.377 mL/min<br>B · 1.00 mm → 3.209 mmHg·min/mL, Q ≈ 1.146 mL/min<br>R(B) / R(A) = 1.20⁴ = 2.0736.',
@@ -1137,11 +1139,16 @@ function buildReading(){
   <p>Body angle θ runs from 0° supine to 90° standing. At zero offset the valve follows the body. An offset of −90° to +90° changes the valve axis independently, giving a range of −90° to 180° for α. The added load is zero below horizontal, peaks at 90° and falls beyond 90°. G₀ and G₉₀ describe the unit at its own horizontal and vertical orientations. Huang et al. [6] describe the theoretical sine response of a gravity accessory with zero supine contribution. We generalise that relation to two user-defined endpoints. A nonzero supine value represents a baseline threshold. A lower upright setting is a hypothetical inverse response. Actual valves can vary with design, implantation angle and head orientation.</p>
   <p>For a 5/25 cmH₂O combined valve, set fixed DP to 0 and enter 5 supine and 25 upright. For a separate 5 cmH₂O valve with a 0/20 accessory, enter 5 fixed, 0 supine and 20 upright. Both give the same combined threshold. To remove gravity, set both gravitational pressures to zero.</p>
   <p>Linked height assumes the tips are level when supine and move together through the selected angle. Uncheck <strong>Link height to angle</strong> to enter the signed vertical drop independently. The guide shows tilt, with the dark dot at the inlet and the ring at the outlet. The gold diamond marks the diaphragm along this idealised path. Manual height can differ from the projection in the guide.</p>
-  <p><strong>Alignment and position.</strong> Allin et al. [2] distinguish the location of the gravity unit from its alignment with the long axis of the body. Huang et al. [6, Fig. 6] describe how reading or resting on a pillow may tilt a retroauricular unit relative to the trunk. The offset illustrates one plane of rotation with no neck kinematics or implantation guidance.</p>
+  <p><strong>Alignment and position.</strong> Allin et al. [2] distinguish the location of the gravity unit from its alignment with the long axis of the body. Following Huang et al. [6, Fig. 6], positive offset means anterior inclination and negative offset means posterior inclination. Huang measures inclination relative to the head. Here the reference is the body, so the angles agree when head and trunk are aligned. The offset can illustrate the net tilt of a retroauricular unit during neck flexion. The simulator does not model neck movement separately.</p>
   <h3>Distal pressure and posture</h3>
   <div class="math">Linked outlet P(θ) = P₀ + (P₉₀ − P₀) sin θ</div>
   <p>Fixed pressure is the default bench condition. With an abdominal outlet, holding distal pressure at zero can overstate upright drive if intra-abdominal pressure rises. <strong>Link distal pressure to tilt</strong> interpolates between two absolute endpoint pressures. This is an illustrative interpolation, independent of the height control. Enter the actual tip-to-tip vertical drop once. Shortening the drop to represent abdominal pressure as well as entering a higher outlet pressure would count that effect twice.</p>
-  <p>Cobb et al. [8] measured a mean standing abdominal pressure of 20 mmHg (about 27.2 cmH₂O) in healthy adults. That is a group mean, not a universal change from supine. In 13 shunted participants, Kajimoto et al. [9] reported mean abdominal pressures of 5.7 mmHg supine and 14.7 mmHg sitting, with a simultaneous fall in intracranial pressure. Here proximal pressure remains independently fixed. Neither observation supplies a patient-specific setting or validates a sine curve.</p>
+  <p>The initial linked endpoint at 90° is <strong>20 cmH₂O</strong>, close to the mean sitting intra-abdominal pressure of 14.7 mmHg in Kajimoto et al. [9]. Cobb et al. [8] reported a standing mean of <strong>20 mmHg</strong> (27.2 cmH₂O) in healthy adults. The studies differ in posture and population. The endpoint is an illustrative absolute pressure. Neither study validates the sine interpolation or supplies an individual setting.</p>
+  <h4>How much hydrostatic pressure remained when sitting?</h4>
+  <p>Kajimoto et al. [9] measured pressures in 13 people with ventriculoperitoneal shunts. Their shunt perfusion pressure corresponds to <strong>Pressure including height</strong> in the comparison table, before subtracting the model’s opening threshold. The following calculations use the reported group means in mmHg.</p>
+  <div class="math">Shunt perfusion pressure = intracranial pressure + hydrostatic pressure − intra-abdominal pressure<br>Supine · 4.6 + 3.3 − 5.7 = 2.2 mmHg<br>Sitting · −14.2 + 42.9 − 14.7 = 14.0 mmHg</div>
+  <p>On sitting, intracranial pressure fell and abdominal pressure rose. Together the sitting pressures offset about <strong>67%</strong> of the hydrostatic head. The remaining 14.0 / 42.9 was about <strong>33%</strong>. This ratio compares pressures in one cohort. It gives no percentage reduction in flow.</p>
+  <p class="note">ShuntLab holds proximal pressure fixed during a tilt sweep. Linking the outlet alone therefore cannot reproduce both measured changes. The simulator applies no 67% correction.</p>
   <h3>Hagen–Poiseuille resistance</h3>
   <div class="math">R<sub>tube</sub> = 128 μL / (πd⁴) = 8 μL / (πr⁴)<br>R<sub>total</sub> = R<sub>tube</sub> + R<sub>open valve</sub></div>
   <p>Here μ is dynamic viscosity, L is total tube length, d is internal diameter and r is radius. Flow is fully developed, steady and laminar, with a Newtonian fluid and no slip at the wall [4, 5]. The default viscosity of 0.70 mPa·s is the low end of the range in Bloomfield et al. [5]. The open-valve resistance defaults to zero to isolate the tube. No brand-specific value is built in.</p>
@@ -1176,7 +1183,7 @@ function buildReading(){
  <h3>Limits of interpretation</h3>
  <ul><li>Fixed pressures and an unlimited fluid supply omit CSF production, absorption, compliance, ventricular collapse and pressure feedback. The hourly figure is a unit conversion. It cannot estimate a patient’s hourly output.</li>
  <li>The valve has no hysteresis, opening transient, pulsatile response, leak or flow-regulating bypass. Anti-siphon action is optional and idealised. Actual gravitational units depend on alignment and design [1, 2].</li>
- <li>One uniform tube omits side holes, connectors, bends, tissue compression, partial blockage, ageing, air bubbles and separate proximal and distal bores [1, 3]. The absolute vertical separation |h| cannot exceed the tube length L, whether the outlet is above or below the inlet. In linked mode the upright span must also fit within L. The simulator flags these extrapolations.</li>
+ <li>One uniform tube omits side holes, connectors, bends, tissue compression, partial blockage, ageing, air bubbles and separate proximal and distal bores [1, 3]. The absolute vertical separation |h| cannot exceed the tube length L, whether the outlet is above or below the inlet. In linked mode the same tube must span the full upright distance at 90°. The warning can therefore appear at 0° even though the current vertical drop is zero.</li>
  <li>Re = ρvd/μ, using mean speed v = 4Q/(πd²) in SI units. A warning at Re ≥ 2,000 is a conservative prompt to check the laminar approximation, not a transition law. Fully developed flow may be absent even below this value.</li>
  <li>The worked examples test algebra and unit conversions. They do not validate performance for any device or person. Use this tool for education and research only. It cannot guide valve selection, placement, adjustment or patient care.</li></ul>
  </section>
@@ -1236,6 +1243,10 @@ for(const [container,keys] of Object.entries({
  tilt:['angle'],heightSettings:['span','height'],fixed:['open'],valve:['g0','g90'],axis:['offset'],outletEnd:['dist90'],
  placement:['position'],external:['tissue'],pressures:['prox','dist'],tubing:['len','dia','mu'],valveR:['extra']
 }))get(container).innerHTML=keys.map(k=>fieldHTML(field(k))).join('');
+for(const id of ['in-offset','sl-offset']){
+ const el=get(id);
+ el.setAttribute('aria-describedby',[(el.getAttribute('aria-describedby')||''),'offsetSign'].join(' ').trim());
+}
 function pane(name){
  for(const b of all('[data-pane]')){
   const selected=b.dataset.pane===name;
@@ -1383,13 +1394,13 @@ function deviceSummary(s,m){
  $('label[for="in-dist"]').textContent=distLabel;
  $('#sl-dist').setAttribute('aria-label',distLabel+' slider');
  $('#outletNow').textContent='Distal · '+p(m.distal)+' '+unit+(s.distLinked?' at '+theta:' fixed');
- $('#outletNote').textContent=s.distLinked?'Distal pressure varies with tilt. The upright endpoint is under Posture.':'Fixed tip pressures model a bench test. If abdominal pressure rises upright, the actual drive may be lower.';
- $('#benchNote').textContent=s.distLinked?'The outlet follows the chosen endpoints. Inlet pressure still stays fixed.':'Fixed tip pressures. A rise in abdominal pressure can reduce upright drive. Use the distal link under Posture to explore this.';
+ $('#outletNote').textContent=s.distLinked?'Distal pressure varies with tilt. The upright endpoint is under Posture.':'Fixed tip pressures model a bench test. Higher abdominal pressure or lower intracranial pressure can reduce upright drive.';
+ $('#benchNote').textContent=s.distLinked?'The outlet follows the chosen endpoints. Inlet pressure still stays fixed.':'Fixed tip pressures can overstate upright drive. The distal link models only the outlet change. See the sitting pressure comparison in Model & evidence.';
  const alpha=val(m.valveAngle);
  $('#axisReading').textContent='Valve axis '+String(alpha).replace('-','−')+'°';
  $('#axisIcon').innerHTML='<path d="M6 31H54" stroke="#c4d1db"/><g transform="translate(30 21)" fill="none"><path d="M-20 0H20" stroke="#62778e" stroke-width="2" stroke-dasharray="3 3" transform="rotate('+(-s.angle)+')"/><g transform="rotate('+(-m.valveAngle)+')"><path d="M-14 0H14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="14" cy="0" r="3.5" fill="currentColor"/></g></g>';
  $('#offsetNow').hidden=s.offset===0;
- $('#offsetNow').textContent='Valve axis '+String(alpha).replace('-','−')+'°';
+ $('#offsetNow').textContent='Valve axis '+String(alpha).replace('-','−')+'° · '+(s.offset>0?'anterior':'posterior')+' offset';
  $('#align').disabled=s.offset===0;
 
  $('#in-height').closest('.field').hidden=s.linked;

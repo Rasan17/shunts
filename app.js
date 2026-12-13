@@ -45,6 +45,10 @@ for(const [container,keys] of Object.entries({
  tilt:['angle'],heightSettings:['span','height'],fixed:['open'],valve:['g0','g90'],axis:['offset'],outletEnd:['dist90'],
  placement:['position'],external:['tissue'],pressures:['prox','dist'],tubing:['len','dia','mu'],valveR:['extra']
 }))get(container).innerHTML=keys.map(k=>fieldHTML(field(k))).join('');
+for(const id of ['in-offset','sl-offset']){
+ const el=get(id);
+ el.setAttribute('aria-describedby',[(el.getAttribute('aria-describedby')||''),'offsetSign'].join(' ').trim());
+}
 function pane(name){
  for(const b of all('[data-pane]')){
   const selected=b.dataset.pane===name;
@@ -192,13 +196,13 @@ function deviceSummary(s,m){
  $('label[for="in-dist"]').textContent=distLabel;
  $('#sl-dist').setAttribute('aria-label',distLabel+' slider');
  $('#outletNow').textContent='Distal · '+p(m.distal)+' '+unit+(s.distLinked?' at '+theta:' fixed');
- $('#outletNote').textContent=s.distLinked?'Distal pressure varies with tilt. The upright endpoint is under Posture.':'Fixed tip pressures model a bench test. If abdominal pressure rises upright, the actual drive may be lower.';
- $('#benchNote').textContent=s.distLinked?'The outlet follows the chosen endpoints. Inlet pressure still stays fixed.':'Fixed tip pressures. A rise in abdominal pressure can reduce upright drive. Use the distal link under Posture to explore this.';
+ $('#outletNote').textContent=s.distLinked?'Distal pressure varies with tilt. The upright endpoint is under Posture.':'Fixed tip pressures model a bench test. Higher abdominal pressure or lower intracranial pressure can reduce upright drive.';
+ $('#benchNote').textContent=s.distLinked?'The outlet follows the chosen endpoints. Inlet pressure still stays fixed.':'Fixed tip pressures can overstate upright drive. The distal link models only the outlet change. See the sitting pressure comparison in Model & evidence.';
  const alpha=val(m.valveAngle);
  $('#axisReading').textContent='Valve axis '+String(alpha).replace('-','−')+'°';
  $('#axisIcon').innerHTML='<path d="M6 31H54" stroke="#c4d1db"/><g transform="translate(30 21)" fill="none"><path d="M-20 0H20" stroke="#62778e" stroke-width="2" stroke-dasharray="3 3" transform="rotate('+(-s.angle)+')"/><g transform="rotate('+(-m.valveAngle)+')"><path d="M-14 0H14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="14" cy="0" r="3.5" fill="currentColor"/></g></g>';
  $('#offsetNow').hidden=s.offset===0;
- $('#offsetNow').textContent='Valve axis '+String(alpha).replace('-','−')+'°';
+ $('#offsetNow').textContent='Valve axis '+String(alpha).replace('-','−')+'° · '+(s.offset>0?'anterior':'posterior')+' offset';
  $('#align').disabled=s.offset===0;
 
  $('#in-height').closest('.field').hidden=s.linked;

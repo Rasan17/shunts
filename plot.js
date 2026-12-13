@@ -43,7 +43,8 @@ function transitions(seed,add,at,asd){
 function summary(s){
  return 'P '+s.prox+' / '+s.dist+(s.distLinked?' to '+s.dist90:' fixed')+
   ' cmH₂O, body '+s.angle+'°, '+(s.linked?'upright span '+s.span:'manual h '+s.height)+' cm, DP '+s.open+
-  ', G '+s.g0+'/'+s.g90+' cmH₂O, offset '+s.offset+'°, tube '+s.len+' cm × '+s.dia+
+  ', G '+s.g0+'/'+s.g90+' cmH₂O, offset '+(s.offset>0?'+':'')+s.offset+'°'+
+  (s.offset>0?' anterior':s.offset<0?' posterior':' aligned')+', tube '+s.len+' cm × '+s.dia+
   ' mm, μ '+s.mu+' mPa·s, extra R '+s.extra+' cmH₂O·min/mL, ASD '+(s.asd?s.position+'% at '+s.tissue+' cmH₂O':'off');
 }
 
@@ -203,8 +204,8 @@ export function draw(states,index,unit,divisor,visible){
  if(gaps.some((g,i)=>visible[i]&&g.size))notes.push('Gap at the ideal ASD switch. The filled dot marks closure at equality. The hollow dot shows the open limit.');
  if(p.key==='dist')notes.push('This sweep sets the current outlet pressure directly, at the chosen body angle.');
  const fixed=states.flatMap((s,i)=>visible[i]&&!s.distLinked?[i?'B':'A']:[]);
- if(p.key==='angle'&&p.y==='flow'&&fixed.length)notes.push('Fixed outlet in '+fixed.join(' and ')+'. Upright flow may be overestimated if abdominal pressure rises.');
- if(p.key==='offset')notes.push('The offset changes the valve axis only. The projected tip separation stays fixed.');
+ if(p.key==='angle'&&p.y==='flow'&&fixed.length)notes.push('Fixed outlet in '+fixed.join(' and ')+'. Upright drive may be overestimated if abdominal pressure rises or intracranial pressure falls.');
+ if(p.key==='offset')notes.push('Positive offset is anterior and negative is posterior. Only the valve axis changes. The projected tip separation stays fixed.');
 
  if(p.key==='height')notes.push('Negative height places the outlet above the inlet. Positive height places it below. Body angle stays fixed.');
  if(['position','tissue'].includes(p.key)){

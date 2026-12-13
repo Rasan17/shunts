@@ -1,4 +1,4 @@
-# ShuntLab 1.1.2
+# ShuntLab 1.1.3
 
 An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrodynamics, developed with **Dr Ganesalingam Narenthiran** · [g_narenthiran@hotmail.com](mailto:g_narenthiran@hotmail.com) · 13 December 2026
 
@@ -9,6 +9,14 @@ An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrody
 For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, interactive graphs, twelve worked examples and ten references. No installation or internet connection is required.
 
 Choose **Load scenario → Flat vs upright** to see how a 50 cm vertical drop and a 20 cmH₂O gravitational threshold change the driving pressure. Edit configurations A and B independently. Select a graph axis to vary one parameter while the others stay fixed. The markers indicate the values selected in the controls. Export the results and curve data as CSV or the chart as SVG.
+
+## Version 1.1.3
+
+The signed valve offset follows Huang et al., Figure 6. Positive means anterior and negative means posterior. Huang uses the head as a reference. ShuntLab uses the body and models a single signed offset. The two references coincide when head and trunk are aligned.
+
+The initial linked upright outlet pressure is 20 cmH₂O (about 14.7 mmHg), close to the mean sitting abdominal pressure in the 13 shunted participants studied by [Kajimoto et al.](https://doi.org/10.3171/jns.2000.93.4.0614). In that group the mean sitting shunt perfusion pressure was −14.2 + 42.9 − 14.7 = 14.0 mmHg. This equals approximately 33% of the 42.9 mmHg hydrostatic pressure before subtracting any valve threshold. The 67% offset concerns pressure only. ShuntLab applies no percentage correction to flow or pressure. The observation is cohort-specific and does not validate the interpolation.
+
+The distal link remains off initially. Worked example 10 retains its original illustrative 15 cmH₂O endpoint. All 12 worked comparisons and the flow equations are unchanged. The upright span warning checks the full geometry in linked mode even when the current drop is zero.
 
 ## Version 1.1.2
 
@@ -31,8 +39,8 @@ Curve exports now use the same full-precision coordinates and values as the grap
 ## Posture, valves and anti-siphon device
 
 - Use **Body angle** to move between supine at 0° and standing at 90°. When linked, the drop between the tips is the upright drop multiplied by sin θ. For bench experiments with a fixed height, uncheck **Link height to angle**.
-- Enable **Link distal pressure to tilt** to interpolate between two absolute outlet pressures. The outlet equals P₀ + (P₉₀ − P₀) sin θ. The inlet stays fixed. The default linked endpoints of 0 and 15 cmH₂O are illustrative. [Cobb et al.](https://doi.org/10.1016/j.jss.2005.06.015) measured posture-related differences in healthy adults. [Kajimoto et al.](https://doi.org/10.3171/jns.2000.93.4.0614) also observed changes in intracranial pressure in shunted participants. Neither study establishes this interpolation.
-- **Valve angle offset** adds a signed angle to body tilt without changing tip height. Explore a +30° offset with **Load scenario → Gravity unit alignment**. At 60° body tilt, a +30° offset puts the valve at its maximum gravitational load.
+- Enable **Link distal pressure to tilt** to interpolate between two absolute outlet pressures. The outlet equals P₀ + (P₉₀ − P₀) sin θ. The inlet stays fixed. The default linked endpoints of 0 and 20 cmH₂O are illustrative. These are absolute pressures. The linked comparison in example 10 uses 0 and 15 cmH₂O. [Cobb et al.](https://doi.org/10.1016/j.jss.2005.06.015) measured posture-related differences in healthy adults. [Kajimoto et al.](https://doi.org/10.3171/jns.2000.93.4.0614) also observed changes in intracranial pressure in shunted participants. Neither study establishes this interpolation.
+- **Valve angle offset** adds a signed angle to body tilt without changing tip height. Explore a +30° anterior offset with **Load scenario → Gravity unit alignment**. At 60° body tilt, a +30° offset puts the valve at its maximum gravitational load.
 - Under **Valves & ASD**, a separate fixed DP threshold is added to the gravitational valve’s two settings. For a combined 5/25 cmH₂O valve enter 0 fixed, 5 supine and 25 upright. For a 5 cmH₂O fixed valve and a 0/20 gravity unit, enter 5 fixed, 0 supine and 20 upright. The two examples give the same total opening pressure.
 - Enable the **Anti-siphon device** to move an ideal diaphragm from the inlet (0%) to the outlet (100%). The display shows both the distance along the tube and the vertical drop to the device. **Load scenario → Anti-siphon position** compares 20% and 80%. Use **With and without ASD** for a flow comparison with the device disabled in A.
 - Select **Pressures & tube** to change endpoint pressures, tubing geometry, viscosity and added open-valve resistance. More graphs include opening pressure against angle and flow against external pressure.

@@ -396,3 +396,52 @@ test('The hosted page, imported modules and standalone download identify the sam
  assert.ok(html.includes("const release='"+release+"';"));
  assert.doesNotMatch(html,/type="importmap"|fetch\(/);
 });
+test('Huang Fig. 6 sign convention, direction labels and exported axes agree',()=>withChart(({draw,imageString,curveRows})=>{
+ const anterior={...base,offset:10},posterior={...base,offset:-10};
+ near(simulate(anterior).threshold,8.47296355334);
+ near(simulate(posterior).threshold,5);
+ near(check({offset:30}).threshold,15);
+ near(check({offset:30,angle:60}).threshold,25);
+ near(check({offset:-30,angle:60}).threshold,15);
+ const desc=fields.find(f=>f.id==='offset').help;
+ assert.match(desc,/Positive means anterior.*negative means posterior/);
+ assert.ok(draw([anterior,posterior],plots.findIndex(p=>p.key==='offset'),'cmH₂O',1,[true,true]));
+ const svg=imageString(),row=curveRows()[1];
+ assert.match(svg,/\+10° anterior/);assert.match(svg,/-10° posterior/);
+ assert.match(row[8],/\+10° anterior/);assert.match(row[9],/-10° posterior/);
+}));
+test('The 20 cmH₂O linked endpoint is optional and example 10 retains its explicit 15 cmH₂O',()=>{
+ assert.equal(base.distLinked,false);assert.equal(base.dist90,20);
+ near(check({angle:90}).distal,0);
+ near(check({angle:30,distLinked:true}).distal,10);
+ near(check({angle:90,distLinked:true}).distal,20);
+ near(check({angle:90,distLinked:true,dist:5}).distal,20);
+ near(check({angle:90,distLinked:true}).flow,10.694950574153);
+ const b=cases[9].states[1];assert.equal(b.dist90,15);near(simulate(b).flow,14.2599341,1e-6);
+ near(simulate({...b,angle:30}).distal,7.5);
+ near(14.7*HG,20,.02);near(20*HG,27.2,.02);
+});
+test('Kajimoto group means reproduce pre-valve pressures, independent of valve and flow',()=>{
+ for(const [icp,hp,iap,pp] of [[4.6,3.3,5.7,2.2],[-14.2,42.9,14.7,14]]){
+  const given={prox:icp*HG,dist:iap*HG,distLinked:false,linked:false,height:hp*HG};
+  const m=check(given);
+  near(m.head/HG,pp);near(m.net,m.head-m.threshold);
+  const closed=check({...given,open:35,asd:true});
+  near(closed.head/HG,pp);near(closed.flow,0);
+  if(hp===42.9){
+   assert.equal(Math.round(100*m.head/(hp*HG)),33);
+   assert.equal(Math.round(100*(1-m.head/(hp*HG))),67);
+  }
+ }
+ const notes=fs.readFileSync(new URL('./reading.js',import.meta.url),'utf8');
+ assert.ok(notes.includes('−14.2 + 42.9 − 14.7 = 14.0 mmHg'));
+ assert.ok(notes.includes('no percentage reduction in flow'));
+});
+test('The upright span is checked in linked mode even with level tips',()=>{
+ const s={...base,span:50,len:45,angle:0};
+ const m=simulate(s);
+ near(m.height,0);assert.ok(m.spanInvalid);
+ assert.match(flags(s,m)[0],/90°/);
+ assert.equal(simulate({...s,linked:false,height:0}).impossible,false);
+ assert.equal(simulate({...s,len:50}).impossible,false);
+});
