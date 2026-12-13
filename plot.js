@@ -52,7 +52,7 @@ function jump(a,b,inletJump){
 // The transition finder already split branches and inserted their limits.
 // Bound both recursion and the total size of the exported array.
 function refine(coords,at,p,inlet){
- if(p.y!=='flow'&&p.y!=='total')return false;
+ if(p.y!=='flow'&&p.y!=='total'&&p.key!=='angle')return false;
  if(!['position','extra','len','dia','mu','angle','offset'].includes(p.key))return false;
  let limited=false;
  function visit(lo,hi,depth){
@@ -75,8 +75,13 @@ function refine(coords,at,p,inlet){
  return limited;
 }
 function summary(s){
- return 'P '+s.prox+' / '+s.dist+(s.distLinked?' to '+s.dist90:' fixed')+
-  ' cmH₂O, body '+s.angle+'°, '+(s.linked?'upright span '+s.span:'manual h '+s.height)+' cm, DP '+s.open+
+ const pressure=s.vp?
+  'VP '+(s.pelvis?'pelvis':'upper peritoneum')+', resting ICP '+s.icp0+'/'+s.icp90+', upper IAP '+s.iap0+'/'+s.iap90+' cmH₂O (0°/90°), head to upper '+s.refSpan+' cm'+
+  (s.pelvis?', offsets '+s.depth0+'/'+s.depth90+' cm, gradient '+s.transmission+'%':'')+
+  (s.bmiOn?', BMI '+s.bmi+' kg/m² (0.31 mmHg per unit from 25)':', BMI off')+
+  ', Valsalva '+(s.vals?s.effort:0)+'% of ICP/IAP rises '+s.icpRise+'/'+s.iapRise+' cmH₂O':
+  'P '+s.prox+' / '+s.dist+(s.distLinked?' to '+s.dist90:' fixed')+' cmH₂O, '+(s.linked?'upright span '+s.span:'manual h '+s.height)+' cm';
+ return pressure+', body '+s.angle+'°, DP '+s.open+
   ', G '+s.g0+'/'+s.g90+' cmH₂O, offset '+(s.offset>0?'+':'')+s.offset+'°'+
   (s.offset>0?' anterior':s.offset<0?' posterior':' aligned')+', tube '+s.len+' cm × '+s.dia+
   ' mm, μ '+s.mu+' mPa·s, extra R '+s.extra+' cmH₂O·min/mL, ASD '+(s.asd?s.position+'% at '+s.tissue+' cmH₂O':'off');
@@ -89,11 +94,12 @@ export function draw(states,index,unit,divisor,visible){
  let factor=p.field.unit==='P'||p.field.unit==='R'?divisor:1, yfactor=p.y==='flow'?1:divisor;
  let xunit=p.field.unit==='P'?unit:p.field.unit==='R'?unit+'·min/mL':p.field.unit;
  let yunit=p.y==='flow'?'mL/min':p.y==='total'?unit+'·min/mL':unit;
- let xlabel=p.label+' ('+xunit+')',ylabel=(p.y==='flow'?'Flow rate':p.y==='threshold'?'Combined opening':p.y==='distal'?'Distal pressure':'Open resistance')+' ('+yunit+')';
+ let xlabel=p.label+' ('+xunit+')',ylabel=(p.y==='flow'?'Flow rate':p.y==='threshold'?'Combined opening':p.y==='distal'?'Distal pressure':p.y==='proximal'?'Proximal pressure (ICP)':p.y==='head'?'Pressure including height':'Open resistance')+' ('+yunit+')';
  let w=graph.clientWidth,h=graph.clientHeight;
  if(!Number.isFinite(w+h)||w<120||h<100)return unavailable('More space is needed to draw this chart. Expand the chart or widen the window.');
  let small=w<480,tiny=w<360;
- const lower=p.field.min/factor,upperBound=p.field.max/factor;
+ const vpAxis=states.some(s=>s.vp)&&['prox','dist','height'].includes(p.key);
+ const lower=(vpAxis?-120:p.field.min)/factor,upperBound=(vpAxis?400:p.field.max)/factor;
  // Never invent values outside the control limits to pad a collapsed axis.
  if(!usable(lower,upperBound))return unavailable('Chart unavailable. This control has no usable range. Choose another plot.');
  states=states.map(s=>({...s}));
@@ -108,7 +114,7 @@ export function draw(states,index,unit,divisor,visible){
  // X, pointer inspection and sampling all require a strictly positive span.
  if(!usable(min,max)){min=lo;max=hi}
  const opposite=p.key==='g0'?'g90':p.key==='g90'?'g0':null;
- const pointActive=states.map(s=>s.asd||!['position','tissue'].includes(p.key));
+ const pointActive=states.map(s=>p.key==='bmi'?s.vp&&s.bmiOn:p.key==='effort'?s.vp:p.key==='depth90'?s.vp&&s.pelvis:s.asd||!['position','tissue'].includes(p.key));
  const coords=new Set(Array.from({length:241},(_,i)=>i===240?max:min+(max-min)*i/240));
  const add=x=>{if(Number.isFinite(x)&&x>=min&&x<=max)coords.add(x)};
  states.forEach((s,i)=>{
@@ -118,16 +124,24 @@ export function draw(states,index,unit,divisor,visible){
   if(p.key==='angle'||p.key==='offset'){
    const bias=p.key==='angle'?s.offset:s.angle;
    for(const a of [0,90,180])add(a-bias);
-   if(p.key==='angle'&&s.offset!==0&&p.y==='flow'){
-    // On the loaded branch each transition function is a+b sin θ+c cos θ.
-    // Split at stationary angles so two crossings in one grid cell survive.
-    const delta=s.offset*Math.PI/180,g=s.g90-s.g0,h0=s.linked?s.span:0;
-    const bd=h0-(s.distLinked?s.dist90-s.dist:0)-g*Math.cos(delta);
-    const bm=h0*s.position/100-g*Math.cos(delta),c=-g*Math.sin(delta);
+   if(p.key==='angle'&&(s.offset!==0||s.vp)&&p.y==='flow'){
+    // In each valve branch D, M and the cap test have terms b sin θ + c cos θ.
+    // The pelvic depth can contribute both terms, even for an aligned valve.
+    const delta=s.offset*Math.PI/180,g=s.g90-s.g0;
+    const z=s.vp&&s.pelvis?s.depth90:0,c=s.vp&&s.pelvis?s.depth0:0;
+    const h=s.vp?s.refSpan+z:s.linked?s.span:0, f=s.position/100;
+    const inlet=s.vp?s.icp90-s.icp0:0;
+    const grad=s.vp&&s.pelvis?s.transmission/100:0;
+    const outlet=s.vp?s.iap90-s.iap0+grad*z:s.distLinked?s.dist90-s.dist:0;
     const {total,upstream}=simulate(s);
-    for(const [b,k] of [[bd,c],[bm,c],[bm*total-bd*upstream,c*(total-upstream)]]){
-     const a=(Math.atan2(b,k)*180/Math.PI+180)%180;
-     if(a+s.offset>0)add(a);
+    for(const loaded of [false,true]){
+     const B=loaded?g*Math.cos(delta):0,C=loaded?g*Math.sin(delta):0;
+     const bd=inlet+h-outlet-B,cd=(1-grad)*c-C;
+     const bm=inlet+h*f-B,cm=f*c-C;
+     for(const [b,k] of [[bd,cd],[bm,cm],[bm*total-bd*upstream,cm*total-cd*upstream]]){
+      const a=(Math.atan2(b,k)*180/Math.PI+180)%180;
+      if((a+s.offset>0)===loaded)add(a);
+     }
     }
    }
   }
@@ -157,7 +171,7 @@ export function draw(states,index,unit,divisor,visible){
  let high=0,low=0,invalid=false,turbulent=false;
  series.forEach((rows,i)=>{if(visible[i])for(const m of rows){
   high=Math.max(high,m[p.y]/yfactor);low=Math.min(low,m[p.y]/yfactor);
-  if(p.y==='flow'){invalid ||= m.impossible;turbulent ||= m.re>=2000}
+  invalid ||= m.impossible;if(p.y==='flow')turbulent ||= m.re>=2000
  }});
  let count=h>440?7:5,dy=nice(Math.max(high-low,1e-12)*1.05/count);
  if(high===low)dy=nice(1/count);
@@ -237,7 +251,9 @@ export function draw(states,index,unit,divisor,visible){
   a+=text(ax+ww/2,ay+16,str,'middle','font-size="13" font-weight="bold" fill="'+dark[i]+'"');
  }
  a+='</g><g id="crosshair" pointer-events="none"></g>';
- svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('aria-label',ylabel+' against '+xlabel+'. '+points.map((v,i)=>(i?'B':'A')+' '+n(v.v)+(pointActive[i]?' at '+n(xs[i]):' with ASD off')).join('. '));
+ const inactive=s=>!['effort','depth90','bmi'].includes(p.key)?' with ASD off':!s.vp?' with VP pressures off':p.key==='depth90'?' with an upper tip':' with BMI adjustment off';
+ svg.setAttribute('viewBox','0 0 '+w+' '+h);
+ svg.setAttribute('aria-label',ylabel+' against '+xlabel+'. '+points.flatMap((v,i)=>visible[i]?[(i?'B':'A')+' '+n(v.v)+(pointActive[i]?' at '+n(xs[i]):inactive(states[i]))]:[]).join('. '));
  svg.innerHTML=a;
  context={min,max,left,right,btm,upper,value,X,Y,visible,xunit,yunit,p,grid,factor,yfactor,xs,w,h,xlabel,ylabel,series,gaps,states,stateAt,opposite};
  const notes=[];
@@ -250,8 +266,16 @@ export function draw(states,index,unit,divisor,visible){
  });
  if(fallback)notes.push('The requested range was too narrow. The chart shows the full control range.');
  if(gaps.some((g,i)=>visible[i]&&g.size))notes.push('Gap at the ideal ASD switch. The filled dot marks closure at equality. The hollow dot shows the open limit.');
- if(p.key==='dist')notes.push('This sweep sets the current outlet pressure directly, at the chosen body angle.');
- const fixed=states.flatMap((s,i)=>visible[i]&&!s.distLinked?[i?'B':'A']:[]);
+ if(vpAxis)notes.push('This sweep varies the current '+p.label.toLowerCase()+' alone. Other VP pressure and depth terms stay fixed.');
+ if(p.key==='effort')notes.push('Strain applies the same fraction to the two independent pressure rises in VP mode. These are separate snapshots.');
+ if(p.key==='bmi')notes.push('The BMI slope is an illustrative sensitivity relative to 25 kg/m². It is extrapolated to the erect posture.');
+ if(p.key==='depth90')notes.push('Erect depth changes both height and local IAP. At 100% gradient the net drive stays constant.');
+ if(['effort','bmi','depth90'].includes(p.key)){
+  const off=pointActive.flatMap((a,i)=>!a&&visible[i]?[i?'B':'A']:[]);
+  if(off.length)notes.push('Inactive in '+off.join(' and ')+'. Enable VP pressures'+(p.key==='bmi'?' and BMI adjustment':p.key==='depth90'?' and choose Pelvis':'')+' in that configuration.');
+ }
+ if(p.key==='dist'&&!vpAxis)notes.push('This sweep sets the current outlet pressure directly, at the chosen body angle.');
+ const fixed=states.flatMap((s,i)=>visible[i]&&!s.vp&&!s.distLinked?[i?'B':'A']:[]);
  if(p.key==='angle'&&p.y==='flow'&&fixed.length)notes.push('Fixed outlet in '+fixed.join(' and ')+'. Upright drive may be overestimated if abdominal pressure rises or intracranial pressure falls.');
  if(p.key==='offset')notes.push('Positive offset is anterior and negative is posterior. Only the valve axis changes. The projected tip separation stays fixed.');
 
@@ -261,11 +285,11 @@ export function draw(states,index,unit,divisor,visible){
   if(off.length)notes.push('ASD off in '+off.join(' and ')+'. Enable it to explore its effect.');
   if(p.key==='position'&&states.some((s,i)=>visible[i]&&s.asd))notes.push('0% is the inlet and 100% is the outlet. The diamond in the angle guide marks the ASD.');
  }
- if(p.key==='angle'&&p.y==='flow'&&states.some((s,i)=>visible[i]&&!s.linked))notes.push('Manual height stays fixed during the tilt sweep.');
+ if(p.key==='angle'&&p.y==='flow'&&states.some((s,i)=>visible[i]&&!s.vp&&!s.linked))notes.push('Manual height stays fixed during the tilt sweep.');
 
- if(!high&&!low)notes.push(p.y==='distal'?'Distal pressure is zero throughout.':p.y==='threshold'?'The opening pressure is zero at every angle.':'No forward flow in this range.');
+ if(!high&&!low)notes.push(p.y==='proximal'?'Inlet pressure is zero throughout.':p.y==='head'?'Pressure including height is zero throughout.':p.y==='distal'?'Distal pressure is zero throughout.':p.y==='threshold'?'The opening pressure is zero at every angle.':'No forward flow in this range.');
  if(overlap)notes.push('The curves coincide when '+p.label.toLowerCase()+' is varied. Both calculations use the same horizontal-axis value at each point.');
- if(invalid)notes.push('The absolute vertical tip separation or linked upright span exceeds tube length in part of this sweep. These points are extrapolations.');
+ if(invalid)notes.push('The absolute vertical tip separation or linked span exceeds tube length in part of this sweep. These points are extrapolations.');
  if(turbulent)notes.push('Some flows reach Re ≥ 2,000. The laminar assumption may fail.');
  document.querySelector('#graphNote').hidden=!notes.length;
  document.querySelector('#graphNote').textContent=notes.join(' ');

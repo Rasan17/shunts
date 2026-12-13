@@ -1,4 +1,4 @@
-# ShuntLab 1.1.4
+# ShuntLab 1.2.0
 
 An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrodynamics, developed with **Dr Ganesalingam Narenthiran** · [g_narenthiran@hotmail.com](mailto:g_narenthiran@hotmail.com) · 13 December 2026
 
@@ -6,9 +6,20 @@ An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrody
 
 ## Run the model
 
-For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, interactive graphs, twelve worked examples and ten references. No installation or internet connection is required.
+For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, 23 interactive graphs, 15 worked examples and 15 references. No installation or internet connection is required.
 
 Choose **Load scenario → Flat vs upright** to see how a 50 cm vertical drop and a 20 cmH₂O gravitational threshold change the driving pressure. Edit configurations A and B independently. Select a graph axis to vary one parameter while the others stay fixed. The markers indicate the values selected in the controls. Export the results and curve data as CSV or the chart as SVG.
+
+## Version 1.2.0
+
+Switch on **VP pressures** separately in A and B, or load **Upper peritoneum vs pelvis**, **BMI and abdominal pressure** or **Rest vs Valsalva**. The new mode replaces the bench pressures and geometry for that configuration. Turning it off restores those inputs. Pressure controls accept cmH₂O or mmHg.
+
+- **Posture.** Set supine and erect intracranial pressure (ICP) and upper reference intra-abdominal pressure (IAP). For each, the resting pressure is P₀ + (P₉₀ − P₀) sin θ, with θ measured from horizontal. The synthetic defaults draw on separate studies by [Pennacchietti et al.](https://doi.org/10.1007/s00381-022-05659-5) and [Böse et al.](https://doi.org/10.1007/s00701-017-3439-y). The latter corrected to different levels by posture. The endpoints and interpolation are illustrative.
+- **Distal site.** H is the upright drop to the upper abdominal reference. The additional vertical drop z is zero for an upper tip and z₀ cos θ + z₉₀ sin θ for a pelvic tip. The total drop is H sin θ + z. A depth gradient k adds kz to local IAP in cmH₂O when distances are in cm. At 100% the extra hydrostatic head and local IAP cancel in the overall drive. The chosen ASD position still follows the projected total drop. Keep tube length separate. The regional gradient is adjustable and has no fitted anatomical calibration.
+- **BMI.** The optional IAP offset is 0.31 × (BMI − 25) mmHg, based on the intraoperative association in [Sahuquillo et al.](https://doi.org/10.1227/01.NEU.0000311071.33615.E1). Applying it across postures is an extrapolation. Disable the adjustment if the entered values already include body habitus.
+- **Valsalva.** A fraction e from 0 to 1 scales two independently chosen increments. ICP = resting ICP + e ΔICP. Local IAP = resting upper IAP + BMI offset + kz + e ΔIAP, all in consistent pressure units. The default rises of 30 and 40 cmH₂O are hypothetical. Hourly drainage is omitted during strain. The model gives separate pressure snapshots and cannot estimate the time course or drained volume. See [Yiangou et al.](https://doi.org/10.1080/01658107.2023.2281433) and [Shaw et al.](https://doi.org/10.1080/02640414.2014.889845) for separate observations.
+
+The five additional plots cover ICP and total pressure head against angle, plus flow against BMI, strain fraction and erect pelvic offset. The distal pressure plot shows local tip IAP in VP mode. Assumed inputs remain editable and exported. No patient-specific predictions, coupled ICP feedback or fitted valve performance are provided.
 
 ## Version 1.1.4
 
@@ -48,7 +59,7 @@ Curve exports now use the same full-precision coordinates and values as the grap
 ## Posture, valves and anti-siphon device
 
 - Use **Body angle** to move between supine at 0° and standing at 90°. When linked, the drop between the tips is the upright drop multiplied by sin θ. For bench experiments with a fixed height, uncheck **Link height to angle**.
-- Enable **Link distal pressure to tilt** to interpolate between two absolute outlet pressures. The outlet equals P₀ + (P₉₀ − P₀) sin θ. The inlet stays fixed. The default linked endpoints of 0 and 20 cmH₂O are illustrative. These are absolute pressures. The linked comparison in example 10 uses 0 and 15 cmH₂O. [Cobb et al.](https://doi.org/10.1016/j.jss.2005.06.015) measured posture-related differences in healthy adults. [Kajimoto et al.](https://doi.org/10.3171/jns.2000.93.4.0614) also observed changes in intracranial pressure in shunted participants. Neither study establishes this interpolation.
+- In bench mode, enable **Link distal pressure to tilt** to interpolate between two absolute outlet pressures. The outlet equals P₀ + (P₉₀ − P₀) sin θ. The inlet stays fixed. The default linked endpoints of 0 and 20 cmH₂O are illustrative. These are absolute pressures. The linked comparison in example 10 uses 0 and 15 cmH₂O. [Cobb et al.](https://doi.org/10.1016/j.jss.2005.06.015) measured posture-related differences in healthy adults. [Kajimoto et al.](https://doi.org/10.3171/jns.2000.93.4.0614) also observed changes in intracranial pressure in shunted participants. Neither study establishes this interpolation.
 - **Valve angle offset** adds a signed angle to body tilt without changing tip height. Explore a +30° anterior offset with **Load scenario → Gravity unit alignment**. At 60° body tilt, a +30° offset puts the valve at its maximum gravitational load.
 - Under **Valves & ASD**, a separate fixed DP threshold is added to the gravitational valve’s two settings. For a combined 5/25 cmH₂O valve enter 0 fixed, 5 supine and 25 upright. For a 5 cmH₂O fixed valve and a 0/20 gravity unit, enter 5 fixed, 0 supine and 20 upright. The two examples give the same total opening pressure.
 - Enable the **Anti-siphon device** to move an ideal diaphragm from the inlet (0%) to the outlet (100%). The display shows both the distance along the tube and the vertical drop to the device. **Load scenario → Anti-siphon position** compares 20% and 80%. Use **With and without ASD** for a flow comparison with the device disabled in A.
@@ -75,7 +86,7 @@ This simplified pressure floor omits membrane geometry, tissue variability, enca
 
 The model assumes steady laminar flow and an unlimited fluid supply. It omits physiological feedback, compliance, pulsatility and valve hysteresis. **Use for education and research only.** Calculated flows cannot predict patient drainage or guide treatment.
 
-**Model & evidence** distinguishes the simulated curves from the bench measurements in [Czosnyka et al. (1997)](https://doi.org/10.1136/jnnp.62.1.43) and [Allin et al. (2006)](https://doi.org/10.1186/1743-8454-3-9). Allin’s discussion gives a typical 2.5–3.5 mmHg·min/mL for 90 cm of nominal 1.2 mm tubing, compared with 1.55 calculated for an ideal tube at 0.70 mPa·s. The equivalent-bore comparison is a sensitivity exercise. The RIS download contains these and eight supporting references. Zotero users can also copy the RIS records from the simulator.
+**Model & evidence** distinguishes the simulated curves from the bench measurements in [Czosnyka et al. (1997)](https://doi.org/10.1136/jnnp.62.1.43) and [Allin et al. (2006)](https://doi.org/10.1186/1743-8454-3-9). Allin’s discussion gives a typical 2.5–3.5 mmHg·min/mL for 90 cm of nominal 1.2 mm tubing, compared with 1.55 calculated for an ideal tube at 0.70 mPa·s. The equivalent-bore comparison is a sensitivity exercise. The RIS download contains these and thirteen supporting references. Zotero users can also copy the RIS records from the simulator.
 
 The pressure floor cannot reproduce every membrane response to suction. See [Freimann et al.](https://doi.org/10.1007/s00701-014-2201-y). If upstream resistance is exactly zero, equality selects closure and a positive margin allows unrestricted forward flow. The graph leaves a gap at this discontinuity.
 
@@ -102,6 +113,6 @@ node --test model.test.js
 | [bundle.mjs](bundle.mjs) | Generates the offline HTML and bibliography |
 | [model.test.js](model.test.js) | Tests calculations, extreme inputs, graph values and output files |
 
-For an additional independent numerical check, run `python3 verify.py .` in the project root. This creates a new results directory in the current folder. It compares the model with a radius-based SI calculation and a bisection solver for the pressure constraints across 200,000 seeded configurations and the 24 worked configurations. Python 3 and Node.js are required. There are no third-party dependencies.
+For an additional independent numerical check, run `python3 verify.py .` in the project root. This creates a new results directory in the current folder. It compares the model with a radius-based SI calculation and a bisection solver for the pressure constraints across 200,000 seeded bench configurations, 50,000 seeded VP configurations and 30 worked configurations. Python 3 and Node.js are required. There are no third-party dependencies.
 
 The tests check mathematical consistency and file integrity. They do not establish clinical validity.

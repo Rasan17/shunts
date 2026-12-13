@@ -12,7 +12,7 @@ out=Path(mkdtemp(prefix='ShuntLab-check-',dir=Path.cwd()))
 print('Output directory',out)
 def node(src,data):
     return json.loads(subprocess.run(['node','--input-type=module','-e',src],cwd=model,input=json.dumps(data),text=True,stdout=subprocess.PIPE,check=True).stdout)
-fields,cases,base,hg=node("import {fields,cases,base,HG} from './model.js';console.log(JSON.stringify([fields,cases,base,HG]))",[])
+fields,cases,base,hg,vpfields=node("import {fields,cases,base,HG,vpFields} from './model.js';console.log(JSON.stringify([fields,cases,base,HG,vpFields]))",[])
 assert len(fields)==16 and math.isclose(hg,1.35951,abs_tol=1e-12)
 def evaluate(states):
     return node("""import {simulate} from './model.js';
@@ -36,6 +36,16 @@ def solve(s):
     head=1000*9.80665*h
     up=(s['prox']-threshold)*pa
     end=((1-tilt)*s['dist']+tilt*s['dist90'] if s['distLinked'] else s['dist'])*pa
+    if s.get('vp'):
+        # Project the two site offsets independently, in metres.
+        dz=(s['depth0']*math.sin(math.radians(90-s['angle']))+s['depth90']*tilt)/100 if s['pelvis'] else 0
+        h=s['refSpan']/100*tilt+dz
+        head=1000*9.80665*h
+        strain=s['effort']/100 if s['vals'] else 0
+        up=((1-tilt)*s['icp0']+tilt*s['icp90']+s['icpRise']*strain-threshold)*pa
+        end=((1-tilt)*s['iap0']+tilt*s['iap90']+s['iapRise']*strain)*pa
+        end+=1000*9.80665*dz*s['transmission']/100
+        if s['bmiOn']:end+=(s['bmi']-25)*0.31*133.322387415
     f=s['position']/100
     free=max(0,up+head-end)/(r+rv)
     wall=s['tissue']*pa
@@ -53,7 +63,7 @@ def solve(s):
     speed=low/(math.pi*radius**2)
     return dict(flow=low*6e7,hour=low*3.6e9,free=free*6e7,tube=r/(6e7*pa),
                 total=(r+rv)/(6e7*pa),net=(up+head-end)/pa,height=h*100,
-                distal=end/pa,threshold=threshold,margin=(up+f*head-wall)/pa,
+                proximal=up/pa+threshold,distal=end/pa,threshold=threshold,margin=(up+f*head-wall)/pa,
                 re=2*radius*1000*speed/viscosity,velocity=speed)
 
 seed=13122026
@@ -100,6 +110,17 @@ def state(i):
     return s
 for k in range(200):
     batch([state(k*1000+i) for i in range(1000)])
+# Additional VP cases, independent of the original 200,000 bench inputs.
+def vpstate(i):
+    v=state(i)
+    v.update({x['id']:gen.uniform(x['min'],x['max']) for x in vpfields})
+    v.update(vp=True,pelvis=bool(i&32),bmiOn=bool(i&64),vals=bool(i&128))
+    if i%5==0:v.update(angle=0)
+    if i%5==1:v.update(angle=90)
+    if i%3==0:v.update(transmission=100,position=0,extra=0)
+    return v
+for k in range(50):
+    batch([vpstate(k*1000+i) for i in range(1000)])
 # Default upright example, gravity accessory zeroed, independent of trial generator
 edge={**base,'angle':90,'g90':0,'position':0,'asd':True}
 probes={

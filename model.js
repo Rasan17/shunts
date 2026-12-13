@@ -1,12 +1,18 @@
 // Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 export const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-export const release='ShuntLab 1.1.4';
+export const release='ShuntLab 1.2.0';
 export function display(x,d=2){
  return (Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d)).replaceAll('-','−');
 }
-export const base={prox:10,dist:0,distLinked:false,dist90:20,offset:0,height:0,span:50,linked:true,angle:0,open:5,g0:0,g90:20,
+// VP mode has its own reference geometry and resting endpoints. Toggling it
+// off restores the original bench configuration, including both pressure links.
+export const vpDefaults={vp:false,pelvis:false,bmiOn:true,vals:false,
+ icp0:12,icp90:-10,iap0:5,iap90:2,refSpan:40,depth0:0,depth90:20,
+ transmission:100,bmi:25,effort:100,icpRise:30,iapRise:40};
+export const base={...vpDefaults,prox:10,dist:0,distLinked:false,dist90:20,offset:0,height:0,span:50,linked:true,angle:0,open:5,g0:0,g90:20,
  len:60,dia:1.2,mu:.7,extra:0,asd:false,position:20,tissue:5};
 const upright={...base,angle:90};
+const vpUpright={...upright,vp:true};
 export const cases=[
  {title:'Catheter diameter',subtitle:'1.20 mm vs 1.00 mm',plot:'dia:flow',pane:'fluid',states:[base,{...base,dia:1}]},
  {title:'Flat vs upright',subtitle:'0° vs 90° with a 0/20 gravity unit',plot:'angle:flow',pane:'devices',states:[base,upright]},
@@ -19,7 +25,10 @@ export const cases=[
  {title:'With and without ASD',subtitle:'Upright with the device at 80% in B',plot:'angle:flow',pane:'devices',states:[upright,{...upright,asd:true,position:80}]},
  {title:'Distal pressure with tilt',subtitle:'Fixed vs 0 to 15 cmH₂O with posture',plot:'angle:flow',pane:'fluid',states:[upright,{...upright,distLinked:true,dist90:15}]},
  {title:'Gravity unit alignment',subtitle:'Aligned vs +30° with the body horizontal',plot:'angle:threshold',pane:'devices',states:[base,{...base,offset:30}]},
- {title:'Nominal vs effective bore',subtitle:'90 cm tubing, 1.20 vs 1.00 mm',plot:'dia:total',pane:'fluid',states:[{...base,len:90},{...base,len:90,dia:1}]}
+ {title:'Nominal vs effective bore',subtitle:'90 cm tubing, 1.20 vs 1.00 mm',plot:'dia:total',pane:'fluid',states:[{...base,len:90},{...base,len:90,dia:1}]},
+ {title:'Upper peritoneum vs pelvis',subtitle:'Same tubing, 20 cm deeper at 90°',plot:'angle:distal',pane:'devices',states:[vpUpright,{...vpUpright,pelvis:true}]},
+ {title:'BMI and abdominal pressure',subtitle:'BMI 25 vs 35 with the same openings',plot:'bmi:flow',pane:'devices',states:[vpUpright,{...vpUpright,bmi:35}]},
+ {title:'Rest vs Valsalva',subtitle:'Supine with independent ICP and IAP rises',plot:'angle:flow',pane:'devices',states:[{...base,vp:true},{...base,vp:true,vals:true}]}
 ];
 export const fields = [
  ['prox','Proximal pressure','P',-20,40,.1,'Inlet pressure at the proximal tip. Use the same pressure reference as the distal tip.'],
@@ -39,6 +48,23 @@ export const fields = [
  ['position','ASD position','%',0,100,1,'Distance along the tubing from inlet (0%) to outlet (100%). The same fraction of the vertical drop and tube resistance occurs before the diaphragm. The valves are upstream.'],
  ['tissue','External pressure','P',-5,25,.1,'Pressure outside the diaphragm, relative to the same reference as the tips. The example value is illustrative. This idealised device limits flow to maintain its inlet at or above this pressure.']
 ].map(([id,label,unit,min,max,step,help])=>({id,label,unit,min,max,step,help}));
+export const vpFields=[
+ ['icp0','Supine ICP','P',-40,60,.1,'Resting inlet pressure with the body horizontal. The VP example uses 12 cmH₂O.'],
+ ['icp90','Erect ICP','P',-40,60,.1,'Resting inlet pressure at 90°. A negative gauge pressure is allowed.'],
+ ['iap0','Supine IAP','P',-20,60,.1,'Resting upper abdominal reference pressure at 0°, before any BMI adjustment or strain.'],
+ ['iap90','Erect IAP','P',-20,60,.1,'Resting upper abdominal reference pressure at 90°. Do not enter an already depth-corrected pelvic pressure.'],
+ ['refSpan','Head to upper tip','cm',0,100,1,'Upright drop from the proximal tip to the upper abdominal reference. The reference is level with the inlet when supine.'],
+ ['depth0','Supine offset','cm',-30,30,1,'Vertical displacement of the pelvic site below the upper reference when supine. Negative means above.'],
+ ['depth90','Erect offset','cm',0,50,1,'Additional vertical drop to the pelvic tip when standing. This is a geometric assumption, not additional tube length.'],
+ ['transmission','IAP gradient','%',0,120,1,'Percentage of a water column added to local abdominal pressure per centimetre of depth. 100% means 1 cmH₂O/cm. Explore other values as hypotheses.'],
+ ['bmi','BMI','kg/m²',15,55,.5,'Illustrative adult BMI. Relative to BMI 25 the model applies 0.31 mmHg per kg/m² to reference IAP at both angles. Disable if the endpoints already incorporate body habitus.'],
+ ['effort','Strain fraction','%',0,100,1,'Fraction of the two entered pressure increments applied together. It represents a snapshot, not elapsed time or measured effort.'],
+ ['icpRise','ICP rise','P',0,150,1,'Assumed rise above resting ICP at 100% strain. Edit independently of abdominal pressure.'],
+ ['iapRise','IAP rise','P',0,200,1,'Assumed rise above resting IAP at 100% strain. No fixed transfer ratio to the cranial compartment is assumed.']
+].map(([id,label,unit,min,max,step,help])=>({id,label,unit,min,max,step,help}));
+export const parameters=[...fields,...vpFields];
+export const vpActive=(s,key)=>!!s.vp&&(!['depth0','depth90','transmission'].includes(key)||s.pelvis)&&
+ (key!=='bmi'||s.bmiOn)&&(!['effort','icpRise','iapRise'].includes(key)||s.vals);
 // Physical bounds are exact in base units. In converted fields accept the
 // adjacent outward hundredth for typing only, never as a physical setting.
 export function inputRange(f,k){
@@ -64,7 +90,7 @@ export function roundingRisk(s,k){
  if(k===1)return false;
  const regime=m=>m.net<=0?'no drive':m.flow===0?'closed':m.asdLoss>0?'limiting':'open';
  const current=regime(simulate(s)),rounded={...s};
- for(const f of fields){
+ for(const f of s.vp?parameters:fields){
   if(!['P','R'].includes(f.unit))continue;
   const v=inputValue(f,k,Number(inputText(f,k,s[f.id]))).value;
   if(v===s[f.id])continue;
@@ -81,7 +107,33 @@ function validate(s){
   const v=s[f.id];
   if(!Number.isFinite(v)||v<f.min||v>f.max)throw new RangeError('Invalid '+f.id+' input.');
  }
+  if(s.probe&&(!['prox','dist','height'].includes(s.probe.key)||!Number.isFinite(s.probe.x)||Math.abs(s.probe.x)>500))throw new RangeError('Invalid pressure graph probe.');
+ if(s.vp!==undefined&&typeof s.vp!=='boolean')throw new TypeError('Invalid VP mode.');
+ if(s.vp){
+  for(const k of ['pelvis','bmiOn','vals'])if(typeof s[k]!=='boolean')throw new TypeError('Invalid '+k+' flag.');
+  for(const f of vpFields)if(!Number.isFinite(s[f.id])||s[f.id]<f.min||s[f.id]>f.max)throw new RangeError('Invalid '+f.id+' input.');
+
+ }
  for(const k of ['linked','asd','distLinked'])if(typeof s[k]!=='boolean')throw new TypeError('Invalid '+k+' flag.');
+}
+// The local abdominal pressure and catheter head use the same signed
+// displacement. At 100% gradient these two terms cancel in total drive.
+export function vpBoundary(s,t){
+ const c=s.angle===90?0:Math.cos(s.angle*Math.PI/180);
+ const z=s.pelvis?s.depth0*c+s.depth90*t:0;
+ const baseHeight=s.refSpan*t;
+ const restICP=s.icp0+(s.icp90-s.icp0)*t;
+ const refIAP=s.iap0+(s.iap90-s.iap0)*t;
+ const bmiDelta=s.bmiOn?(s.bmi-25)*.31*HG:0;
+ const siteDelta=z*s.transmission/100;
+ const strain=s.vals?s.effort/100:0;
+ const strainICP=strain*s.icpRise,strainIAP=strain*s.iapRise;
+ const proximal=restICP+strainICP,distal=refIAP+bmiDelta+siteDelta+strainIAP;
+ const height=baseHeight+z;
+ const span=s.pelvis?Math.max(Math.abs(s.depth0),Math.hypot(s.refSpan+s.depth90,Math.max(0,s.depth0))):s.refSpan;
+ return {baseHeight,siteDrop:z,restICP,refIAP,bmiDelta,siteDelta,strainICP,strainIAP,strain,
+  proximal:s.probe?.key==='prox'?s.probe.x:proximal,distal:s.probe?.key==='dist'?s.probe.x:distal,
+  height:s.probe?.key==='height'?s.probe.x:height,spanInvalid:s.probe?.key!=='height'&&span>s.len+1e-9};
 }
 export function simulate(s){
  validate(s);
@@ -92,22 +144,24 @@ export function simulate(s){
  // Invalid resistance is an input/model error, never a closed-valve result.
  if(!Number.isFinite(total)||total<=0)throw new RangeError('Total resistance must be finite and positive.');
  const tilt=Math.sin(s.angle*Math.PI/180);
- const height=s.linked?s.span*tilt:s.height;
+ const vp=s.vp?vpBoundary(s,tilt):null;
+ const height=vp?vp.height:s.probe?.key==='height'?s.probe.x:s.linked?s.span*tilt:s.height;
+ const proximal=vp?vp.proximal:s.probe?.key==='prox'?s.probe.x:s.prox;
  // Huang et al. [6] give a sine projection on 0..180 degrees, with no
  // incremental load on negative inclinations. Keep the baseline G0 separate.
  const valveAngle=s.angle+s.offset;
  const weight=Math.sin(Math.max(0,Math.min(valveAngle,180-valveAngle))*Math.PI/180);
  const gravity=s.g0+(s.g90-s.g0)*weight;
- const distal=s.distLinked?s.dist+(s.dist90-s.dist)*tilt:s.dist;
+ const distal=vp?vp.distal:s.probe?.key==='dist'?s.probe.x:s.distLinked?s.dist+(s.dist90-s.dist)*tilt:s.dist;
  const threshold=s.open+gravity;
- const gradient=s.prox-distal,head=gradient+height;
+ const gradient=proximal-distal,head=gradient+height;
  const net=snap(head-threshold);
  const free=Math.max(0,net)/total;
  // Idealised diaphragm, downstream of the valves. At positive flow the
  // inlet pressure must be >= external pressure. No fitted device constants.
  const f=s.position/100,drop=f*height, distance=f*s.len;
  const upstream=s.extra+f*tube;
- const margin=snap(s.prox+drop-threshold-s.tissue);
+ const margin=snap(proximal+drop-threshold-s.tissue);
  // At zero upstream resistance the static margin alone determines patency.
  const flow=!s.asd?free:margin<=0?0:upstream===0?free:Math.min(free,margin/upstream);
  // A positive, unused drive at zero flow does not identify the individual
@@ -115,10 +169,10 @@ export function simulate(s){
  const asdLoss=s.asd&&flow>0?Math.max(0,snap(net-flow*total)):0;
  const unallocated=flow===0?Math.max(net,0):0;
  const singular=s.asd&&upstream===0;
- const spanInvalid=s.linked&&s.span>s.len+1e-9;
+ const spanInvalid=vp?vp.spanInvalid:s.linked&&s.span>s.len+1e-9;
  const velocity=flow/6e7/(Math.PI*(diameter/2)**2);
  const re=1000*velocity*diameter/viscosity;
- return {tube,total,gradient,head,threshold,net,flow,hour:60*flow,tubeLoss:tube*flow,
+ return {...vp,proximal,tube,total,gradient,head,threshold,net,flow,hour:60*flow,tubeLoss:tube*flow,
  valveLoss:s.extra*flow,re,velocity,height,gravity,free,drop,distance,upstream,margin,asdLoss,
  valveAngle,weight,distal,unallocated,singular,spanInvalid,
  impossible:spanInvalid||Math.abs(height)>s.len+1e-9};
@@ -141,14 +195,25 @@ export const plots=[
  ['dia','Resistance vs diameter','Internal diameter',.6,1.6,'total'],
  ['len','Resistance vs length','Catheter length',20,140,'total'],
  ['offset','Valve offset','Valve angle offset',-90,90],
- ['angle','Distal pressure vs angle','Body angle',0,90,'distal']
-].map(([key,short,label,from,to,y='flow'])=>({id:key+':'+y,key,short,label,from,to,y,field:fields.find(f=>f.id===key)}));
+ ['angle','Distal pressure vs angle','Body angle',0,90,'distal'],
+ ['angle','ICP vs angle','Body angle',0,90,'proximal'],
+ ['bmi','BMI','BMI',18,40],
+ ['effort','Valsalva strain','Valsalva strain',0,100],
+ ['depth90','Pelvic offset','Erect pelvic offset',0,40],
+ ['angle','Pressure head vs angle','Body angle',0,90,'head']
+].map(([key,short,label,from,to,y='flow'])=>({id:key+':'+y,key,short,label,from,to,y,field:parameters.find(f=>f.id===key)}));
 export function axisValue(s,p){
+ if(p.key==='prox')return simulate(s).proximal;
+ if(p.key==='effort')return s.vp&&s.vals?s.effort:0;
  if(p.key==='height')return simulate(s).height;
  if(p.key==='dist')return simulate(s).distal;
- return s[p.key]
+ return s[p.key]??vpDefaults[p.key]
 }
 export function sweepState(s,p,x){
+ if(['height','prox','dist'].includes(p.key)&&(s.vp||x<p.field.min-1e-8||x>p.field.max+1e-8)){
+  return {...s,linked:p.key==='height'?false:s.linked,probe:{key:p.key,x}};
+ }
+ if(p.key==='effort'&&s.vp)return {...s,vals:true,effort:Math.max(0,Math.min(100,x))};
  const v={...s,[p.key]:Math.max(p.field.min,Math.min(p.field.max,x))};
  if(p.key==='height')v.linked=false;
  if(p.key==='dist')v.distLinked=false;
@@ -158,12 +223,15 @@ export function sweep(s,p,x){return simulate(sweepState(s,p,x))}
 export function sample(s,plot,x){return sweep(s,plot,x)[plot.y]}
 // The sign controls hydrostatic head. Geometry depends on magnitude only.
 export function geometryWarning(m){
+ if(m.spanInvalid&&m.baseHeight!==undefined)return 'Maximum VP tip separation over 0–90° exceeds tube length';
  if(m.spanInvalid)return 'Upright span exceeds tube length. Linked geometry must also fit at 90°';
  if(!m.impossible)return '';
  return 'Absolute vertical tip separation exceeds tube length (outlet '+(m.height<0?'above':'below')+' inlet)';
 }
 export function flags(s,m){
  const a=[];
+ if(s.vp&&m.strain>0)a.push('Valsalva snapshot only. No sustained volume estimate');
+ if(s.vp&&s.bmiOn&&s.bmi!==25)a.push('Illustrative BMI sensitivity, extrapolated across posture');
  if(m.impossible)a.push(geometryWarning(m));
  if(m.re>=2000)a.push('Re ≥ 2,000. Laminar flow may fail');
  if(m.singular)a.push('Zero upstream resistance. Equality closes the ideal ASD');

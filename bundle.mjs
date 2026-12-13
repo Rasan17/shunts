@@ -25,6 +25,7 @@ const scripts='<script type="importmap">'+JSON.stringify({imports})+'</script>\n
  '<script type="module" src="app.js?v='+version+'"></script>';
 const source=read('index.html');
 const hosted=source
+ .replace(/href="styles\.css[^"]*"/,'href="styles.css?v='+version+'"')
  .replace(/(?:<script type="importmap">.*?<\/script>\n)?<script type="module" src="app\.js[^"]*"><\/script>/,scripts)
  .replace(/href="ShuntLab-Offline\.html[^"]*"/,'href="ShuntLab-Offline.html?v='+version+'"');
 if(!hosted.includes(scripts)||!hosted.includes('href="ShuntLab-Offline.html?v='+version+'"'))throw Error('Missing release links');
@@ -32,7 +33,7 @@ if(hosted!==source)writeFileSync('index.html',hosted);
 let html=hosted
  .replace(/<a class="offline"[^\n]+/,'')
  .replaceAll('logo.svg',logo)
- .replace('<link rel="stylesheet" href="styles.css">',()=>'<style>\n'+read('styles.css')+'\n</style>')
+ .replace('<link rel="stylesheet" href="styles.css?v='+version+'">',()=>'<style>\n'+read('styles.css')+'\n</style>')
  .replace(scripts,'')
  .replace('</body>',()=>'<script>\n'+js+'\n</script>\n</body>')
  .replaceAll('href="CSF-Shunt-Hydrodynamics.ris" download','href="#ris" download="CSF-Shunt-Hydrodynamics.ris"');

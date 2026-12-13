@@ -7,9 +7,9 @@
 <title>CSF shunt hydrodynamics · ShuntLab</title>
 <meta name="DC.date" content="2026-12-13">
 <meta name="DC.contributor" content="Dr Ganesalingam Narenthiran">
-<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css">
-<script type="importmap">{"imports":{"./model.js":"./model.js?v=1.1.4","./icons.js":"./icons.js?v=1.1.4","./references.js":"./references.js?v=1.1.4","./plot.js":"./plot.js?v=1.1.4","./reading.js":"./reading.js?v=1.1.4"}}</script>
-<script type="module" src="app.js?v=1.1.4"></script>
+<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=1.2.0">
+<script type="importmap">{"imports":{"./model.js":"./model.js?v=1.2.0","./icons.js":"./icons.js?v=1.2.0","./references.js":"./references.js?v=1.2.0","./plot.js":"./plot.js?v=1.2.0","./reading.js":"./reading.js?v=1.2.0"}}</script>
+<script type="module" src="app.js?v=1.2.0"></script>
 </head>
 <body>
 <header class="mast"><div class="wrap top">
@@ -35,7 +35,7 @@
     <div class="menu" id="scenarios" hidden></div></div>
    <div class="pop"><button class="button" data-menu="exports" aria-expanded="false"><i data-icon="export"></i>Export<i data-icon="chev"></i></button>
     <div class="menu" id="exports" hidden>
-     <a class="offline" href="ShuntLab-Offline.html?v=1.1.4" download="ShuntLab-Offline.html">Offline simulator <small>HTML</small></a>
+     <a class="offline" href="ShuntLab-Offline.html?v=1.2.0" download="ShuntLab-Offline.html">Offline simulator <small>HTML</small></a>
      <button data-export="results">Configurations &amp; results <small>CSV</small></button>
      <button data-export="curves">Curve data <small>CSV</small></button>
      <button data-export="figure">Chart image <small>SVG</small></button>
@@ -57,6 +57,37 @@
     <div id="angles" role="group" aria-label="Set body angle">
      <button data-angle="0">0° Supine</button><button data-angle="30">30°</button><button data-angle="45">45°</button><button data-angle="60">60°</button><button data-angle="90">90° Upright</button>
     </div>
+    <div class="vp-block">
+     <label class="asdTitle"><strong>VP pressures</strong><input type="checkbox" role="switch" id="vp" aria-controls="vpControls"><span aria-hidden="true"></span></label>
+     <p class="hint" id="vpHint">Explore ICP, abdominal pressure, tip position, BMI and Valsalva.</p>
+     <div id="vpControls" hidden>
+      <h4>Distal tip</h4>
+      <div class="vp-sites" role="group" aria-label="Peritoneal tip site">
+       <button data-tip="upper">Upper peritoneum</button><button data-tip="pelvis">Pelvis</button>
+      </div>
+      <div id="localPressure" class="settings"></div>
+      <details id="siteDetails"><summary>Tip depth &amp; IAP gradient</summary>
+       <div id="refGeometry"></div>
+       <div id="pelvicGeometry" hidden></div>
+       <p class="hint">Depth adds catheter head and local pressure. The gradient sets the IAP change per cm. Tube length stays fixed.</p>
+      </details>
+      <details id="vpEndpoints"><summary>Supine &amp; erect ICP and IAP</summary>
+       <div id="vpICP"></div><div id="vpIAP"></div>
+       <p class="hint">Enter resting pressure at the inlet and upper abdominal reference. Both interpolate with tilt. Use BMI 25 as the reference if adjustment is on.</p>
+      </details>
+      <label class="checkline"><input type="checkbox" id="bmiOn">BMI adjustment</label>
+      <div id="bmiControls"><div id="bodyMass"></div>
+       <p class="hint" id="bmiNote"></p>
+      </div>
+      <label class="checkline"><input type="checkbox" id="vals">Valsalva manoeuvre</label>
+      <div id="strainControls" hidden>
+       <div id="rises"></div>
+       <p class="hint">The fraction scales both rises together. Each setting is a snapshot, with no time course or prescribed effort.</p>
+      </div>
+      <button data-plot="0" class="textbtn viewPlot">Plot flow vs body angle</button>
+     </div>
+    </div>
+    <div id="benchInputs">
     <label class="checkline"><input type="checkbox" id="linked">Link height to angle <b id="headNow"></b></label>
     <div id="heightSettings"></div>
     <label class="checkline distalLink"><input type="checkbox" id="distLinked">Link distal pressure to tilt</label>
@@ -65,6 +96,7 @@
      <p class="hint">Set the absolute pressure at 90° here and the supine pressure under <strong>Pressures &amp; tube</strong>. Both are illustrative.</p>
     </div>
     <div class="outletStatus"><span id="outletNow"></span><button class="textbtn" data-pane-link="fluid">Edit</button></div>
+    </div>
    </div>
    <div class="paramTabs" role="group" aria-label="Parameter group">
     <button data-pane="devices" aria-pressed="true">Valves &amp; ASD</button><button data-pane="fluid" aria-pressed="false">Pressures &amp; tube</button>
@@ -94,13 +126,19 @@
     </div>
    </div>
    <div id="fluid" hidden>
-    <div class="group"><h3>Tip pressures</h3><div id="pressures"></div><p class="hint" id="outletNote"></p></div>
+    <div id="benchTips" class="group"><h3>Tip pressures</h3><div id="pressures"></div><p class="hint" id="outletNote"></p></div>
     <div class="group"><h3>Catheter &amp; fluid</h3><div id="tubing"></div><p class="hint">Ideal uniform bore. Real tubing and connectors can add resistance. <a href="#evidence">See the 90 cm comparison</a>.</p></div>
     <div class="group"><h3>Valve resistance</h3><div id="valveR"></div><p class="hint">This adds to tube resistance. The opening thresholds are under Valves &amp; ASD.</p></div>
    </div>
   </aside>
   <div class="output">
    <div class="metrics" aria-live="polite" aria-atomic="true" id="metrics"></div>
+   <section class="panel vp-summary" id="vpSummary" hidden>
+    <div class="row"><h2 id="vpTitle">VP pressures</h2><span id="vpState"></span></div>
+    <div class="vp-numbers"><div>Intracranial<strong id="icpNow"></strong></div><div>Upper IAP<strong id="upperNow"></strong></div><div>Tip IAP<strong id="iapNow"></strong></div></div>
+    <p id="vpBalance"></p>
+    <div class="vp-graphs"><button data-plot="18">ICP vs angle</button><button data-plot="17">IAP vs angle</button><button data-plot="19">BMI</button><button data-plot="20">Valsalva</button><button data-plot="22">Pressure head</button></div>
+   </section>
    <section class="panel posturePanel" aria-label="Posture and device effects">
     <svg id="sketch" viewBox="0 0 96 92" role="img"></svg>
     <div><span>Vertical drop</span><strong id="dropNow"></strong><small id="angleNow"></small></div>
@@ -142,7 +180,7 @@
 <section id="evidence" class="page reading" hidden></section>
 <noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
 </main>
-<footer class="wrap"><span>ShuntLab 1.1.4 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<footer class="wrap"><span>ShuntLab 1.2.0 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 </body></html>

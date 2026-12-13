@@ -33,17 +33,19 @@ test('One cmH2O min/mL extra valve resistance and dissipative pressure balance',
  let s=check({extra:1});near(s.flow,2.08113857687);near(s.tubeLoss+s.valveLoss,5);
  near(check({extra:1,open:20}).valveLoss,0);
 });
-test('All twelve worked examples, both configurations',()=>{
- const numbers=[[3.564984,1.719224],[3.564984,24.954885],[39.214819,24.954885],[0,.712997],[3.564984,1.782492],[3.564984,2.081139],[14.259934,22.089181],[0,17.824918],[24.954885,17.824918],[24.954885,14.259934],[3.564984,0],[2.376656,1.146150]];
+test('All fifteen worked examples, both configurations',()=>{
+ const numbers=[[3.564984,1.719224],[3.564984,24.954885],[39.214819,24.954885],[0,.712997],[3.564984,1.782492],[3.564984,2.081139],[14.259934,22.089181],[0,17.824918],[24.954885,17.824918],[24.954885,14.259934],[3.564984,0],[2.376656,1.146150],[2.138990,2.138990],[2.138990,0],[1.425993,0]];
  assert.equal(cases.length,numbers.length);
  cases.forEach((c,i)=>c.states.forEach((s,j)=>near(simulate(s).flow,numbers[i][j],.000001)));
 });
-test('All eighteen curves pass through operating points and respond to the correct input',()=>{
- assert.equal(plots.length,18);
+test('All 23 curves pass through operating points and respond to the correct input',()=>{
+ assert.equal(plots.length,23);
  for(let p of plots)for(let c of cases)for(let s of c.states){
   near(sample(s,p,axisValue(s,p)),simulate(s)[p.y]);
   const x=sample(s,p,p.from),y=sample(s,p,p.to);
-  assert.ok(Number.isFinite(x+y)&&Math.min(x,y)>=0);
+  assert.ok(Number.isFinite(x+y));
+  if(['flow','threshold','total'].includes(p.y))assert.ok(Math.min(x,y)>=0);
+  if(['effort','depth90'].includes(p.key))continue;
   if(['angle','position','offset'].includes(p.key))continue;
   if(p.y==='total'?p.key==='len':['height','prox','dia'].includes(p.key))assert.ok(y>=x);else assert.ok(y<=x);
  }
@@ -109,9 +111,10 @@ test('All 524,288 input corners are finite, forward only and conserve the positi
 test('RIS asset and clipboard have identical tagged content and verified identifiers',()=>{
  assert.equal(fs.readFileSync(new URL('./CSF-Shunt-Hydrodynamics.ris',import.meta.url),'utf8'),ris());
  const expected=['9010399 10.1136/jnnp.62.1.43','16808836 10.1186/1743-8454-3-9','22295926 10.3171/2011.11.PEDS11255','33803977 10.3390/jcm10061210','9732257 10.1159/000028659','34411787 10.1016/j.bj.2021.08.001','11305770 10.1007/s003810000415','16140336 10.1016/j.jss.2005.06.015','11014539 10.3171/jns.2000.93.4.0614','25123252 10.1007/s00701-014-2201-y'];
+ expected.push('29288392 10.1007/s00701-017-3439-y','18300901 10.1227/01.NEU.0000311071.33615.E1','36098768 10.1007/s00381-022-05659-5','38487358 10.1080/01658107.2023.2281433','24575741 10.1080/02640414.2014.889845');
  assert.deepEqual(refs.map(r=>r.pmid+' '+r.doi),expected);
- assert.equal(ris().match(/^TY  - JOUR/gm).length,10);assert.equal(ris().match(/^ER  - /gm).length,10);
- assert.equal(ris().match(/^AU  - /gm).length,52);assert.match(ris(),/Gándara/);
+ assert.equal(ris().match(/^TY  - JOUR/gm).length,15);assert.equal(ris().match(/^ER  - /gm).length,15);
+ assert.equal(ris().match(/^AU  - /gm).length,80);assert.match(ris(),/Gándara/);
 });
 test('Standalone has inline scripts and no external asset dependencies',()=>{
  const s=fs.readFileSync(new URL('./ShuntLab-Offline.html',import.meta.url),'utf8');
@@ -247,7 +250,7 @@ test('Charts guard missing geometry, preserve operating points, split jumps and 
   assert.match(imageString(),/mmHg/);
 }));
 test('Each scenario declares its own unique plot match and control pane',()=>{
- const original=[5,0,0,1,6,1,0,3,0,0,4,14];
+ const original=[5,0,0,1,6,1,0,3,0,0,4,14,17,19,0];
  assert.equal(new Set(plots.map(p=>p.id)).size,plots.length);
  cases.forEach((c,i)=>{
   assert.equal(c.plot,plots[original[i]].id);
@@ -521,5 +524,84 @@ test('A small ASD discontinuity retains its segment when resizing or hiding a se
   // Simultaneous opening of drive and local margin is continuous.
   draw([{...a,dist:5},{...a,dist:6}],1,unit,d,visible);
   assert.ok(curveRows().slice(1).every(r=>r[3]===1&&r[4]===1));
+ }
+}));
+
+test('VP local pressures and common datum agree from horizontal through standing',()=>{
+ const s={...base,vp:true,pelvis:true,depth0:-4,depth90:20,len:90,asd:true,position:67};
+ for(let angle=0;angle<=90;angle++){
+  const w={...s,angle},m=simulate(w),t=Math.sin(angle*Math.PI/180);
+  near(m.proximal,12-22*t);
+  near(m.siteDrop,-4*Math.cos(angle*Math.PI/180)+20*t);
+  near(m.distal,5-3*t+m.siteDrop);near(m.height,40*t+m.siteDrop);
+  near(m.head,7+21*t);near(m.net,2+t);
+  near(m.margin,m.proximal+.67*m.height-m.threshold-5);
+  const shifted=simulate({...w,icp0:15,icp90:-7,iap0:8,iap90:5,tissue:8});
+  near(m.margin,shifted.margin);near(m.flow,shifted.flow);
+ }
+});
+test('Pelvis changes local IAP and gravity once, with independent catheter geometry',()=>{
+ const s={vp:true,angle:90,pelvis:true},m=check(s);
+ near(m.distal,22);near(m.height,60);near(m.net,3);
+ near(check({...s,transmission:50}).net,13);
+ near(check({...s,transmission:0}).net,23);
+ near(check({...s,transmission:120}).net,-1);
+ near(check({...s,angle:0,depth0:6}).distal,11);
+ assert.equal(check({...s,angle:0,depth0:6}).spanInvalid,true);
+ assert.equal(check({...s,angle:0,depth0:-6}).spanInvalid,false);
+ assert.equal(check({...s,angle:0,len:59}).spanInvalid,true);
+ near(check({...s,angle:0,vp:false}).flow,simulate(base).flow);
+});
+test('BMI changes IAP only, with a reversible reference and explicit posture assumption',()=>{
+ for(const angle of [0,45,90]){
+  const s={vp:true,angle,pelvis:true,bmi:35},m=check(s);
+  near(m.bmiDelta/HG,3.1);
+  near(m.distal-check({...s,bmiOn:false}).distal,3.1*HG);
+  near(m.net,check({...s,bmi:25}).net-3.1*HG);
+  near(check({...s,bmi:20}).bmiDelta,-1.55*HG);
+  near(m.proximal,check({...s,bmi:40}).proximal);
+ }
+});
+test('Valsalva scales independent increments and updates the ASD margin',()=>{
+ for(const angle of [0,30,90])for(const pelvis of [true,false]){
+  const s={vp:true,pelvis,angle,asd:true,position:25};
+  const m=check(s);
+  for(const effort of [0,25,100]){
+   const v=check({...s,vals:true,effort});
+   near(v.proximal,m.proximal+effort*.3);near(v.distal,m.distal+effort*.4);
+   near(v.net,m.net-effort*.1);near(v.margin,m.margin+effort*.3);
+   near(v.height,m.height);
+   near(check({...s,vals:true,effort,icpRise:40}).net,m.net);
+  }
+ }
+});
+test('VP validation rejects missing flags, non-finite pressure and out-of-range inputs',()=>{
+ for(const [key,x] of [['icp0',NaN],['icp90',-41],['depth0',Infinity],['depth90',51],['effort',101],['bmi',1],['bmiOn',0],['vals',1],['pelvis',null],['transmission',-1]]){
+  assert.throws(()=>check({vp:true,[key]:x}));
+ }
+});
+test('VP graphs preserve arbitrary local pressures, flags and mixed A/B comparisons',()=>withChart(({draw,curveRows,imageString})=>{
+ const a={...base,vp:true,asd:true,angle:90,pelvis:true,icp90:45,iap90:40,bmi:35,vals:true,icpRise:110,iapRise:190,refSpan:95};
+ for(const d of [1,HG])for(const [i,p] of plots.entries()){
+  assert.ok(draw([a,base],i,d===1?'cmH₂O':'mmHg',d,[true,true]));
+  const factor=['P','R'].includes(p.field.unit)?d:1,rows=curveRows().slice(1);
+  const x=axisValue(a,p)/factor,row=rows.find(r=>r[0]===x);
+  assert.ok(row,p.id);near(row[1],simulate(a)[p.y]/(p.y==='flow'?1:d));
+  assert.doesNotMatch(imageString(),/NaN|undefined|Infinity/);
+  assert.match(rows[0][8],/VP pelvis/);
+  if(p.key==='effort'){
+   assert.ok(!rows[0][5].includes('Valsalva snapshot'));assert.ok(rows.at(-1)[5].includes('Valsalva snapshot'));
+  }
+ }
+}));
+
+test('Chart accessibility identifies disabled VP settings and omits hidden comparisons',()=>withChart(({draw},get)=>{
+ const vp={...base,vp:true};
+ for(const [key,other,description] of [['effort',base,'VP pressures off'],['bmi',{...vp,bmiOn:false},'BMI adjustment off'],['depth90',vp,'an upper tip'],['tissue',base,'ASD off']]){
+  const run=visible=>draw([{...vp,pelvis:true,asd:true},other],plots.findIndex(p=>p.key===key),'cmH₂O',1,visible);
+  assert.ok(run([true,true]));
+  assert.ok(get('#svg')['aria-label'].includes(' with '+description));
+  assert.ok(run([true,false]));
+  assert.ok(!get('#svg')['aria-label'].includes(' with '+description));
  }
 }));

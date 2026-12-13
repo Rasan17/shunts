@@ -351,3 +351,26 @@ dialog::backdrop{background:#0e263e61}
  #equation .term:last-child{padding:.4rem .25rem}
  #equation{grid-template-columns:1.4rem auto 1fr;gap:.3rem}
 }
+
+/* VP pressure controls and the live local pressure balance */
+.vp-block{margin-top:.8rem;border:1px solid #c8dfdf;border-radius:10px;background:#f7fbfb;padding:.67rem .72rem}
+.vp-block .asdTitle{margin:0;color:#15494d}
+.vp-block h4{margin:.75rem 0 .36rem}
+.vp-block details{margin-top:.53rem;border-top:1px solid #d8e6e8;padding:.55rem 0 .12rem}
+.vp-block summary{font-weight:600;font-size:.87rem;cursor:pointer;color:#284960;display:list-item}
+.vp-block .labelfield{flex-wrap:wrap;font-size:.85rem;gap:.23rem}
+.vp-block .checkline{margin-top:.65rem}
+.vp-sites,.vp-graphs{display:flex;gap:.28rem;flex-wrap:wrap}
+.vp-sites button,.vp-graphs button{background:#fff;border:1px solid #c8dbdf;border-radius:7px;color:#25475b;font-size:.82rem;font-weight:600;padding:.43rem .6rem}
+.vp-sites button{flex:1 1 auto}
+.vp-sites button[aria-pressed="true"],.vp-graphs button[aria-pressed="true"]{background:var(--active);border-color:var(--active);color:white}
+.vp-graphs button:hover,.vp-sites button:hover{border-color:var(--active)}
+.vp-summary{padding:.9rem 1.1rem;border-left:3px solid var(--active)}
+.vp-summary .row{gap:.5rem;flex-wrap:wrap}
+.vp-summary h2{font-size:1rem}
+#vpState{font-size:.8rem;font-weight:600;color:#435770}
+.vp-numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:.75rem 0 .45rem;gap:.36rem;color:#475f73;font-size:.82rem}
+.vp-numbers strong{display:block;font-size:1.12rem;color:#18354e;font-variant-numeric:tabular-nums}
+#vpBalance{font-size:.85rem;line-height:1.48;color:#345267;margin:.4rem 0 .7rem}
+#inputsTable td{overflow-wrap:anywhere}
+@media(max-width:500px){.vp-summary{padding:.75rem}.vp-numbers{font-size:.76rem}.vp-numbers strong{font-size:1rem}.vp-graphs button{font-size:.78rem}}
