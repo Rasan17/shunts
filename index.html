@@ -7,9 +7,9 @@
 <title>CSF shunt hydrodynamics · ShuntLab</title>
 <meta name="DC.date" content="2026-12-13">
 <meta name="DC.contributor" content="Dr Ganesalingam Narenthiran">
-<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=1.5.1">
-<script type="importmap">{"imports":{"./model.js":"./model.js?v=1.5.1","./icons.js":"./icons.js?v=1.5.1","./references.js":"./references.js?v=1.5.1","./plot.js":"./plot.js?v=1.5.1","./reading.js":"./reading.js?v=1.5.1","./course.js":"./course.js?v=1.5.1","./trends.js":"./trends.js?v=1.5.1","./devices.js":"./devices.js?v=1.5.1"}}</script>
-<script type="module" src="app.js?v=1.5.1"></script>
+<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=1.6.0">
+<script type="importmap">{"imports":{"./model.js":"./model.js?v=1.6.0","./icons.js":"./icons.js?v=1.6.0","./references.js":"./references.js?v=1.6.0","./plot.js":"./plot.js?v=1.6.0","./reading.js":"./reading.js?v=1.6.0","./course.js":"./course.js?v=1.6.0","./trends.js":"./trends.js?v=1.6.0","./devices.js":"./devices.js?v=1.6.0"}}</script>
+<script type="module" src="app.js?v=1.6.0"></script>
 </head>
 <body>
 <header class="mast"><div class="wrap top">
@@ -37,7 +37,7 @@
     <div class="menu" id="scenarios" hidden></div></div>
    <div class="pop"><button class="button" data-menu="exports" aria-expanded="false"><i data-icon="export"></i>Export<i data-icon="chev"></i></button>
     <div class="menu" id="exports" hidden>
-     <a class="offline" href="ShuntLab-Offline.html?v=1.5.1" download="ShuntLab-Offline.html">Offline simulator <small>HTML</small></a>
+     <a class="offline" href="ShuntLab-Offline.html?v=1.6.0" download="ShuntLab-Offline.html">Offline simulator <small>HTML</small></a>
      <button data-export="results">Configurations &amp; results <small>CSV</small></button>
      <button data-export="curves">Curve data <small>CSV</small></button>
      <button data-export="figure">Chart image <small>SVG</small></button>
@@ -118,14 +118,32 @@
        <div id="pelvicGeometry" hidden></div>
        <p class="hint">Depth adds catheter head and local pressure. The gradient sets the IAP change per cm. Tube length stays fixed.</p>
       </details>
-      <details id="vpEndpoints"><summary>Supine &amp; erect ICP and IAP</summary>
-       <div id="vpICP"></div><div id="vpIAP"></div>
-       <p class="hint">Enter resting pressure at the inlet and upper abdominal reference. Both interpolate with tilt. Use BMI 25 as the reference if adjustment is on.</p>
+      <details id="vpEndpoints"><summary id="vpEndpointTitle">Supine &amp; erect ICP and IAP</summary>
+       <div id="vpICP"></div><div id="vpIAP"><h4>Upper abdominal reference</h4><p class="hint">Set IAP before adding pelvic depth. A lower erect value here can still give a higher pelvic pressure.</p><div id="vpIAPFields"></div></div>
+       <p class="hint" id="endpointHint"></p>
+       <a href="#course" class="dynamic-link">Set initial ICP for the time course</a>
       </details>
       <label class="checkline"><input type="checkbox" id="bmiOn">BMI adjustment</label>
-      <div id="bmiControls"><div id="bodyMass"></div>
+      <div id="bmiControls">
+       <label for="iapMode">BMI–IAP method</label>
+       <select id="iapMode" aria-describedby="bmiNote">
+        <option value="custom" selected>Custom baseline</option>
+        <option value="regression">Published regression</option>
+       </select>
+       <div id="bodyMass"></div>
+       <div class="iap-result"><span>Resting upper IAP</span><strong id="iapRest" aria-live="polite"></strong></div>
        <p class="hint" id="bmiNote"></p>
+       <div class="vp-graphs"><button class="viewPlot" data-plot="27">Tip IAP vs BMI</button><button class="viewPlot" data-plot="19">Flow vs BMI</button></div>
       </div>
+      <details id="cobbCompare">
+       <summary>Compare IAP with Cobb et al.</summary>
+       <table aria-label="Modelled pressures and bladder measurements at two postures">
+        <thead><tr><th id="cobbUnit" scope="col"></th><th scope="col">Supine</th><th scope="col">Standing</th></tr></thead>
+        <tbody id="cobbRows"></tbody>
+       </table>
+       <p class="hint">Model values exclude strain. Cobb et al. [8, Table 1] measured bladder pressure in 20 healthy adults aged 18–30, with the transducer at the pubic symphysis. Their means describe a different pressure reference.</p>
+       <p class="hint">For comparison only. Entering a bladder pressure as upper IAP and adding pelvic depth can count the same pressure twice.</p>
+      </details>
       <label class="checkline"><input type="checkbox" id="vals">Valsalva manoeuvre</label>
       <div id="strainControls" hidden>
        <div id="rises"></div>
@@ -204,7 +222,7 @@
     <div class="row"><h2 id="vpTitle">VP pressures</h2><span id="vpState"></span></div>
     <div class="vp-numbers"><div>Intracranial<strong id="icpNow"></strong></div><div>Upper IAP<strong id="upperNow"></strong></div><div>Tip IAP<strong id="iapNow"></strong></div></div>
     <p id="vpBalance"></p>
-    <div class="vp-graphs"><button data-plot="18">ICP vs angle</button><button data-plot="17">IAP vs angle</button><button data-plot="19">BMI</button><button data-plot="20">Valsalva</button><button data-plot="22">Pressure head</button></div>
+    <div class="vp-graphs"><button data-plot="18">ICP vs angle</button><button data-plot="17">IAP vs angle</button><button data-plot="27">Tip IAP vs BMI</button><button data-plot="19">Flow vs BMI</button><button data-plot="20">Valsalva</button><button data-plot="22">Pressure head</button></div>
    </section>
    <div class="course-banner" id="historyFlag" hidden>Separate closing pressures apply in <a href="#course">ICP &amp; volume</a>. The simulator uses the opening threshold for single-point calculations.</div>
    <section class="panel posturePanel" aria-label="Posture and device effects">
@@ -251,7 +269,7 @@
 <section id="evidence" class="page reading" hidden></section>
 <noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
 </main>
-<footer class="wrap"><span>ShuntLab 1.5.1 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<footer class="wrap"><span>ShuntLab 1.6.0 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 </body></html>

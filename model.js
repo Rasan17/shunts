@@ -1,12 +1,12 @@
 // Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 export const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-export const release='ShuntLab 1.5.1';
+export const release='ShuntLab 1.6.0';
 export function display(x,d=2){
  return (Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d)).replaceAll('-','−');
 }
 // VP mode has its own reference geometry and resting endpoints. Toggling it
 // off restores the original bench configuration, including both pressure links.
-export const vpDefaults={vp:false,pelvis:false,bmiOn:true,vals:false,
+export const vpDefaults={vp:false,pelvis:false,bmiOn:true,iapMode:'custom',vals:false,
  icp0:12,icp90:-10,iap0:5,iap90:2,refSpan:40,depth0:0,depth90:20,
  transmission:100,bmi:25,effort:100,icpRise:30,iapRise:40};
 export const motionDefaults={pulse:false,pp:4,bpm:75,time:0.2,retro:false,pillow:20,erectFlex:30};
@@ -74,6 +74,7 @@ export function activation(s){
 export const base={device:'ideal',...motionDefaults,...vpDefaults,prox:10,dist:0,distLinked:false,dist90:20,offset:0,height:0,span:50,linked:true,angle:0,open:5,g0:0,g90:20,
  len:60,dia:1.2,mu:.7,extra:0,asd:false,position:20,tissue:5,gravityAfter:false,independentDrop:false,dropShare:20};
 const upright={...base,angle:90};
+const bmiPair={...base,vp:true,bmi:29};
 const vpUpright={...upright,vp:true};
 const cranial={...base,retro:true,offset:10,pillow:20,erectFlex:20};
 const straight={...cranial,pillow:0,erectFlex:0};
@@ -95,7 +96,8 @@ export const cases=[
  {title:'Rest vs Valsalva',subtitle:'Supine with independent ICP and IAP rises',plot:'angle:flow',pane:'devices',states:[{...base,vp:true},{...base,vp:true,vals:true}]},
  {title:'Pulse at the opening threshold',subtitle:'Pulsatile ICP vs constant mean pressure',plot:'time:flow',pane:'devices',states:[{...base,prox:5,pulse:true},{...base,prox:5}]},
  {title:'Pillow and retromastoid unit',subtitle:'20° neck flexion vs neutral at 0°',plot:'angle:threshold',pane:'devices',states:[cranial,straight]},
- {title:'Reading upright',subtitle:'20° neck flexion vs neutral at 90°',plot:'angle:threshold',pane:'devices',states:[{...cranial,angle:90},{...straight,angle:90}]}
+ {title:'Reading upright',subtitle:'20° neck flexion vs neutral at 90°',plot:'angle:threshold',pane:'devices',states:[{...cranial,angle:90},{...straight,angle:90}]},
+ {title:'Compare BMI models',subtitle:'BMI 29 · custom vs published IAP',plot:'bmi:distal',pane:'devices',states:[bmiPair,{...bmiPair,iapMode:'regression'}]}
 ];
 export const fields = [
  ['prox','Proximal pressure','P',-20,40,.1,'Inlet pressure at the proximal tip. With pulsation enabled this sets mean ICP. Use the same pressure reference as the distal tip.'],
@@ -124,7 +126,7 @@ export const vpFields=[
  ['depth0','Supine offset','cm',-30,30,1,'Vertical displacement of the pelvic site below the upper reference when supine. Negative means above.'],
  ['depth90','Erect offset','cm',0,50,1,'Additional vertical drop to the pelvic tip when standing. This is a geometric assumption, not additional tube length.'],
  ['transmission','IAP gradient','%',0,120,1,'Percentage of a water column added to local abdominal pressure per centimetre of depth. 100% means 1 cmH₂O/cm. Explore other values as hypotheses.'],
- ['bmi','BMI','kg/m²',15,55,.5,'Illustrative adult BMI. Relative to BMI 25 the model applies 0.31 mmHg per kg/m² to reference IAP at both angles. Disable if the endpoints already incorporate body habitus.'],
+ ['bmi','BMI','kg/m²',15,55,.5,'Both methods use the study slope of 0.31 mmHg per BMI unit. Only the published regression uses the study intercept. Turn off BMI adjustment for pressures that already reflect BMI.'],
  ['effort','Strain fraction','%',0,100,1,'Apply the same percentage to each independently entered rise. This is a pressure snapshot. The fraction measures neither elapsed time nor physical effort.'],
  ['icpRise','ICP rise','P',0,150,1,'Assumed rise above resting ICP at 100% strain. The default +30 cmH₂O is illustrative. Yiangou et al. [14] reported a mean phase I rise of +29.4 mmHg (about +40 cmH₂O) above the seated baseline. Enter the increase only.'],
  ['iapRise','IAP rise','P',0,200,1,'Assumed rise above resting IAP at 100% strain. No fixed transfer ratio to the cranial compartment is assumed.']
@@ -140,7 +142,13 @@ const dropField={id:'dropShare',label:'Drop to ASD',unit:'%',min:0,max:100,step:
  help:'Fraction of the signed inlet-to-outlet height reached at the diaphragm. A higher share than the tubing fraction can represent extra tubing coiled downstream. The share stays fixed with tilt.'};
 export const parameters=[...fields,...vpFields,...motionFields,dropField];
 export const motionActive=(s,key)=>['pillow','erectFlex'].includes(key)?s.retro:s.pulse;
-export const vpActive=(s,key)=>!!s.vp&&(!['depth0','depth90','transmission'].includes(key)||s.pelvis)&&
+// Published regression replaces the entire resting upper IAP, including the intercept.
+// Without BMI adjustment both modes revert to the original user-entered endpoints.
+export function usesRegression(s){return !!(s.vp&&s.bmiOn&&s.iapMode==='regression')}
+export function iapLabel(s){
+ return !s.vp?'Bench':!s.bmiOn?'Entered IAP (BMI off)':usesRegression(s)?'Published regression':'Custom baseline';
+}
+export const vpActive=(s,key)=>!!s.vp&&(!['iap0','iap90'].includes(key)||!usesRegression(s))&&(!['depth0','depth90','transmission'].includes(key)||s.pelvis)&&
  (key!=='bmi'||s.bmiOn)&&(!['effort','icpRise','iapRise'].includes(key)||s.vals);
 // Physical bounds are exact in base units. In converted fields accept the
 // adjacent outward hundredth for typing only, never as a physical setting.
@@ -200,6 +208,7 @@ function validate(s){
  if(s.pulse||s.retro)for(const f of motionFields)if(motionActive(s,f.id)&&(!Number.isFinite(s[f.id])||s[f.id]<f.min||s[f.id]>f.max))throw new RangeError('Invalid '+f.id+' input.');
  if(s.vp!==undefined&&typeof s.vp!=='boolean')throw new TypeError('Invalid VP mode.');
  if(s.vp){
+  if(s.iapMode!==undefined&&!['custom','regression'].includes(s.iapMode))throw TypeError('Invalid IAP method.');
   for(const k of ['pelvis','bmiOn','vals'])if(typeof s[k]!=='boolean')throw new TypeError('Invalid '+k+' flag.');
   for(const f of vpFields)if(!Number.isFinite(s[f.id])||s[f.id]<f.min||s[f.id]>f.max)throw new RangeError('Invalid '+f.id+' input.');
 
@@ -213,19 +222,27 @@ export function vpBoundary(s,t){
  const z=s.pelvis?s.depth0*c+s.depth90*t:0;
  const baseHeight=s.refSpan*t;
  const restICP=s.icp0+(s.icp90-s.icp0)*t;
- const refIAP=s.iap0+(s.iap90-s.iap0)*t;
- const bmiDelta=s.bmiOn?(s.bmi-25)*.31*HG:0;
+ const published=usesRegression(s);
+ const refIAP=published?(.31*s.bmi-5.5)*HG:s.iap0+(s.iap90-s.iap0)*t;
+ const bmiDelta=s.bmiOn&&!published?(s.bmi-25)*.31*HG:0;
+ const restUpper=refIAP+bmiDelta;
  const siteDelta=z*s.transmission/100;
  const strain=s.vals?s.effort/100:0;
  const strainICP=strain*s.icpRise,strainIAP=strain*s.iapRise;
- const proximal=restICP+strainICP,distal=refIAP+bmiDelta+siteDelta+strainIAP;
+ const proximal=restICP+strainICP,distal=restUpper+siteDelta+strainIAP;
  const height=baseHeight+z;
  // h is a signed projection. The rigid chord has the same length for ±depth0,
  // even if no posture in the 0–90° sweep projects that entire length vertically.
  const tipSpan=s.pelvis?Math.hypot(s.refSpan+s.depth90,s.depth0):s.refSpan;
- return {baseHeight,siteDrop:z,restICP,refIAP,bmiDelta,siteDelta,strainICP,strainIAP,strain,strainDrive:strainICP-strainIAP,
+ return {baseHeight,siteDrop:z,restICP,refIAP,bmiDelta,restUpper,siteDelta,strainICP,strainIAP,strain,strainDrive:strainICP-strainIAP,
   proximal:s.probe?.key==='prox'?s.probe.x:proximal,distal:s.probe?.key==='dist'?s.probe.x:distal,
   height:s.probe?.key==='height'?s.probe.x:height,tipSpan,spanInvalid:s.probe?.key!=='height'&&tipSpan>s.len+1e-9};
+}
+// Cohort means are read-only comparators. They never enter a pressure calculation.
+// Return all quantities in cmH2O, with posture defined explicitly at each endpoint.
+export function iapPostures(s){
+ const pair=[0,90].map(angle=>vpBoundary({...s,vp:true,angle,vals:false,probe:undefined},angle/90));
+ return {upper:pair.map(m=>m.restUpper),tip:pair.map(m=>m.distal),bladder:[1.8*HG,20*HG]};
 }
 // Forward sagittal flexion rotates the head-mounted unit, not the trunk.
 // The linear blend between the two chosen positions is a scenario assumption.
@@ -368,7 +385,8 @@ export const plots=[
  ['time','ICP vs time','Time',0,2,'proximal'],
  ['time','Flow vs time','Time',0,2],
  ['flexion','Opening vs neck flexion','Neck flexion',0,90,'threshold'],
- ['offset','Opening vs implant angle','Implant angle',-90,90,'threshold']
+ ['offset','Opening vs implant angle','Implant angle',-90,90,'threshold'],
+ ['bmi','Tip IAP vs BMI','BMI',18,40,'distal']
 ].map(([key,short,label,from,to,y='flow'])=>({id:key+':'+y,key,short,label,from,to,y,field:key==='flexion'?{id:key,label,unit:'°',min:0,max:90}:parameters.find(f=>f.id===key)}));
 export function axisValue(s,p){
  if(p.key==='flexion')return neckAngle(s);
@@ -409,7 +427,8 @@ export function flags(s,m){
  if(s.retro)a.push('Head-mounted unit. Flexion changes orientation only');
  if(m.valveAngle>180)a.push('Beyond inverted horizontal. Assumed zero added gravity load');
  if(s.vp&&m.strain>0)a.push('Valsalva snapshot only. No sustained volume estimate');
- if(s.vp&&s.bmiOn&&s.bmi!==25)a.push('Illustrative BMI sensitivity, extrapolated across posture');
+ if(usesRegression(s))a.push('Sahuquillo intraoperative regression used as upper IAP at every tilt. No fitted posture term');
+ else if(s.vp&&s.bmiOn&&s.bmi!==25)a.push('Illustrative BMI sensitivity, extrapolated across posture');
  if(m.impossible)a.push(geometryWarning(m));
  if(m.re>=2000)a.push('Re ≥ 2,000. Laminar flow may fail');
  if(m.singular)a.push('Zero upstream resistance. Equality closes the ideal ASD');

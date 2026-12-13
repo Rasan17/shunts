@@ -1,4 +1,4 @@
-import {profile,base,display,release,geometryWarning} from './model.js';
+import {iapLabel,profile,base,display,release,geometryWarning} from './model.js';
 import {courseDefaults,courseBounds,solveCourse,resting,limits,setTotals,venousBoundary} from './course.js';
 import {icon} from './icons.js';
 
@@ -38,6 +38,7 @@ const markup=`
    </div>
    <h3>Starting conditions</h3>
    ${field('initial')}${tick('followICP','Follow resting ICP from simulator')}
+   <p class="hint" id="tc-initialHint"></p>
    ${field('volume')}${field('production')}${field('compliance')}
    <p class="hint">Compliance sets the volume change per pressure unit. The initial volume anchors the curve.</p>
    ${tick('nativeOn','Native CSF absorption')}
@@ -180,6 +181,8 @@ export function createTrends(host){
    setText('unit-'+id,unitText(id));
   }
   for(const flag of flags)$(flag).checked=s[flag];
+  setText('initialHint',s.followICP?'Editing Initial ICP turns off automatic updates from the simulator.':'Manual starting pressure. Tick the box above to follow resting ICP again.');
+  $('initial').setAttribute('aria-describedby','tc-initialHint');
   $('native').hidden=!s.nativeOn;
   $('wrap-sinus').hidden=s.sinusLinked;
   $('venous').hidden=!s.sinusLinked;
@@ -243,7 +246,7 @@ export function createTrends(host){
   setText('close',s.shuntOn?(v.valid?pressure(v.closing):'Check input'):'Off');
   setText('drop',format(m.height)+' cm');
   setText('distal',pressure(m.distal));
-  setText('mode',letters[active]+' · '+s.angle+'° body tilt · '+(s.vp?'VP '+(s.pelvis?'pelvis':'upper peritoneum'):'Bench outlet')+' · '+(s.asd?(s.device==='none'?'Fixed DP → ASD':s.gravityAfter?'Fixed DP → ASD → gravity':'Fixed DP → gravity → ASD')+' · Drop to ASD '+format(m.drop)+' cm':'ASD off')+' · Open resistance '+format(m.total/factor,3)+' '+unit+'·min/mL. '+(s.device==='none'?'Only the fixed valve sets the thresholds.':'Pressure thresholds refer to the combined valve.'));
+  setText('mode',letters[active]+' · '+s.angle+'° body tilt · '+(s.vp?'VP '+(s.pelvis?'pelvis':'upper peritoneum')+' · '+iapLabel(s):'Bench outlet')+' · '+(s.asd?(s.device==='none'?'Fixed DP → ASD':s.gravityAfter?'Fixed DP → ASD → gravity':'Fixed DP → gravity → ASD')+' · Drop to ASD '+format(m.drop)+' cm':'ASD off')+' · Open resistance '+format(m.total/factor,3)+' '+unit+'·min/mL. '+(s.device==='none'?'Only the fixed valve sets the thresholds.':'Pressure thresholds refer to the combined valve.'));
   const problems=[],warnings=[];
   runs=[];
   for(const i of list){
@@ -342,7 +345,7 @@ export function createTrends(host){
  $('export').onclick=()=>{
   if(!runs.length)return;
   const {factor,unit}=host.current();
-  const rows=[['Configuration','Time (min)','ICP ('+unit+')','Cranial CSF (mL)','Production (mL/min)','Shunt (mL/min)','Absorption (mL/min)','Produced (mL)','Shunted (mL)','Absorbed (mL)','Valve state','Opening ('+unit+')','Closing ('+unit+')','Body angle (deg)','Unit angle from horizontal (deg)','Event','Release','Assumptions and flags (first row)','Settings in base units (first row)','Balance residual (mL)','Sinus pressure ('+unit+')','Unshunted equilibrium ICP ('+unit+')','Closing before ASD ('+unit+')','Drop to ASD (cm)']];
+  const rows=[['Configuration','Time (min)','ICP ('+unit+')','Cranial CSF (mL)','Production (mL/min)','Shunt (mL/min)','Absorption (mL/min)','Produced (mL)','Shunted (mL)','Absorbed (mL)','Valve state','Opening ('+unit+')','Closing ('+unit+')','Body angle (deg)','Unit angle from horizontal (deg)','Event','Release','Assumptions and flags (first row)','Settings in base units (first row)','Balance residual (mL)','Sinus pressure ('+unit+')','Unshunted equilibrium ICP ('+unit+')','Closing before ASD ('+unit+')','Drop to ASD (cm)','IAP method','Resting distal pressure ('+unit+')','Initial ICP source']];
   for(const r of runs){
    r.samples.forEach((z,j)=>rows.push([letters[r.index],z.t,z.p/factor,z.volume,r.s.production,z.flow,z.native,z.produced,z.shunted,z.absorbed,z.status,
     r.s.shuntOn?r.lim.opening/factor:'',r.s.shuntOn?r.lim.closing/factor:'',r.s.angle,r.s.device==='none'?'':r.m.valveAngle,
@@ -350,7 +353,7 @@ export function createTrends(host){
     j?'':'Educational trend. Fixed posture, constant compliance, no pulsation or strain. '+$('warnings').textContent,
     j?'':JSON.stringify({...r.s,initial:r.P0,pressureUnit:'cmH2O',complianceUnit:'mL/cmH2O',duration,pulse:false,vals:false,close0:r.lim.c0,close90:r.lim.c90}),
     z.residual,r.s.nativeOn?r.sinus/factor:'',r.nativeEq===null?'':r.nativeEq/factor,
-    r.s.shuntOn&&r.s.asd?r.upstreamClosing/factor:'',r.s.shuntOn&&r.s.asd?r.m.drop:'']));
+    r.s.shuntOn&&r.s.asd?r.upstreamClosing/factor:'',r.s.shuntOn&&r.s.asd?r.m.drop:'',iapLabel(r.s),r.m.distal/factor,r.s.followICP?'Resting simulator ICP':'Manual']));
   }
   const content=rows.map(row=>row.map(v=>typeof v==='number'?String(v):'"'+v.replaceAll('"','""')+'"').join(',')).join('\r\n');
   host.download('\ufeff'+content+'\r\n','text/csv;charset=utf-8','ShuntLab-time-course.csv');

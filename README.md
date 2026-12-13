@@ -1,4 +1,4 @@
-# ShuntLab 1.5.1
+# ShuntLab 1.6.0
 
 An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrodynamics, developed with **Dr Ganesalingam Narenthiran* MB ChB FEBNS FRCS(SN)* · [g_narenthiran@hotmail.com](mailto:g_narenthiran@hotmail.com) · 13 December 2026
 
@@ -6,9 +6,20 @@ An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrody
 
 ## Run the model
 
-For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, 27 simulator graphs, two time-course charts, 21 worked examples, four device comparison views and 22 journal references. No installation or internet connection is required.
+For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, 28 simulator graphs, two time-course charts, 22 worked examples, four device comparison views and 22 journal references. No installation or internet connection is required.
 
 Choose **Load scenario → Flat vs upright** to see how a 50 cm vertical drop and a 20 cmH₂O gravitational threshold change the driving pressure. Edit configurations A and B independently. Select a graph axis to vary one parameter while the others stay fixed. The markers indicate the values selected in the controls. Export the results and curve data as CSV or the chart as SVG.
+
+## Version 1.6.0
+
+Under **VP pressures**, keep **BMI adjustment** enabled and choose **Custom baseline** (default) or **Published regression** in each configuration. Load **Compare BMI models** to see the two methods side by side at BMI 29. The **Tip IAP vs BMI** graph compares local pressures. The **Flow vs BMI** graph shows the effect on flow.
+
+- **Custom baseline** interpolates the editable supine and erect upper IAP values at BMI 25, then adds the BMI offset. At 0° and BMI 29, the initial 5 cmH₂O gives 6.69 cmH₂O.
+- **Published regression** uses the complete Sahuquillo equation for resting upper IAP, (0.31 × BMI − 5.5) mmHg. BMI 29 gives 3.49 mmHg (4.74 cmH₂O). This is an intraoperative group estimate. Keeping the same upper reference across angles is a model assumption. The fitted equation includes no posture term. Both modes add pelvic depth and strain separately. Turning BMI adjustment off restores your unadjusted pressure endpoints.
+
+**Compare IAP with Cobb et al.** shows modelled upper and distal IAP at rest alongside the study’s mean bladder pressures of 1.8 mmHg supine and 20.0 mmHg standing. These values use a different reference level and leave the simulation unchanged. For a pelvic tip the default 20 cm erect offset adds 20 cmH₂O to the default 2 cmH₂O upper reference at BMI 25.
+
+For a manual starting pressure, open **ICP & volume → Starting conditions** and edit **Initial ICP**. Select **Follow resting ICP from simulator** to relink it.
 
 ## Version 1.5.1
 
@@ -99,10 +110,10 @@ The geometry uses sagittal rotation only. Neck flexion affects the gravity eleme
 
 Switch on **VP pressures** separately in A and B, or load **Upper peritoneum vs pelvis**, **BMI and abdominal pressure** or **Rest vs Valsalva**. The new mode replaces the bench pressures and geometry for that configuration. Turning it off restores those inputs. Pressure controls accept cmH₂O or mmHg.
 
-- **Posture.** Set supine and erect intracranial pressure (ICP) and upper reference intra-abdominal pressure (IAP). For each, the resting pressure is P₀ + (P₉₀ − P₀) sin θ, with θ measured from horizontal. The synthetic defaults draw on separate studies by [Pennacchietti et al.](https://doi.org/10.1007/s00381-022-05659-5) and [Böse et al.](https://doi.org/10.1007/s00701-017-3439-y). The former studied 11 shunted participants aged 4–35.2 years (median 15.8). The latter corrected to different levels by posture. The endpoints and interpolation are illustrative.
+- **Posture.** Set supine and erect intracranial pressure (ICP) and upper reference intra-abdominal pressure (IAP). For custom endpoints, the resting pressure before any BMI adjustment is P₀ + (P₉₀ − P₀) sin θ, with θ measured from horizontal. The synthetic defaults draw on separate studies by [Pennacchietti et al.](https://doi.org/10.1007/s00381-022-05659-5) and [Böse et al.](https://doi.org/10.1007/s00701-017-3439-y). The former studied 11 shunted participants aged 4–35.2 years (median 15.8). The latter corrected to different levels by posture. The endpoints and interpolation are illustrative.
 - **Distal site.** H is the upright drop to the upper abdominal reference. The additional vertical drop z is zero for an upper tip and z₀ cos θ + z₉₀ sin θ for a pelvic tip. The total drop is H sin θ + z. A depth gradient k adds kz to local IAP in cmH₂O when distances are in cm. At 100% the extra hydrostatic head and local IAP cancel in the overall drive. The chosen ASD position still follows the projected total drop. Keep tube length separate. The regional gradient is adjustable and has no fitted anatomical calibration.
-- **BMI.** The optional IAP offset is 0.31 × (BMI − 25) mmHg, based on the intraoperative association in [Sahuquillo et al.](https://doi.org/10.1227/01.NEU.0000311071.33615.E1). Böse et al. found correlations in both positions (upright r = 0.51, supine r = 0.65). Applying the same slope across postures is an extrapolation. Disable the adjustment if the entered values already include body habitus.
-- **Valsalva.** A fraction e from 0 to 1 scales two independently chosen increments. ICP = resting ICP + e ΔICP. Local IAP = resting upper IAP + BMI offset + kz + e ΔIAP, all in consistent pressure units. The default rises of 30 and 40 cmH₂O are hypothetical. Yiangou et al. reported a mean phase I ICP rise of 29.4 mmHg (approximately 40 cmH₂O). Hourly drainage is omitted during strain. The model gives separate pressure snapshots and cannot estimate the time course or drained volume. See [Yiangou et al.](https://doi.org/10.1080/01658107.2023.2281433) and [Shaw et al.](https://doi.org/10.1080/02640414.2014.889845) for separate observations.
+- **BMI.** The custom IAP offset is 0.31 × (BMI − 25) mmHg, based on the intraoperative association in [Sahuquillo et al.](https://doi.org/10.1227/01.NEU.0000311071.33615.E1). Böse et al. found correlations in both positions (upright r = 0.51, supine r = 0.65). Applying the same slope across postures is an extrapolation. Disable the adjustment if the entered values already include body habitus.
+- **Valsalva.** A fraction e from 0 to 1 scales two independently chosen increments. ICP = resting ICP + e ΔICP. Local IAP = resting upper IAP from the selected method + kz + e ΔIAP, all in consistent pressure units. The default rises of 30 and 40 cmH₂O are hypothetical. Yiangou et al. reported a mean phase I ICP rise of 29.4 mmHg (approximately 40 cmH₂O). Hourly drainage is omitted during strain. The model gives separate pressure snapshots and cannot estimate the time course or drained volume. See [Yiangou et al.](https://doi.org/10.1080/01658107.2023.2281433) and [Shaw et al.](https://doi.org/10.1080/02640414.2014.889845) for separate observations.
 
 The five additional plots cover ICP and total pressure head against angle, plus flow against BMI, strain fraction and erect pelvic offset. The distal pressure plot shows local tip IAP in VP mode. Assumed inputs remain editable and exported. No patient-specific predictions, coupled ICP feedback or fitted valve performance are provided.
 

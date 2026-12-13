@@ -54,7 +54,9 @@ def solve(s):
         up=((1-tilt)*s['icp0']+tilt*s['icp90']+s['icpRise']*strain-threshold)*pa
         end=((1-tilt)*s['iap0']+tilt*s['iap90']+s['iapRise']*strain)*pa
         end+=1000*9.80665*dz*s['transmission']/100
-        if s['bmiOn']:end+=(s['bmi']-25)*0.31*133.322387415
+        if s['bmiOn'] and s.get('iapMode')=='regression':
+            end=(s['bmi']*0.31-5.5)*133.322387415 + (s['iapRise']*strain + dz*s['transmission'])*pa
+        elif s['bmiOn']:end+=(s['bmi']-25)*0.31*133.322387415
     ripple=s['pp']/2*math.cos(math.tau*s['time']/(60/s['bpm'])-math.pi/2) if s.get('pulse') else 0
     up+=pa*ripple
     f=s['position']/100
@@ -134,7 +136,7 @@ for k in range(200):
 def vpstate(i):
     v=state(i)
     v.update({x['id']:gen.uniform(x['min'],x['max']) for x in vpfields})
-    v.update(vp=True,pelvis=bool(i&32),bmiOn=bool(i&64),vals=bool(i&128))
+    v.update(vp=True,pelvis=bool(i&32),bmiOn=bool(i&64),vals=bool(i&128),iapMode='regression' if i&1024 else 'custom')
     if i%5==0:v.update(angle=0)
     if i%5==1:v.update(angle=90)
     if i%3==0:v.update(transmission=100,position=0,extra=0)

@@ -33,13 +33,13 @@ test('One cmH2O min/mL extra valve resistance and dissipative pressure balance',
  let s=check({extra:1});near(s.flow,2.08113857687);near(s.tubeLoss+s.valveLoss,5);
  near(check({extra:1,open:20}).valveLoss,0);
 });
-test('All eighteen worked examples, both configurations',()=>{
- const numbers=[[3.564984,1.719224],[3.564984,24.954885],[39.214819,24.954885],[0,.712997],[3.564984,1.782492],[3.564984,2.081139],[14.259934,22.089181],[0,17.824918],[24.954885,17.824918],[24.954885,14.259934],[3.564984,0],[2.376656,1.146150],[2.138990,2.138990],[2.138990,0],[1.425993,0],[1.425993,0],[0,1.088772],[26.865354,25.171525]];
+test('All nineteen paired worked examples, both configurations',()=>{
+ const numbers=[[3.564984,1.719224],[3.564984,24.954885],[39.214819,24.954885],[0,.712997],[3.564984,1.782492],[3.564984,2.081139],[14.259934,22.089181],[0,17.824918],[24.954885,17.824918],[24.954885,14.259934],[3.564984,0],[2.376656,1.146150],[2.138990,2.138990],[2.138990,0],[1.425993,0],[1.425993,0],[0,1.088772],[26.865354,25.171525],[.224029,1.608029]];
  assert.equal(cases.length,numbers.length);
  cases.forEach((c,i)=>c.states.forEach((s,j)=>near(simulate(s).flow,numbers[i][j],.000001)));
 });
-test('All 27 curves pass through operating points and respond to the correct input',()=>{
- assert.equal(plots.length,27);
+test('All 28 curves pass through operating points and respond to the correct input',()=>{
+ assert.equal(plots.length,28);
  for(let p of plots)for(let c of cases)for(let s of c.states){
   near(sample(s,p,axisValue(s,p)),simulate(s)[p.y]);
   const x=sample(s,p,p.from),y=sample(s,p,p.to);
@@ -47,7 +47,7 @@ test('All 27 curves pass through operating points and respond to the correct inp
   if(['flow','threshold','total'].includes(p.y))assert.ok(Math.min(x,y)>=0);
   if(['effort','depth90','time','flexion'].includes(p.key))continue;
   if(['angle','position','offset'].includes(p.key))continue;
-  if(p.y==='total'?p.key==='len':['height','prox','dia'].includes(p.key))assert.ok(y>=x);else assert.ok(y<=x);
+  if(p.y==='distal'?p.key==='bmi':p.y==='total'?p.key==='len':['height','prox','dia'].includes(p.key))assert.ok(y>=x);else assert.ok(y<=x);
  }
 });
 test('Gravity combines the selected endpoints with the fixed DP exactly once',()=>{
@@ -253,7 +253,7 @@ test('Charts guard missing geometry, preserve operating points, split jumps and 
   assert.match(imageString(),/mmHg/);
 }));
 test('Each scenario declares its own unique plot match and control pane',()=>{
- const original=[5,0,0,1,6,1,0,3,0,0,4,14,17,19,0,24,4,4];
+ const original=[5,0,0,1,6,1,0,3,0,0,4,14,17,19,0,24,4,4,27];
  assert.equal(new Set(plots.map(p=>p.id)).size,plots.length);
  cases.forEach((c,i)=>{
   assert.equal(c.plot,plots[original[i]].id);
@@ -1230,3 +1230,75 @@ test('No-device comparisons keep an invariant line on accessory axes and identif
   if(p.key==='angle'&&p.y==='flow')assert.match(imageString(),/No gravitational device/);
  }
 }));
+
+import {usesRegression,iapLabel,vpActive} from './model.js';
+test('BMI method defaults, published intercept, reference values and disabling the adjustment',()=>{
+ const s={...base,vp:true,bmi:29},b={...s,iapMode:'regression'};
+ assert.equal(base.iapMode,'custom');
+ assert.equal(iapLabel(s),'Custom baseline');
+ assert.equal(iapLabel(b),'Published regression');
+ near(simulate(s).distal,6.6857924);
+ near(simulate(b).distal,4.7446899);
+ near(simulate(b).distal/HG,3.49);
+ near(simulate({...b,bmi:25}).distal/HG,2.25);
+ assert.equal(simulate(b).bmiDelta,0);
+ assert.equal(usesRegression({...b,bmiOn:false}),false);
+ assert.equal(vpActive(b,'iap0'),false);
+ assert.equal(vpActive(b,'iap90'),false);
+ assert.equal(vpActive(b,'icp0'),true);
+ assert.equal(vpActive({...b,bmiOn:false},'iap0'),true);
+ near(simulate({...b,bmiOn:false,iap0:8}).distal,8);
+ near(simulate({...b,vp:false,dist:7}).distal,7);
+ near(simulate({...s,iapMode:undefined}).distal,6.6857924);
+ for(const iapMode of ['wrong',null,false,0])assert.throws(()=>simulate({...s,iapMode}),/IAP method/);
+});
+test('Regression is independent of hidden endpoints and adds pelvic and strain terms exactly once',()=>{
+ for(const angle of [0,15,30,45,89,90])for(const bmi of [15,20,25,29,38.5,55]){
+  const a={...base,vp:true,bmi,angle,pelvis:true,transmission:65,depth0:-2,vals:true,effort:30,pulse:true,pp:5};
+  const b={...a,iapMode:'regression',iap0:60,iap90:-20};
+  const t=angle*Math.PI/180,depth=20*Math.sin(t)-2*Math.cos(t);
+  const p=(bmi*31-550)*HG/100;
+  const m=simulate(b),custom=simulate(a);
+  near(m.restUpper,p);near(m.distal,p+.65*depth+12);
+  near(custom.restUpper,5-3*Math.sin(t)+(bmi-25)*.31*HG);
+  near(m.proximal,custom.proximal);
+  near(m.net,custom.net+custom.distal-m.distal);
+  near(resting(b).distal,p+.65*depth);
+  near(beatSummary(b).atMean,simulate({...b,pulse:false}).flow);
+ }
+});
+test('Initial ICP override and automatic rest link work with both BMI methods in the time course',()=>{
+ for(const iapMode of ['custom','regression']){
+  const state={...base,vp:true,iapMode,bmi:29,icp0:14,icp90:-4,pulse:true,vals:true,angle:30};
+  const linked=solveCourse({...state,initial:17,followICP:true}),manual=solveCourse({...state,initial:17,followICP:false});
+  near(linked.P0,5);near(manual.P0,17);near(manual.at(0).p,17);
+  near(manual.m.distal,iapMode==='regression'?4.7446899:3.5+1.6857924);
+  near(manual.m.distal,linked.m.distal);assert.ok(manual.maxResidual<1e-8);
+ }
+});
+test('BMI curves and SVG describe the selected method and honour unit conversion',()=>withChart(({draw,curveRows,imageString})=>{
+ const pair=cases.at(-1).states;
+ for(const index of [27,19,0,17])for(const factor of [1,HG]){
+  assert.ok(draw(pair,index,factor===1?'cmH₂O':'mmHg',factor,[true,true]));
+  const [header,...rows]=curveRows(),svg=imageString();
+  assert.match(rows[0][8],/Custom baseline/);assert.match(rows[0][9],/Published regression/);
+  assert.match(svg,/Published regression/);assert.doesNotMatch(svg,/NaN|undefined|Infinity/);
+  if(index===27){
+   const row=rows.find(r=>r[0]===29);
+   near(row[1],6.6857924/factor);near(row[2],4.7446899/factor);
+   for(const r of rows)near(r[2],(.31*r[0]-5.5)*HG/factor);
+   assert.ok(header[2].includes(factor===1?'cmH₂O':'mmHg'));
+  }
+ }
+}));
+import {iapPostures} from './model.js';
+test('Cobb bladder comparators use the displayed unit and never change upper or tip settings',()=>{
+ const s={...base,vp:true,pelvis:true,angle:35,vals:true,effort:85,pulse:true};
+ const before=simulate(s),measure=iapPostures(Object.freeze(s));
+ assert.deepEqual(simulate(s),before);
+ assert.deepEqual(measure.upper,[5,2]);assert.deepEqual(measure.tip,[5,22]);
+ near(measure.bladder[0],2.447118);near(measure.bladder[1],27.1902);
+ const r=iapPostures({...s,iapMode:'regression',bmi:29,transmission:50});
+ near(r.upper[0],4.7446899);near(r.upper[1],4.7446899);near(r.tip[1],14.7446899);
+ assert.deepEqual(r.bladder,measure.bladder);
+});

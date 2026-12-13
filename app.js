@@ -1,5 +1,5 @@
 import {mountBench} from './devices.js';
-import {devices,controlRangeFor,profile,configure,permittedAxis,activation,HG,cases,fields,parameters,vpFields,vpActive,motionFields,motionActive,beatSummary,flowScales,simulate,plots,display,flags,geometryWarning,release,inputRange,inputValue,inputText,roundingRisk} from './model.js';
+import {iapPostures,usesRegression,iapLabel,devices,controlRangeFor,profile,configure,permittedAxis,activation,HG,cases,fields,parameters,vpFields,vpActive,motionFields,motionActive,beatSummary,flowScales,simulate,plots,display,flags,geometryWarning,release,inputRange,inputValue,inputText,roundingRisk} from './model.js';
 import {courseDefaults,limits} from './course.js';
 import {createTrends} from './trends.js';
 import {ris,refs} from './references.js';
@@ -50,7 +50,7 @@ const fieldHTML=f=>'<div class="field"><div class="labelfield"><label for="in-'+
 const field=id=>parameters.find(f=>f.id===id);
 for(const [container,keys] of Object.entries({
  pulseFields:['pp','bpm','time'],neckFields:['pillow','erectFlex'],
- refGeometry:['refSpan'],pelvicGeometry:['depth0','depth90','transmission'],vpICP:['icp0','icp90'],vpIAP:['iap0','iap90'],
+ refGeometry:['refSpan'],pelvicGeometry:['depth0','depth90','transmission'],vpICP:['icp0','icp90'],vpIAPFields:['iap0','iap90'],
  bodyMass:['bmi'],rises:['icpRise','iapRise','effort'],tilt:['angle'],heightSettings:['span','height'],fixed:['open'],valve:['g0','g90'],axis:['offset'],outletEnd:['dist90'],
  placement:['position'],dropFields:['dropShare'],external:['tissue'],pressures:['prox','dist'],tubing:['len','dia','mu'],valveR:['extra']
 }))get(container).innerHTML=keys.map(k=>fieldHTML(field(k))).join('');
@@ -79,6 +79,10 @@ for(const key of ['vp','bmiOn','vals','pulse','retro'])get(key).onchange=e=>{
   else if(plots[plot].key==='time'&&!states.some(s=>s.pulse))plot=0;
  }
  if(key==='retro'&&(e.target.checked||plots[plot].key==='flexion'))plot=4;
+ render();
+};
+$('#iapMode').onchange=e=>{
+ states[active].iapMode=e.target.value;
  render();
 };
 for(const b of all('[data-tip]'))b.onclick=()=>{
@@ -275,6 +279,7 @@ function rows(){
   ['VP pressure mode','1 = yes',...states.map(s=>+s.vp)],
   ['Pelvic site','1 = pelvis, 0 = upper',...states.map(s=>s.vp?+s.pelvis:null)],
   ['BMI adjustment','1 = yes',...states.map(s=>s.vp?+s.bmiOn:null)],
+  ...(states.some(s=>s.vp&&s.bmiOn)?[['Published IAP regression','1 = published, 0 = custom',...states.map(s=>s.vp&&s.bmiOn?+usesRegression(s):null)]]:[]),
   ['Valsalva enabled','1 = yes',...states.map(s=>s.vp?+s.vals:null)],
   ['Height linked to angle','1 = yes',...states.map(s=>+(s.vp||s.linked))],
   ['Distal pressure linked to tilt','1 = yes',...states.map(s=>+(s.vp||s.distLinked))],
@@ -301,8 +306,8 @@ function rows(){
  ['Flow at mean ICP','mL/min','atMean',1],['Cycle mean flow','mL/min','flowMean',1],
  ['Minimum flow','mL/min','flowMin',1],['Maximum flow','mL/min','flowMax',1],['Peak Reynolds number','','peakRe',1]]:[]),
  ...(states.some(s=>s.vp)?[
- ['Resting ICP',unit,'restICP',factor],['Resting upper reference IAP',unit,'refIAP',factor],
- ['BMI contribution to IAP',unit,'bmiDelta',factor],['Site depth below reference','cm','siteDrop',1],
+ ['Resting ICP',unit,'restICP',factor],['Upper IAP before any extra BMI adjustment',unit,'refIAP',factor],
+ ['Additional BMI adjustment',unit,'bmiDelta',factor],['Resting upper IAP',unit,'restUpper',factor],['Site depth below reference','cm','siteDrop',1],
  ['Pressure from site depth',unit,'siteDelta',factor],['Valsalva ICP increment',unit,'strainICP',factor],
  ['Valsalva IAP increment',unit,'strainIAP',factor],
  ['Change in net drive from strain before ASD',unit,'strainDrive',factor]]:[]),
@@ -364,20 +369,33 @@ function deviceSummary(s,m){
   $('#strainControls').hidden=!s.vals;
   $('#bmiControls').hidden=!s.bmiOn;
   const signed=x=>(x>0?'+':'')+fmt(x/factor);
-  $('#bmiNote').textContent=signed(m.bmiDelta)+' '+unit+' relative to BMI 25. BMI correlates with abdominal pressure in both positions [11]. A common slope is assumed. Turn off for BMI-adjusted endpoints.';
+  const published=usesRegression(s);
+  const reference=iapPostures(s);
+  $('#cobbUnit').textContent=unit;
+  $('#cobbRows').innerHTML=[['Model · upper',reference.upper],['Model · '+(s.pelvis?'pelvic tip':'upper tip'),reference.tip],['Cobb · bladder',reference.bladder]]
+   .map(([name,values])=>'<tr><th scope="row">'+name+'</th>'+values.map(v=>'<td>'+fmt(v/factor)+'</td>').join('')+'</tr>').join('');
+  $('#iapMode').value=s.iapMode;
+  $('#vpIAP').hidden=published;
+  $('#vpEndpointTitle').textContent=published?'Supine & erect ICP':'Supine & erect ICP and IAP';
+  $('#endpointHint').textContent=published?'Resting ICP varies with tilt. The published equation supplies upper IAP. Switch back to Custom baseline to restore your IAP values.':
+   'Resting pressures interpolate with tilt. '+(s.bmiOn?'Enter upper IAP at BMI 25. Turn off BMI adjustment for values that already reflect BMI.':'Enter upper IAP directly. No BMI adjustment applies.');
+  $('#iapRest').textContent=fmt(m.restUpper/factor)+' '+unit;
+  $('#bmiNote').textContent=published?
+   'Sahuquillo et al. [12] · 0.31 × '+fmt(s.bmi,1)+' − 5.5 = '+fmt(m.restUpper/HG)+' mmHg. Intraoperative estimate held constant across tilt. Depth and strain apply separately.':
+   signed(m.bmiDelta)+' '+unit+' from BMI relative to 25. Edit the baseline under Supine & erect ICP and IAP. Depth and strain apply separately.';
   $('#localPressure').textContent='Tip drop '+fmt(m.height)+' cm · Local IAP '+fmt(m.distal/factor)+' '+unit;
   $('#vpTitle').textContent=letter(active)+' · '+(s.pelvis?'Pelvis':'Upper peritoneum')+' · '+unit;
   $('#vpState').textContent=theta+' · '+(m.strain>0?'Valsalva '+s.effort+'%':'Rest');
   $('#icpNow').textContent=fmt(m.proximal/factor);
   $('#iapNow').textContent=fmt(m.distal/factor);
-  $('#upperNow').textContent=fmt((m.refIAP+m.bmiDelta+m.strainIAP)/factor);
+  $('#upperNow').textContent=fmt((m.restUpper+m.strainIAP)/factor);
   if(s.vals){
    $('#strainChange').textContent=signed(m.strainDrive)+' '+unit;
    $('#strainCalculation').textContent='At '+fmt(s.effort,2)+'% · ICP '+signed(m.strainICP)+' · IAP '+signed(m.strainIAP)+' '+unit;
   }
   $('#vpBalance').textContent=(s.pelvis?'Pelvic offset '+fmt(m.siteDrop)+' cm adds '+signed(m.siteDelta)+' '+unit+' to IAP. Net change in drive '+signed(m.siteDrop-m.siteDelta)+' '+unit+'. ':'The upper peritoneum is the pressure reference. ')+
    (s.vals?'Strain adds '+signed(m.strainICP)+' to ICP and '+signed(m.strainIAP)+' to IAP ('+unit+'). Change in drive '+signed(m.strainDrive)+' '+unit+'. '+
-    (m.net<=0?'No forward flow at this instant. ':'')+(s.asd?'The diaphragm also responds to local pressure. ':'')+'Snapshot only.':'Resting ICP and IAP vary with body angle.');
+    (m.net<=0?'No forward flow at this instant. ':'')+(s.asd?'The diaphragm also responds to local pressure. ':'')+'Snapshot only.':published?'Resting ICP follows body angle. The published upper IAP has no tilt term.':'Resting ICP and IAP follow the selected posture settings.');
  }
  $('#linked').checked=s.linked;
  $('#distLinked').checked=s.distLinked;
@@ -446,7 +464,7 @@ function deviceSummary(s,m){
 function results(){
  const s=states[active],m=simulate(s);
  deviceSummary(s,m);
- $('#comparisonNames').textContent=states.map((v,i)=>letter(i)+' · '+profile(v).name).join('     /     ');
+ $('#comparisonNames').textContent=states.map((v,i)=>letter(i)+' · '+profile(v).name+(v.vp?' · '+iapLabel(v):'')).join('     /     ');
  if(s.device!=='none')bench.refresh(s,active);
  const tag=m.net<=0?(m.net===0?'At threshold':'Valve closed'):m.unallocated>0?'ASD closed':m.asdLoss>0?'ASD limiting':'Valve open';
  $('#metrics').innerHTML=card('flow',s.pulse?'Flow now':'Flow rate',fmt(m.flow),'mL/min',s.pulse?'<span>At '+fmt(s.time,3)+' s</span>':m.strain>0?'<span>Strain snapshot</span>':'<span>'+fmt(m.hour,1)+' mL/h</span>')+
@@ -460,7 +478,8 @@ function results(){
   if(i===active&&factor!==1)for(const f of parameters)if(scale(f)!==1)precisionNote(f,risk);
   if(risk)warnings.push(letter(i)+' · Retyping rounded mmHg values can change the flow state. Use the full values shown with the controls or export the configuration CSV.');
   if(v.vp&&o.strain>0)warnings.push(letter(i)+' · Valsalva is a pressure snapshot. The model cannot estimate volume during the manoeuvre.');
-  if(v.vp&&v.bmiOn&&v.bmi!==25)warnings.push(letter(i)+' · BMI is an illustrative pressure adjustment. The same numerical slope in both positions remains unvalidated.');
+  if(usesRegression(v))warnings.push(letter(i)+' · Published regression uses an intraoperative group estimate as the upper reference at all angles. It cannot predict individual IAP.');
+  else if(v.vp&&v.bmiOn&&v.bmi!==25)warnings.push(letter(i)+' · BMI is an illustrative pressure adjustment. The same numerical slope in both positions remains unvalidated.');
   if(v.g90<v.g0)warnings.push(letter(i)+' · The upright setting is below the supine setting. This inverse response is hypothetical.');
   if(o.impossible)warnings.push(letter(i)+' · '+geometryWarning(o)+'. This configuration is a mathematical extrapolation.');
   if(o.singular)warnings.push(letter(i)+' · At the inlet with zero upstream resistance, the ideal ASD closes at equality and jumps to unrestricted flow above it. Retyping rounded pressures can switch states.');
@@ -496,7 +515,7 @@ $('#showMath').onclick=()=>{
  const asdMath=!s.asd?'':('<h3>Diaphragm limit</h3><p>At '+fmt(s.position)+'% of the tubing, the projected drop is '+fmt(m.drop)+' cm. The upstream threshold includes '+(s.device==='none'||s.gravityAfter?'fixed DP only':'fixed DP and gravity')+'. The static margin is</p><div class="math">M = '+p(m.proximal)+' + ('+p(m.drop)+') − '+p(m.beforeASD)+' − ('+p(s.tissue)+') = '+p(m.margin)+' '+unit+'<br>R<sub>up</sub> = '+n(s.extra/factor)+' + '+n(s.position/100)+' × '+n(m.tube/factor)+' = '+n(m.upstream/factor)+' '+resUnit()+'</div><p>'+(m.net<=0?'There is no net forward drive. The local diaphragm margin cannot create flow.':m.margin<=0?'The static margin is zero or negative. This ideal diaphragm closes.':m.upstream===0?'The margin is positive and upstream resistance is zero. Flow is unrestricted.':!Number.isFinite(m.margin/m.upstream)?'The diaphragm cap exceeds unrestricted flow.':'The smaller of the unrestricted flow and M / R<sub>up</sub> = '+n(m.margin/m.upstream)+' mL/min sets the flow.')+'</p><p>'+(m.unallocated?'Unallocated static pressure = '+p(m.unallocated)+' '+unit+'. The model cannot localise the drop at zero flow.':m.flow?'Flowing pressure loss at ASD = '+p(m.asdLoss)+' '+unit+'.':'No flowing ASD loss is defined.')+'</p>');
  show('Calculation · Configuration '+letter(active),
  '<h3>Posture and opening pressure</h3><div class="math">h = '+(s.vp?fmt(m.baseHeight)+' + ('+fmt(m.siteDrop)+')':s.linked?s.span+' × sin('+s.angle+'°)':'manual')+' = '+fmt(m.height)+' cm<br>'+(s.device==='none'?'No gravitational device<br>G = 0 '+unit+'<br>Opening = fixed DP = '+p(s.open)+' '+unit:'Valve axis α = '+fmt(s.angle,2)+'° + '+signedTerm(s.offset)+'° + '+fmt(m.flexion)+'° neck = '+fmt(m.valveAngle)+'°<br>Signed tilt from vertical = α − 90° = '+fmt(m.verticalAngle)+'°<br>'+profile(s).name+(profile(s).spring?' · estimated spring response<br>G = max(0, '+p(s.g90)+' − '+p(40)+' × (1 − '+n(m.projection)+')) = '+p(m.gravity)+' '+unit+'<br>':'<br>G = '+p(s.g0)+' + ('+p(s.g90)+' − '+p(s.g0)+') × '+n(m.weight)+' = '+p(m.gravity)+' '+unit+'<br>')+'Combined = '+p(s.open)+' + '+p(m.gravity)+' = '+p(m.threshold)+' '+unit)+'</div>'+
- (s.vp?'<h3>VP boundary pressures</h3><p>Resting endpoints are interpolated using sin θ. The local tip pressure includes the site correction once. Values in '+unit+'.</p><div class="math">ICP = resting '+p(m.restICP)+' + strain '+p(m.strainICP)+' = '+p(m.meanICP)+'<br>Tip IAP = upper reference '+p(m.refIAP)+' + BMI ('+p(m.bmiDelta)+') + depth ('+p(m.siteDelta)+') + strain '+p(m.strainIAP)+' = '+p(m.distal)+'</div>':
+ (s.vp?'<h3>VP boundary pressures</h3><p>'+iapLabel(s)+' · '+(usesRegression(s)?'Upper IAP = 0.31 × '+s.bmi+' − 5.5 = '+fmt(m.restUpper/HG)+' mmHg [12]. Only resting ICP interpolates with tilt.':'Resting endpoints interpolate with sin θ.')+' Values below in '+unit+'.</p><div class="math">ICP = resting '+p(m.restICP)+' + strain '+p(m.strainICP)+' = '+p(m.meanICP)+'<br>Tip IAP = upper reference '+p(m.refIAP)+(s.bmiOn&&!usesRegression(s)?' + BMI ('+p(m.bmiDelta)+')':'')+' + depth ('+p(m.siteDelta)+') + strain '+p(m.strainIAP)+' = '+p(m.distal)+'</div>':
  '<h3>Outlet pressure</h3><div class="math">'+(s.distLinked?p(s.dist)+' + ('+p(s.dist90)+' − '+signedTerm(s.dist/factor)+') × sin('+s.angle+'°) = ':'Fixed at ')+p(m.distal)+' '+unit+'</div>')+
  (s.pulse?'<h3>Cardiac variation</h3><div class="math">ICP = '+p(m.meanICP)+' + ('+p(s.pp/2)+') sin(2π × '+s.bpm+' × '+s.time+' / 60) = '+p(m.proximal)+' '+unit+'</div><p>Mean flow over one beat is '+fmt(beatSummary(s).flowMean)+' mL/min. The pressure balance below is for the selected instant.</p>':'')+
  '<h3>Driving pressure before ASD</h3><p>Apply the vertical head once. Subtract the outlet pressure and both opening thresholds.</p><div class="math">'+p(m.proximal)+' + ('+p(m.height)+') − ('+p(m.distal)+') − '+p(s.open)+' − '+p(m.gravity)+' = <b>'+p(m.net)+' '+unit+'</b></div>'+
@@ -550,7 +569,7 @@ function exportData(which){
   return download(svg,'image/svg+xml;charset=utf-8','ShuntLab-chart.svg')
  }
  let {input,output}=rows();
- let rowsOut=which==='curves'?curveRows():[['Quantity','Unit','A','B'],['Gravity profile','',...states.map(s=>profile(s).name)],['Angular law','',...states.map(s=>s.device==='none'?'No gravitational loading':profile(s).spring?'Estimated opposing spring':'Ideal sine projection')],['Rating reference','mL/h',...states.map(s=>profile(s).ref??'')],...input,...output,
+ let rowsOut=which==='curves'?curveRows():[['Quantity','Unit','A','B'],['Gravity profile','',...states.map(s=>profile(s).name)],['IAP method','',...states.map(iapLabel)],['Angular law','',...states.map(s=>s.device==='none'?'No gravitational loading':profile(s).spring?'Estimated opposing spring':'Ideal sine projection')],['Rating reference','mL/h',...states.map(s=>profile(s).ref??'')],...input,...output,
  ['Geometry valid','',...states.map(s=>simulate(s).impossible?'No':'Yes')],
  ['Model flags','',...states.map(s=>flags(s,simulate(s)).join(' | '))],
  ['Release','',release,release],

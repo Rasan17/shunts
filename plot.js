@@ -1,4 +1,4 @@
-import {unitAxis,effectiveSetup,profile,activation,permittedAxis,plots,neckAngle,axisValue,sweepState,simulate,display,flags,release} from './model.js';
+import {usesRegression,iapLabel,unitAxis,effectiveSetup,profile,activation,permittedAxis,plots,neckAngle,axisValue,sweepState,simulate,display,flags,release} from './model.js';
 const colors=['#009693','#8055d7'], dark=['#007873','#6b43ba'];
 const graph=document.querySelector('#graph'), svg=document.querySelector('#svg'),tip=document.querySelector('#hover');
 const n=display;
@@ -76,9 +76,9 @@ function refine(coords,at,p,inlet){
 }
 function summary(s){
  const pressure=s.vp?
-  'VP '+(s.pelvis?'pelvis':'upper peritoneum')+', resting ICP '+s.icp0+'/'+s.icp90+', upper IAP '+s.iap0+'/'+s.iap90+' cmH₂O (0°/90°), head to upper '+s.refSpan+' cm'+
+  'VP '+(s.pelvis?'pelvis':'upper peritoneum')+', resting ICP '+s.icp0+'/'+s.icp90+' cmH₂O (0°/90°), '+iapLabel(s)+(usesRegression(s)?' (upper IAP = 0.31 × BMI − 5.5 mmHg at all angles)':', upper IAP '+s.iap0+'/'+s.iap90+' cmH₂O (0°/90°)')+', head to upper '+s.refSpan+' cm'+
   (s.pelvis?', offsets '+s.depth0+'/'+s.depth90+' cm, gradient '+s.transmission+'%':'')+
-  (s.bmiOn?', BMI '+s.bmi+' kg/m² (0.31 mmHg per unit from 25)':', BMI off')+
+  (s.bmiOn?', BMI '+s.bmi+' kg/m²'+(usesRegression(s)?'':' (0.31 mmHg per unit from 25)'):', BMI off')+
   ', Valsalva '+(s.vals?s.effort:0)+'% of ICP/IAP rises '+s.icpRise+'/'+s.iapRise+' cmH₂O':
   'P '+s.prox+' / '+s.dist+(s.distLinked?' to '+s.dist90:' fixed')+' cmH₂O, '+(s.linked?'upright span '+s.span:'manual h '+s.height)+' cm';
  return profile(s).name+' · '+pressure+', body '+s.angle+'°, DP '+s.open+
@@ -143,7 +143,7 @@ export function draw(states,index,unit,divisor,visible){
     const h=s.vp?s.refSpan+z:s.linked?s.span:0;
     const inlet=s.vp?s.icp90-s.icp0:0;
     const grad=s.vp&&s.pelvis?s.transmission/100:0;
-    const outlet=s.vp?s.iap90-s.iap0+grad*z:s.distLinked?s.dist90-s.dist:0;
+    const outlet=s.vp?(usesRegression(s)?0:s.iap90-s.iap0)+grad*z:s.distLinked?s.dist90-s.dist:0;
     const {total,upstream,dropFraction:f}=simulate(s),uG=s.asd&&s.gravityAfter?0:1;
     if(rate!==1){
      // Tilt-dependent neck flexion changes the frequency of the gravity
@@ -311,7 +311,12 @@ export function draw(states,index,unit,divisor,visible){
  if(p.key==='angle'&&states.some((s,i)=>visible[i]&&s.retro)&&['threshold','flow'].includes(p.y))notes.push('Neck flexion varies linearly between the pillow and erect settings.');
  if(states.some((s,i)=>visible[i]&&series[i].some(m=>m.valveAngle>180)))notes.push('Axis beyond 180° from horizontal. Zero added gravity load is an extrapolation.');
  if(p.key==='effort')notes.push('Strain applies the same fraction to the two independent pressure rises in VP mode. These are separate snapshots.');
- if(p.key==='bmi')notes.push('The BMI slope is an illustrative sensitivity relative to 25 kg/m². It is extrapolated to the erect posture.');
+ if(p.key==='bmi'){
+  const labels=states.flatMap((s,i)=>visible[i]&&pointActive[i]?[(i?'B':'A')+' · '+iapLabel(s)]:[]);
+  if(labels.length)notes.push(labels.join(' / ')+'. BMI changes upper IAP at the selected posture. This association does not predict an individual response.');
+ }
+ if((p.key==='bmi'||p.key==='angle')&&states.some((s,i)=>visible[i]&&usesRegression(s)))
+  notes.push('The published equation holds resting upper IAP constant across tilt. Pelvic depth and strain apply separately.');
  if(p.key==='depth90')notes.push('Erect depth changes both height and local IAP. At 100% gradient the net drive stays constant.');
  if(['effort','bmi','depth90'].includes(p.key)){
   const off=pointActive.flatMap((a,i)=>!a&&visible[i]?[i?'B':'A']:[]);
