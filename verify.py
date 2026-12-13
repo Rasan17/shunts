@@ -1,0 +1,137 @@
+"""Independent regression audit. Python 3 standard library + Node.js 22 or later.
+Pass a trusted ShuntLab checkout or use the current directory.
+The output is saved in a fresh subdirectory of the current working directory.
+"""
+import math, random, json, subprocess, sys, csv, hashlib
+from pathlib import Path
+
+root=Path(sys.argv[1] if len(sys.argv)>1 else '.').resolve()
+model = (root/'dist' if (root/'dist/model.js').exists() else root)
+from tempfile import mkdtemp
+out=Path(mkdtemp(prefix='ShuntLab-check-',dir=Path.cwd()))
+print('Output directory',out)
+def node(src,data):
+    return json.loads(subprocess.run(['node','--input-type=module','-e',src],cwd=model,input=json.dumps(data),text=True,stdout=subprocess.PIPE,check=True).stdout)
+fields,cases,base,hg=node("import {fields,cases,base,HG} from './model.js';console.log(JSON.stringify([fields,cases,base,HG]))",[])
+assert len(fields)==16 and math.isclose(hg,1.35951,abs_tol=1e-12)
+def evaluate(states):
+    return node("""import {simulate} from './model.js';
+        import {readFileSync} from 'node:fs';
+        console.log(JSON.stringify(JSON.parse(readFileSync(0,'utf8')).map(simulate)))""",states)
+
+# Independent reference in SI. Use circular radius, a complementary-angle projection,
+# and bisection on the inlet and outlet pressure inequalities. Never call JS to
+# compute reference values. This tests the stated assumptions, not their clinical validity.
+def solve(s):
+    pa=1000*9.80665/100
+    radius=s['dia']/2000
+    viscosity=s['mu']/1000
+    r=8*viscosity*(s['len']/100)/(math.pi*radius**4)
+    rv=s['extra']*pa*60*1e6
+    tilt=0.0 if s['angle']==0 else math.cos(math.radians(90-s['angle']))
+    h=(s['span']*tilt if s['linked'] else s['height'])/100
+    a=s['angle']+s['offset']
+    scale=0 if a<=0 or a==180 else math.cos(math.radians(90-a))
+    threshold=s['open']+s['g0']*(1-scale)+s['g90']*scale
+    head=1000*9.80665*h
+    up=(s['prox']-threshold)*pa
+    end=((1-tilt)*s['dist']+tilt*s['dist90'] if s['distLinked'] else s['dist'])*pa
+    f=s['position']/100
+    free=max(0,up+head-end)/(r+rv)
+    wall=s['tissue']*pa
+    # A flow is feasible iff pressure just before the diaphragm can supply
+    # both the downstream fluid and (when enabled) the external reference.
+    low=0.0
+    high=0.01 # m^3/s, far above all in-range flows
+    if not (s['asd'] and up+f*head<=wall+1e-11):
+        for _ in range(75):
+            q=(low+high)/2
+            pin=up+head*f-q*(r*f+rv)
+            pout=end-head*(1-f)+q*r*(1-f)
+            if pin>=pout and (not s['asd'] or pin>=wall): low=q
+            else: high=q
+    speed=low/(math.pi*radius**2)
+    return dict(flow=low*6e7,hour=low*3.6e9,free=free*6e7,tube=r/(6e7*pa),
+                total=(r+rv)/(6e7*pa),net=(up+head-end)/pa,height=h*100,
+                distal=end/pa,threshold=threshold,margin=(up+f*head-wall)/pa,
+                re=2*radius*1000*speed/viscosity,velocity=speed)
+
+seed=13122026
+gen=random.Random(seed)
+maxerr={}; fail=[]; budget=0.0; n=0
+stats={'closed by drive':0,'closed by diaphragm':0,'limiting':0,'open without limitation':0}
+def batch(states):
+    global n,budget
+    results=evaluate(states)
+    for s,m in zip(states,results):
+        n+=1
+        assert all(v is not None and math.isfinite(v) for v in m.values())
+        ref=solve(s)
+        for k,v in ref.items():
+            e=abs(m[k]-v)
+            maxerr[k]=max(maxerr.get(k,0),e)
+            if not math.isclose(v,m[k],rel_tol=1e-10,abs_tol=1e-8):
+                fail.append((n,k,m[k],v,s))
+        err=abs(max(0,m['net'])-m['tubeLoss']-m['valveLoss']-m['asdLoss']-m['unallocated'])
+        budget=max(err,budget)
+        assert 0<=m['flow']<=m['free']+1e-9
+        if m['net']<=0:key='closed by drive'
+        elif m['flow']==0:key='closed by diaphragm'
+        elif m['asdLoss']>0:key='limiting'
+        else:key='open without limitation'
+        stats[key]+=1
+    return results
+worked=[s for case in cases for s in case['states']]
+outputs=batch(worked)
+with (out/'examples.csv').open('w',newline='') as f:
+    w=csv.writer(f)
+    w.writerow(['Example','Config','reference_mL_min','app_mL_min','total_cmH2O_min_per_mL','pre_ASD_cmH2O','ASD_residual_cmH2O'])
+    for i,(s,m) in enumerate(zip(worked,outputs)):
+        w.writerow([cases[i//2]['title'],'AB'[i%2],solve(s)['flow'],m['flow'],m['total'],m['net'],m['asdLoss']])
+# Half the states are uniform across all numeric inputs. For the other half,
+# favour positive drive so both diaphragm regimes are well represented.
+def state(i):
+    s={x['id']:gen.uniform(x['min'],x['max']) for x in fields}
+    s.update(linked=bool(i&1),asd=bool(i&2),distLinked=bool(i&16))
+    if i%8>=4:
+        s.update(prox=gen.uniform(5,35),dist=gen.uniform(-10,5),open=gen.uniform(0,8),
+            g0=gen.uniform(0,5),g90=gen.uniform(5,25),tissue=gen.uniform(0,12),
+            extra=0 if i%16>=8 else gen.uniform(0,2))
+    return s
+for k in range(200):
+    batch([state(k*1000+i) for i in range(1000)])
+# Default upright example, gravity accessory zeroed, independent of trial generator
+edge={**base,'angle':90,'g90':0,'position':0,'asd':True}
+probes={
+ 'inlet, exact balance':edge,
+ 'one percent along tube':dict(edge,position=1),
+ 'inlet, plus 0.01 cmH2O':dict(edge,prox=10.01),
+ 'inlet, re-enter 7.36 mmHg':dict(edge,prox=7.36*hg),
+ 'ASD bypassed':dict(edge,asd=False),
+ 'below numerical margin cutoff':dict(edge,prox=10+0.5e-10),
+ 'above numerical margin cutoff':dict(edge,prox=10+2e-10),
+ 'default diaphragm, 0 deg':dict(base,asd=True),
+ 'default diaphragm, 90 deg':dict(base,asd=True,angle=90),
+ 'short tube, impossible upright span':dict(base,len=20,span=50),
+ 'extreme, invalid geometry':dict(base,angle=90,span=80,prox=40,dist=-15,open=0,g90=0,mu=.5,dia=2,len=10),
+
+
+}
+with (out/'probes.csv').open('w',newline='') as f:
+    w=csv.writer(f)
+    keys=['net','margin','upstream','free','flow','asdLoss','re','impossible']
+    w.writerow(['case']+keys+['inputs_JSON'])
+    for (name,s),m in zip(probes.items(),evaluate(list(probes.values()))):
+        w.writerow([name]+[m[k] if m[k] is not None else 'nonfinite' for k in keys]+[json.dumps(s)])
+# Exercise all integer angles over the requested range
+angles=[dict(base,angle=i) for i in range(91)]
+for i,m in enumerate(evaluate(angles)):
+    assert abs(m['net']-(5+30*math.sin(math.radians(i))))<1e-10
+    assert abs(m['threshold']-(5+20*math.sin(math.radians(i))))<1e-10
+results=dict(seed=seed,comparisons=n,regimes=stats,maxAbsoluteError=maxerr,maxPositivePressureBalanceError=budget,
+             failed_fields=len(fail),first_failures=fail[:3],integerAnglesChecked=len(angles),
+             sha256={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(model.iterdir())
+                      if f.is_file() and f.suffix in ('.html','.css','.js','.ris','.svg')})
+(out/'comparison.json').write_text(json.dumps(results,indent=2)+'\n')
+print(json.dumps({k:v for k,v in results.items() if k!='sha256'},indent=2))
+if fail or budget>1e-8: sys.exit(1)

@@ -58,6 +58,12 @@
     </div>
     <label class="checkline"><input type="checkbox" id="linked">Link height to angle <b id="headNow"></b></label>
     <div id="heightSettings"></div>
+    <label class="checkline distalLink"><input type="checkbox" id="distLinked">Link distal pressure to tilt</label>
+    <div id="outletLink" hidden>
+     <div id="outletEnd"></div>
+     <p class="hint">Set the absolute upright pressure here. Edit the supine pressure under <strong>Pressures &amp; tube</strong>. Both endpoints are illustrative.</p>
+    </div>
+    <div class="outletStatus"><span id="outletNow"></span><button class="textbtn" data-pane-link="fluid">Edit</button></div>
    </div>
    <div class="paramTabs" role="group" aria-label="Parameter group">
     <button data-pane="devices" aria-pressed="true">Valves &amp; ASD</button><button data-pane="fluid" aria-pressed="false">Pressures &amp; tube</button>
@@ -68,6 +74,8 @@
      <div id="fixed"></div>
      <h4>Gravitational valve</h4>
      <div id="valve"></div>
+     <div id="axis"></div>
+     <div class="axisLine"><svg viewBox="0 0 60 40" width="60" height="40" role="img" aria-label="Body and valve axes" id="axisIcon"></svg><div><span id="axisReading"></span><small>Dashed body · solid valve</small></div><button class="textbtn" id="align">Align</button></div>
      <div class="settings" id="openNow"></div>
      <p class="hint">For combined valve settings, set fixed DP to 0. For a separate gravity unit, enter its added pressures.</p>
     </div>
@@ -84,8 +92,8 @@
     </div>
    </div>
    <div id="fluid" hidden>
-    <div class="group"><h3>Tip pressures</h3><div id="pressures"></div></div>
-    <div class="group"><h3>Catheter &amp; fluid</h3><div id="tubing"></div></div>
+    <div class="group"><h3>Tip pressures</h3><div id="pressures"></div><p class="hint" id="outletNote"></p></div>
+    <div class="group"><h3>Catheter &amp; fluid</h3><div id="tubing"></div><p class="hint">Ideal uniform bore. Real tubing and connectors can add resistance. <a href="#evidence">See the 90 cm comparison</a>.</p></div>
     <div class="group"><h3>Valve resistance</h3><div id="valveR"></div><p class="hint">This adds to tube resistance. The opening thresholds are under Valves &amp; ASD.</p></div>
    </div>
   </aside>
@@ -94,7 +102,7 @@
    <section class="panel posturePanel" aria-label="Posture and device effects">
     <svg id="sketch" viewBox="0 0 96 92" role="img"></svg>
     <div><span>Vertical drop</span><strong id="dropNow"></strong><small id="angleNow"></small></div>
-    <div><span>Opening pressure</span><strong id="thresholdNow"></strong><small id="partsNow"></small></div>
+    <div><span>Opening pressure</span><strong id="thresholdNow"></strong><small id="partsNow"></small><small id="offsetNow" hidden></small></div>
     <div><span>Anti-siphon</span><strong id="asdNow"></strong><small id="asdMeta"></small><button class="textbtn" id="quickASD"></button></div>
    </section>
    <div id="warnings" hidden role="status"></div>
@@ -117,7 +125,7 @@
    </section>
    <section class="panel balance">
     <div class="row"><h2><i data-icon="scale"></i>Pressure balance <span id="balanceTag"></span></h2><button class="textbtn" id="showMath"><i data-icon="fx"></i>Calculation</button></div>
-    <div id="equation"></div><p id="asdBalance" class="note" hidden></p>
+    <div id="equation"></div><p class="note" id="benchNote"></p><p id="asdBalance" class="note" hidden></p>
    </section>
   </div>
  </div>
@@ -132,7 +140,7 @@
 <section id="evidence" class="page reading" hidden></section>
 <noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
 </main>
-<footer class="wrap"><span>ShuntLab &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<footer class="wrap"><span>ShuntLab 1.1 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 </body></html>

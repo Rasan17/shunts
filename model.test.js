@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {base,simulate,cases,plots,sample,fields,HG,axisValue} from './model.js';
+import {base,simulate,cases,plots,sample,fields,HG,axisValue,display} from './model.js';
 import {refs,ris} from './references.js';
 const near=(a,b,tol=1e-9)=>assert.ok(Math.abs(a-b)<tol,'Expected '+b+', got '+a);
 const check=(x)=>simulate({...base,...x});
@@ -33,18 +33,18 @@ test('One cmH2O min/mL extra valve resistance and dissipative pressure balance',
  let s=check({extra:1});near(s.flow,2.08113857687);near(s.tubeLoss+s.valveLoss,5);
  near(check({extra:1,open:20}).valveLoss,0);
 });
-test('All nine worked examples, both configurations',()=>{
- const numbers=[[3.564984,1.719224],[3.564984,24.954885],[39.214819,24.954885],[0,.712997],[3.564984,1.782492],[3.564984,2.081139],[14.259934,22.089181],[0,17.824918],[24.954885,17.824918]];
+test('All twelve worked examples, both configurations',()=>{
+ const numbers=[[3.564984,1.719224],[3.564984,24.954885],[39.214819,24.954885],[0,.712997],[3.564984,1.782492],[3.564984,2.081139],[14.259934,22.089181],[0,17.824918],[24.954885,17.824918],[24.954885,14.259934],[3.564984,0],[2.376656,1.146150]];
  assert.equal(cases.length,numbers.length);
  cases.forEach((c,i)=>c.states.forEach((s,j)=>near(simulate(s).flow,numbers[i][j],.000001)));
 });
-test('All sixteen curves pass through operating points and respond to the correct input',()=>{
- assert.equal(plots.length,16);
+test('All eighteen curves pass through operating points and respond to the correct input',()=>{
+ assert.equal(plots.length,18);
  for(let p of plots)for(let c of cases)for(let s of c.states){
   near(sample(s,p,axisValue(s,p)),simulate(s)[p.y]);
   const x=sample(s,p,p.from),y=sample(s,p,p.to);
   assert.ok(Number.isFinite(x+y)&&Math.min(x,y)>=0);
-  if(p.key==='angle'||p.key==='position')continue;
+  if(['angle','position','offset'].includes(p.key))continue;
   if(p.y==='total'?p.key==='len':['height','prox','dia'].includes(p.key))assert.ok(y>=x);else assert.ok(y<=x);
  }
 });
@@ -61,7 +61,7 @@ test('Gravity combines the selected endpoints with the fixed DP exactly once',()
 test('Diaphragm location, local floor and downstream pressure agree independently',()=>{
  const s={angle:90,asd:true};
  let low=check(s),high=check({...s,position:80});
- near(low.flow,0);near(low.margin,-10);near(low.asdLoss,35);
+ near(low.flow,0);near(low.margin,-10);near(low.asdLoss,0);near(low.unallocated,35);
  near(high.distance,48);near(high.drop,40);near(high.margin,20);
  near(high.flow,25/1.40253102583);near(high.asdLoss,10);
  const inlet=10+40-25-high.flow*high.upstream;
@@ -94,24 +94,24 @@ test('Axis sweeps preserve the physical meaning of height and angle',()=>{
  near(sample(s,position,20),0);
  near(sample(s,tilt,30),sample(s,height,25));
 });
-test('All 65,536 input corners are finite, forward only and conserve the positive pressure budget',()=>{
- for(const linked of [true,false])for(const asd of [true,false])for(let k=0;k<2**fields.length;k++){
-  const s={linked,asd};
+test('All 524,288 input corners are finite, forward only and conserve the positive pressure budget',()=>{
+ for(const distLinked of [true,false])for(const linked of [true,false])for(const asd of [true,false])for(let k=0;k<2**fields.length;k++){
+  const s={linked,asd,distLinked};
   fields.forEach((f,i)=>s[f.id]=k&(1<<i)?f.max:f.min);
   const m=simulate(s);
   assert.ok(m.flow>=0&&m.flow<=m.free&&m.total>0&&m.re>=0);
   assert.ok(Object.values(m).every(x=>typeof x==='boolean'||Number.isFinite(x)));
-  near(m.tubeLoss+m.valveLoss+m.asdLoss,Math.max(m.net,0));
+  near(m.tubeLoss+m.valveLoss+m.asdLoss+m.unallocated,Math.max(m.net,0));
   if(asd&&m.flow>0)assert.ok(m.margin>=m.flow*m.upstream-1e-10);
-  assert.equal(m.impossible,Math.abs(m.height)>s.len);
+  assert.equal(m.impossible,Math.abs(m.height)>s.len||(s.linked&&s.span>s.len));
  }
 });
 test('RIS asset and clipboard have identical tagged content and verified identifiers',()=>{
  assert.equal(fs.readFileSync(new URL('./CSF-Shunt-Hydrodynamics.ris',import.meta.url),'utf8'),ris());
- const expected=['9010399 10.1136/jnnp.62.1.43','16808836 10.1186/1743-8454-3-9','22295926 10.3171/2011.11.PEDS11255','33803977 10.3390/jcm10061210','9732257 10.1159/000028659','34411787 10.1016/j.bj.2021.08.001','11305770 10.1007/s003810000415'];
+ const expected=['9010399 10.1136/jnnp.62.1.43','16808836 10.1186/1743-8454-3-9','22295926 10.3171/2011.11.PEDS11255','33803977 10.3390/jcm10061210','9732257 10.1159/000028659','34411787 10.1016/j.bj.2021.08.001','11305770 10.1007/s003810000415','16140336 10.1016/j.jss.2005.06.015','11014539 10.3171/jns.2000.93.4.0614','25123252 10.1007/s00701-014-2201-y'];
  assert.deepEqual(refs.map(r=>r.pmid+' '+r.doi),expected);
- assert.equal(ris().match(/^TY  - JOUR/gm).length,7);assert.equal(ris().match(/^ER  - /gm).length,7);
- assert.equal(ris().match(/^AU  - /gm).length,33);assert.match(ris(),/Gándara/);
+ assert.equal(ris().match(/^TY  - JOUR/gm).length,10);assert.equal(ris().match(/^ER  - /gm).length,10);
+ assert.equal(ris().match(/^AU  - /gm).length,52);assert.match(ris(),/Gándara/);
 });
 test('Standalone has inline scripts and no external asset dependencies',()=>{
  const s=fs.readFileSync(new URL('./ShuntLab-Offline.html',import.meta.url),'utf8');
@@ -150,4 +150,92 @@ test('The published contact address is a working mail link in the browser and st
   assert.equal(html.match(/href="mailto:/g).length,1);
  }
  assert.ok(!ris().includes(email));
+});
+
+test('Validate programmatic inputs before the equations and flag linked geometry',()=>{
+ for(const f of fields)for(const v of [NaN,Infinity,-Infinity,undefined,'',f.min-1,f.max+1])assert.throws(()=>check({[f.id]:v}),RangeError);
+ for(const k of ['asd','distLinked','linked'])assert.throws(()=>check({[k]:0}),TypeError);
+ assert.throws(()=>simulate(null),TypeError);
+ assert.equal(check({len:20,angle:0}).spanInvalid,true);
+ assert.equal(check({len:20,angle:0,linked:false}).impossible,false);
+ assert.equal(display(-.001),'−0.0010');assert.equal(display(-1e-7),'−1.0e−7');
+});
+test('Absolute outlet endpoints interpolate exactly once and are independent of signed height',()=>{
+ for(const angle of [0,15,30,45,75,90]){
+  const k=Math.sin(angle*Math.PI/180);
+  const s={...base,angle,distLinked:true,dist:-5,dist90:25};
+  near(simulate(s).distal,-5+30*k);
+  near(simulate(s).net,10);
+  near(check({...s,linked:false,height:-10}).net,-50*k);
+  near(sample(s,plots[7],2),check({...s,dist:2,distLinked:false}).flow);
+  near(sample(s,plots[17],angle),-5+30*k);
+ }
+});
+test('Only gravity follows the offset. Test both sides of vertical, baseline and Huang example',()=>{
+ for(const [angle,offset,load] of [[0,30,10],[60,30,20],[90,30,10*Math.sqrt(3)],[90,90,0],[0,-45,0],[30,-60,0]]){
+  const m=check({angle,offset,g0:3,g90:23,distLinked:true});
+  near(m.gravity,3+load);near(m.threshold,8+load);
+  near(m.height,check({angle}).height);near(m.distal,check({angle,distLinked:true}).distal)
+ }
+ near(check({offset:10}).threshold,8.47296355334);
+ near(check({offset:30}).threshold,15);
+ near(check({len:90}).tube/HG,1.54746676284);near(check({len:90,dia:1}).tube/HG,3.20882707943)
+});
+test('Zero upstream resistance has explicit switching and no inferred closed pressure split',()=>{
+ const s={...base,g90:0,angle:90,asd:true,position:0};
+ const m=simulate(s);
+ assert.equal(m.singular,true);near(m.flow,0);near(m.unallocated,55);near(m.asdLoss,0);
+ near(check({...s,position:1}).flow,35.64983524717761);
+ near(check({...s,prox:10.01}).flow,39.22194873894482);
+ near(check({...s,prox:10+5e-11}).flow,0);
+});
+test('Charts guard missing geometry, preserve operating points, split jumps and carry warnings',async()=>{
+ const els=new Map();
+ const get=k=>{if(!els.has(k))els.set(k,{innerHTML:'',clientWidth:720,clientHeight:300,addEventListener(){},replaceChildren(){},setAttribute(n,v){this[n]=v},querySelectorAll(){return []}});return els.get(k)};
+ globalThis.document={querySelector:get};
+ try{
+  const {draw,curveRows,imageString}=await import('./plot.js');
+  assert.equal(curveRows(),null);assert.equal(imageString(),null);
+  const s={...base,g90:0,angle:90,asd:true,position:0};
+  const pair=[s,{...s,asd:false}];
+  for(const d of [HG,1]){
+   draw(pair,1,d===HG?'mmHg':'cmH₂O',d,[true,true]);
+   const rows=curveRows().slice(1),current=rows.find(r=>r[0]===10/d);
+   assert.ok(current);assert.equal(current[1],0);near(current[2],39.21481877189538);
+   assert.ok(rows.some(r=>r[3]===2));assert.ok(rows.every(r=>r[4]===1));
+   assert.match(imageString(),/Gap at the ideal ASD switch/);
+  }
+  draw(pair,3,'cmH₂O',1,[true,true]);
+  assert.ok(curveRows().slice(1).some(r=>r[3]===2),'Position sweep splits at inlet');
+  const extreme={...base,angle:90,len:10,span:80,dia:2,mu:.5,g90:0,open:0,prox:40,dist:-15};
+  draw([extreme,base],0,'cmH₂O',1,[true,true]);
+  assert.match(imageString(),/Laminar flow may fail/);assert.match(imageString(),/span exceeds/);
+  assert.ok(curveRows().slice(1).some(r=>r[5].includes('Laminar')));
+  for(const c of cases)for(const d of [HG,1])for(const [index,p] of plots.entries()){
+   const pair=c.states;
+   assert.ok(draw(pair,index,d===1?'cmH₂O':'mmHg',d,[true,true]));
+   const rows=curveRows().slice(1);
+   assert.doesNotMatch(imageString(),/Infinity|NaN|undefined/);
+   assert.ok(rows.every(r=>r.slice(0,5).every(Number.isFinite)));
+   for(let i=0;i<2;i++){
+    const s=pair[i];
+    if(!s.asd&&['position','tissue'].includes(p.key))continue;
+    const x=axisValue(s,p)/(['P','R'].includes(p.field.unit)?d:1);
+    const row=rows.find(r=>r[0]===x);assert.ok(row);
+    near(row[i+1],simulate(s)[p.y]/(p.y==='flow'?1:d));
+   }
+  }
+  // M=2.5, D=5, f=0.25 and extra R=1 give the cap crossing at tube R=2.
+  const nonlinear={...base,tissue:2.5,extra:1,asd:true,position:25};
+  draw([nonlinear,base],5,'cmH₂O',1,[true,true]);
+  const crossing=1.2*(simulate(nonlinear).tube/2)**.25;
+  assert.ok(curveRows().slice(1).some(r=>Math.abs(r[0]-crossing)<1e-10));
+  // Two transitions within a 0.375° cell and a zero-resistance diaphragm.
+  const narrow={...base,angle:0,span:0,asd:true,position:0,prox:30-1e-6,offset:30.15};
+  draw([narrow,base],0,'cmH₂O',1,[true,true]);
+  assert.ok(curveRows().some(r=>r[3]===3));
+  get('#graph').clientWidth=0;
+  assert.equal(draw(pair,1,'mmHg',HG,[true,true]),false);
+  assert.equal(curveRows(),null);assert.equal(imageString(),null);
+ }finally{delete globalThis.document}
 });

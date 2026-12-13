@@ -1,6 +1,10 @@
 // Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 export const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-export const base={prox:10,dist:0,height:0,span:50,linked:true,angle:0,open:5,g0:0,g90:20,
+export const release='ShuntLab 1.1';
+export function display(x,d=2){
+ return (Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d)).replaceAll('-','−');
+}
+export const base={prox:10,dist:0,distLinked:false,dist90:15,offset:0,height:0,span:50,linked:true,angle:0,open:5,g0:0,g90:20,
  len:60,dia:1.2,mu:.7,extra:0,asd:false,position:20,tissue:5};
 const upright={...base,angle:90};
 export const cases=[
@@ -12,14 +16,19 @@ export const cases=[
  {title:'Added valve resistance',subtitle:'Ideal valve vs an extra 1 cmH₂O·min/mL',states:[base,{...base,extra:1}]},
  {title:'Intermediate tilt',subtitle:'30° vs 60° with a 5/25 valve',states:[{...base,angle:30,open:0,g0:5,g90:25},{...base,angle:60,open:0,g0:5,g90:25}]},
  {title:'Anti-siphon position',subtitle:'Upright at 20% vs 80% along the tube',states:[{...upright,asd:true},{...upright,asd:true,position:80}]},
- {title:'With and without ASD',subtitle:'Upright with the device at 80% in B',states:[upright,{...upright,asd:true,position:80}]}
+ {title:'With and without ASD',subtitle:'Upright with the device at 80% in B',states:[upright,{...upright,asd:true,position:80}]},
+ {title:'Distal pressure with tilt',subtitle:'Fixed vs 0 to 15 cmH₂O with posture',states:[upright,{...upright,distLinked:true}]},
+ {title:'Gravity unit alignment',subtitle:'Aligned vs +30° with the body horizontal',states:[base,{...base,offset:30}]},
+ {title:'Nominal vs effective bore',subtitle:'90 cm tubing, 1.20 vs 1.00 mm',states:[{...base,len:90},{...base,len:90,dia:1}]}
 ];
 export const fields = [
  ['prox','Proximal pressure','P',-20,40,.1,'Inlet pressure at the proximal tip. Use the same pressure reference as the distal tip.'],
- ['dist','Distal pressure','P',-15,35,.1,'Outlet compartment pressure at the distal tip. Raising it opposes forward flow.'],
+ ['dist','Distal pressure','P',-15,35,.1,'Outlet compartment pressure at the distal tip. Raising it opposes forward flow. When linked to angle, this field specifies the supine endpoint.'],
+ ['dist90','Upright distal','P',-15,35,.1,'Absolute outlet pressure at 90°, using the same reference as the supine value. This is a hypothetical endpoint. Only used when distal pressure is linked.'],
+ ['offset','Valve angle offset','°',-90,90,1,'Signed difference between the axis of the gravity unit and the body in one plane. Positive adds to body tilt. Zero aligns the two. Only the gravity unit responds to this offset.'],
  ['span','Upright height','cm',0,80,1,'Vertical drop between tips at 90°. When linked, the current drop is this height multiplied by the sine of the body angle.'],
- ['height','Manual height','cm',-30,80,1,'Signed vertical drop between tips at the current angle. A lower outlet gives a positive drop. In manual mode tilt affects the valve only.'],
- ['angle','Body angle','°',0,90,1,'Tilt from horizontal. Supine is 0° and standing is 90°. The gravitational valve is assumed to tilt with the body.'],
+ ['height','Manual height','cm',-30,80,1,'Signed vertical drop between tips at the current angle. A lower outlet gives a positive drop. In manual mode body tilt no longer changes this drop.'],
+ ['angle','Body angle','°',0,90,1,'Tilt from horizontal. Supine is 0° and standing is 90°. Adjust valve angle offset to tilt the gravity unit relative to the body.'],
  ['open','Fixed DP valve','P',0,35,.1,'A separate differential-pressure opening threshold added at every angle. Set to zero if entering combined opening pressures below.'],
  ['g0','Supine opening','P',0,60,.1,'Opening pressure of the gravitational unit at 0°. Use zero for an ideal gravity-only accessory. A nonzero value represents a baseline threshold.'],
  ['g90','Upright opening','P',0,60,.1,'Opening pressure of the same unit at 90°. The fixed DP setting is added separately. Set both gravity values to zero to remove the unit.'],
@@ -31,16 +40,31 @@ export const fields = [
  ['tissue','External pressure','P',-5,25,.1,'Pressure outside the diaphragm, relative to the same reference as the tips. The example value is illustrative. This idealised device limits flow to maintain its inlet at or above this pressure.']
 ].map(([id,label,unit,min,max,step,help])=>({id,label,unit,min,max,step,help}));
 const snap=v=>Math.abs(v)<1e-10?0:v;
+// The interface enforces these bounds, but callers may also use the module directly.
+function validate(s){
+ if(!s||typeof s!=='object')throw new TypeError('Supply a shunt configuration.');
+ for(const f of fields){
+  const v=s[f.id];
+  if(!Number.isFinite(v)||v<f.min||v>f.max)throw new RangeError('Invalid '+f.id+' input.');
+ }
+ for(const k of ['linked','asd','distLinked'])if(typeof s[k]!=='boolean')throw new TypeError('Invalid '+k+' flag.');
+}
 export function simulate(s){
+ validate(s);
  const length=s.len/100, diameter=s.dia/1000, viscosity=s.mu/1000;
  const rSI=128*viscosity*length/(Math.PI*diameter**4);
  const tube=rSI*1e-6/(60*PA_CM);
  const total=tube+s.extra;
  const tilt=Math.sin(s.angle*Math.PI/180);
  const height=s.linked?s.span*tilt:s.height;
- const gravity=s.g0+(s.g90-s.g0)*tilt;
+ // Huang et al. [6] give a sine projection on 0..180 degrees, with no
+ // incremental load on negative inclinations. Keep the baseline G0 separate.
+ const valveAngle=s.angle+s.offset;
+ const weight=Math.sin(Math.max(0,Math.min(valveAngle,180-valveAngle))*Math.PI/180);
+ const gravity=s.g0+(s.g90-s.g0)*weight;
+ const distal=s.distLinked?s.dist+(s.dist90-s.dist)*tilt:s.dist;
  const threshold=s.open+gravity;
- const gradient=s.prox-s.dist,head=gradient+height;
+ const gradient=s.prox-distal,head=gradient+height;
  const net=snap(head-threshold);
  const free=Math.max(0,net)/total;
  // Idealised diaphragm, downstream of the valves. At positive flow the
@@ -50,12 +74,18 @@ export function simulate(s){
  const margin=snap(s.prox+drop-threshold-s.tissue);
  // At zero upstream resistance the static margin alone determines patency.
  const flow=!s.asd?free:margin<=0?0:upstream===0?free:Math.min(free,margin/upstream);
- const asdLoss=s.asd?Math.max(0,snap(net-flow*total)):0;
+ // A positive, unused drive at zero flow does not identify the individual
+ // drops across closed valves. Keep that residual out of the flowing loss.
+ const asdLoss=s.asd&&flow>0?Math.max(0,snap(net-flow*total)):0;
+ const unallocated=flow===0?Math.max(net,0):0;
+ const singular=s.asd&&upstream===0;
+ const spanInvalid=s.linked&&s.span>s.len+1e-9;
  const velocity=flow/6e7/(Math.PI*(diameter/2)**2);
  const re=1000*velocity*diameter/viscosity;
  return {tube,total,gradient,head,threshold,net,flow,hour:60*flow,tubeLoss:tube*flow,
  valveLoss:s.extra*flow,re,velocity,height,gravity,free,drop,distance,upstream,margin,asdLoss,
- impossible:Math.abs(height)>s.len+1e-9};
+ valveAngle,weight,distal,unallocated,singular,spanInvalid,
+ impossible:spanInvalid||Math.abs(height)>s.len+1e-9};
 }
 export const plots=[
  ['angle','Angle','Body angle',0,90],
@@ -73,10 +103,28 @@ export const plots=[
  ['tissue','External pressure','External pressure',0,15],
  ['extra','Open-valve resistance','Open-valve resistance',0,10],
  ['dia','Resistance vs diameter','Internal diameter',.6,1.6,'total'],
- ['len','Resistance vs length','Catheter length',20,140,'total']
+ ['len','Resistance vs length','Catheter length',20,140,'total'],
+ ['offset','Valve offset','Valve angle offset',-90,90],
+ ['angle','Distal pressure vs angle','Body angle',0,90,'distal']
 ].map(([key,short,label,from,to,y='flow'])=>({key,short,label,from,to,y,field:fields.find(f=>f.id===key)}));
-export function axisValue(s,p){return p.key==='height'?simulate(s).height:s[p.key]}
+export function axisValue(s,p){
+ if(p.key==='height')return simulate(s).height;
+ if(p.key==='dist')return simulate(s).distal;
+ return s[p.key]
+}
 export function sweep(s,p,x){
- return simulate(p.key==='height'?{...s,linked:false,height:x}:{...s,[p.key]:x});
+ const v={...s,[p.key]:Math.max(p.field.min,Math.min(p.field.max,x))};
+ if(p.key==='height')v.linked=false;
+ if(p.key==='dist')v.distLinked=false;
+ return simulate(v);
 }
 export function sample(s,plot,x){return sweep(s,plot,x)[plot.y]}
+export function flags(s,m){
+ const a=[];
+ if(m.impossible)a.push(m.spanInvalid?'Upright span exceeds tube length':'Tip separation exceeds tube length');
+ if(m.re>=2000)a.push('Re ≥ 2,000. Laminar flow may fail');
+ if(m.singular)a.push('Zero upstream resistance. Equality closes the ideal ASD');
+ if(m.unallocated>0)a.push('Closed ASD. Static pressure split unknown');
+ if(s.g90<s.g0)a.push('Hypothetical inverse gravity response');
+ return a;
+}

@@ -34,7 +34,22 @@ export const refs = [
  title:"The importance of valve alignment in determining the pressure/flow characteristics of differential pressure shunt valves with anti-gravity devices",
  authors:["Francel, P. C.","Stevens, F. A.","Tompkins, P.","Pollay, M."],
  journal:"Child's Nervous System",year:2001,volume:17,issue:3,start:163,end:167,
- note:"With the proximal tip fixed, the investigators measured outflow as they changed assembly height. These bench measurements motivate the position comparison. They do not calibrate the simulated diaphragm."}
+ note:"With the proximal tip fixed, the investigators measured outflow as they changed assembly height. These bench measurements motivate the position comparison. They do not calibrate the simulated diaphragm."},
+ {pmid:"16140336",doi:"10.1016/j.jss.2005.06.015",
+ title:"Normal intraabdominal pressure in healthy adults",
+ authors:["Cobb, William S.","Burns, Justin M.","Kercher, Kent W.","Matthews, Brent D.","Norton, H. James","Heniford, B. Todd"],
+ journal:"Journal of Surgical Research",year:2005,volume:129,issue:2,start:231,end:235,
+ note:"Mean abdominal pressures in healthy adults differed between sitting and standing. The results describe this study population and protocol."},
+ {pmid:"11014539",doi:"10.3171/jns.2000.93.4.0614",
+ title:"Posture-related changes in the pressure environment of the ventriculoperitoneal shunt system",
+ authors:["Kajimoto, Y.","Ohta, T.","Miyake, H.","Matsukawa, M.","Ogawa, D.","Nagao, K.","Kuroiwa, T."],
+ journal:"Journal of Neurosurgery",year:2000,volume:93,issue:4,start:614,end:617,
+ note:"In 13 shunted participants, abdominal pressure rose and intracranial pressure fell on sitting up. The simulator can vary only the distal endpoint automatically."},
+ {pmid:"25123252",doi:"10.1007/s00701-014-2201-y",
+ title:"In vitro performance and principles of anti-siphoning devices",
+ authors:["Freimann, Florian Baptist","Kimura, Takaoki","Stockhammer, Florian","Schulz, Matthias","Rohde, Veit","Thomale, Ulrich-Wilhelm"],
+ journal:"Acta Neurochirurgica",year:2014,volume:156,issue:11,start:2191,end:2199,
+ note:"The bench study compared six devices. Membrane designs responded differently to distal suction, a behaviour the single pressure floor cannot fully reproduce."}
 ];
 export function ris(){
  return refs.map(r=>["TY  - JOUR",...r.authors.map(a=>"AU  - "+a),"TI  - "+r.title,

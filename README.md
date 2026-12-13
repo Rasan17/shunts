@@ -1,4 +1,4 @@
-# ShuntLab
+# ShuntLab 1.1
 
 An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrodynamics, developed with **Dr Ganesalingam Narenthiran** · [g_narenthiran@hotmail.com](mailto:g_narenthiran@hotmail.com) · 13 December 2026
 
@@ -6,27 +6,35 @@ An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrody
 
 ## Run the model
 
-For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, interactive graphs, nine worked examples and seven references. No installation or internet connection is required.
+For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, interactive graphs, twelve worked examples and ten references. No installation or internet connection is required.
 
 Choose **Load scenario → Flat vs upright** to see how a 50 cm vertical drop and a 20 cmH₂O gravitational threshold change the driving pressure. Edit configurations A and B independently. Select a graph axis to vary one parameter while the others stay fixed. The markers indicate the values selected in the controls. Export the results and curve data as CSV or the chart as SVG.
+
+## Changes after the audit
+
+The original nine examples retain their inputs and flows. Three more comparisons explore outlet pressure with tilt, gravity unit alignment and an equivalent tube bore. Eighteen graphs are available.
+
+Curve exports now use the same full-precision coordinates and values as the graph. Plot each CSV segment separately across an ideal diaphragm switch. The first data row carries the fixed settings and each row carries model flags. Chart images include settings and warnings. Zero-flow residual pressure is shown separately because the static split across closed elements is indeterminate.
 
 ## Posture, valves and anti-siphon device
 
 - Use **Body angle** to move between supine at 0° and standing at 90°. When linked, the drop between the tips is the upright drop multiplied by sin θ. For bench experiments with a fixed height, uncheck **Link height to angle**.
+- Enable **Link distal pressure to tilt** to interpolate between two absolute outlet pressures. The outlet equals P₀ + (P₉₀ − P₀) sin θ. The inlet stays fixed. The default linked endpoints of 0 and 15 cmH₂O are illustrative. [Cobb et al.](https://doi.org/10.1016/j.jss.2005.06.015) measured posture-related differences in healthy adults. [Kajimoto et al.](https://doi.org/10.3171/jns.2000.93.4.0614) also observed changes in intracranial pressure in shunted participants. Neither study establishes this interpolation.
+- **Valve angle offset** adds a signed angle to body tilt without changing tip height. Explore a +30° offset with **Load scenario → Gravity unit alignment**. At 60° body tilt, a +30° offset puts the valve at its maximum gravitational load.
 - Under **Valves & ASD**, a separate fixed DP threshold is added to the gravitational valve’s two settings. For a combined 5/25 cmH₂O valve enter 0 fixed, 5 supine and 25 upright. For a 5 cmH₂O fixed valve and a 0/20 gravity unit, enter 5 fixed, 0 supine and 20 upright. The two examples give the same total opening pressure.
 - Enable the **Anti-siphon device** to move an ideal diaphragm from the inlet (0%) to the outlet (100%). The display shows both the distance along the tube and the vertical drop to the device. **Load scenario → Anti-siphon position** compares 20% and 80%. Use **With and without ASD** for a flow comparison with the device disabled in A.
 - Select **Pressures & tube** to change endpoint pressures, tubing geometry, viscosity and added open-valve resistance. More graphs include opening pressure against angle and flow against external pressure.
 
 ## Interpretation
 
-ShuntLab treats the inlet and outlet as fixed-pressure reservoirs. It uses the signed vertical drop between the tips, a one-way valve threshold and Hagen–Poiseuille resistance for a single uniform tube. The equations use consistent units.
+ShuntLab treats the inlet and outlet as reservoirs with imposed pressures at each posture. It uses the signed vertical drop between the tips, a one-way valve threshold and Hagen–Poiseuille resistance for a single uniform tube. The equations use consistent units.
 
 - ΔP = P<sub>proximal</sub> − P<sub>distal</sub> + ρgh − P<sub>opening</sub> − P<sub>gravity</sub>
 - R<sub>tube</sub> = 128μL / (πd⁴)
-- P<sub>gravity</sub> = G₀ + (G₉₀ − G₀) sin θ
+- P<sub>gravity</sub> = G₀ + (G₉₀ − G₀) max(0, sin(θ + offset))
 - Q₀ = max(0, ΔP) / (R<sub>tube</sub> + R<sub>open valve</sub>)
 
-The simulator assumes body and valve tilt together. The gravitational response extends the ideal sine law in [Huang et al. (2022)](https://doi.org/10.1016/j.bj.2021.08.001). The pressure-sensitive device is an educational approximation. [Francel et al. (2001)](https://doi.org/10.1007/s003810000415) measured position effects in specific valve assemblies. Those data do not calibrate this model.
+At zero offset the body and valve tilt together. The gravitational response extends the ideal sine law in [Huang et al. (2022)](https://doi.org/10.1016/j.bj.2021.08.001). The pressure-sensitive device is an educational approximation. [Francel et al. (2001)](https://doi.org/10.1007/s003810000415) measured position effects in specific valve assemblies. Those data do not calibrate this model.
 
 Without an ASD, Q = Q₀. With an ASD at fraction f, both the upstream tubing resistance and the tip-to-device vertical drop scale with f. The diaphragm follows both valves and limits its inlet pressure from falling below the chosen external pressure.
 
@@ -38,7 +46,9 @@ This simplified pressure floor omits membrane geometry, tissue variability, enca
 
 The model assumes steady laminar flow and an unlimited fluid supply. It omits physiological feedback, compliance, pulsatility and valve hysteresis. **Use for education and research only.** Calculated flows cannot predict patient drainage or guide treatment.
 
-**Model & evidence** distinguishes the simulated curves from the bench measurements in [Czosnyka et al. (1997)](https://doi.org/10.1136/jnnp.62.1.43) and [Allin et al. (2006)](https://doi.org/10.1186/1743-8454-3-9). The RIS download contains these and five supporting references. Zotero users can also copy the RIS records from the simulator.
+**Model & evidence** distinguishes the simulated curves from the bench measurements in [Czosnyka et al. (1997)](https://doi.org/10.1136/jnnp.62.1.43) and [Allin et al. (2006)](https://doi.org/10.1186/1743-8454-3-9). Allin’s discussion gives a typical 2.5–3.5 mmHg·min/mL for 90 cm of nominal 1.2 mm tubing, compared with 1.55 calculated for an ideal tube at 0.70 mPa·s. The equivalent-bore comparison is a sensitivity exercise. The RIS download contains these and eight supporting references. Zotero users can also copy the RIS records from the simulator.
+
+The pressure floor cannot reproduce every membrane response to suction. See [Freimann et al.](https://doi.org/10.1007/s00701-014-2201-y). If upstream resistance is exactly zero, equality selects closure and a positive margin allows unrestricted forward flow. The graph leaves a gap at this discontinuity.
 
 ## Development
 
@@ -62,5 +72,7 @@ node --test model.test.js
 | [reading.js](reading.js) and [references.js](references.js) | Worked examples, assumptions, evidence and RIS records |
 | [bundle.mjs](bundle.mjs) | Generates the offline HTML and bibliography |
 | [model.test.js](model.test.js) | Tests calculations, extreme inputs, graph values and output files |
+
+For an additional independent numerical check, run `python3 verify.py .` in the project root. This creates a new results directory in the current folder. It compares the model with a radius-based SI calculation and a bisection solver for the pressure constraints across 200,000 seeded configurations and the 24 worked configurations. Python 3 and Node.js are required. There are no third-party dependencies.
 
 The tests check mathematical consistency and file integrity. They do not establish clinical validity.

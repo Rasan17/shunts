@@ -1,17 +1,46 @@
-import {plots,sample,axisValue,sweep} from './model.js';
+import {plots,axisValue,sweep,simulate,display,flags,release} from './model.js';
 const colors=['#009693','#8055d7'], dark=['#007873','#6b43ba'];
 const graph=document.querySelector('#graph'), svg=document.querySelector('#svg'),tip=document.querySelector('#hover');
-const n=(x,d=2)=>Math.abs(x)>1e-12&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d).replace('-','−');
+const n=display;
 const nice=x=>{let m=10**Math.floor(Math.log10(x));return [1,1.5,2,2.5,3,4,5,6,8,10].find(v=>v*m>=x-1e-12)*m};
 const tick=x=>Math.abs(x)<1e-10?'0':Number(x.toPrecision(4)).toString().replace('-','−');
 let context,position;
+// Refine changes in the actual equations. Linear interpolation of the pressure
+// difference would miss d^-4 crossings, offset angles and zero-resistance jumps.
+function transitions(seed,add,at,asd){
+ const conditions=m=>[m.net>0,m.margin>0,m.margin*m.total>m.net*m.upstream];
+ let left=conditions(at(seed[0]));
+ for(let j=1;j<seed.length;j++){
+  const right=conditions(at(seed[j]));
+  for(let k=0;k<(asd?3:1);k++){
+   if(left[k]===right[k])continue;
+   let lo=seed[j-1],hi=seed[j];
+   for(let it=0;it<52;it++){
+    const mid=(lo+hi)/2;
+    if(mid===lo||mid===hi)break;
+    if(conditions(at(mid))[k]===left[k])lo=mid;else hi=mid;
+   }
+   // Keep both one-sided samples. A jump must not become a sloping line.
+   add(lo);add(hi);
+  }
+  left=right;
+ }
+}
+function summary(s){
+ return 'P '+s.prox+' / '+s.dist+(s.distLinked?' to '+s.dist90:' fixed')+
+  ' cmH₂O, body '+s.angle+'°, '+(s.linked?'upright span '+s.span:'manual h '+s.height)+' cm, DP '+s.open+
+  ', G '+s.g0+'/'+s.g90+' cmH₂O, offset '+s.offset+'°, tube '+s.len+' cm × '+s.dia+
+  ' mm, μ '+s.mu+' mPa·s, extra R '+s.extra+' cmH₂O·min/mL, ASD '+(s.asd?s.position+'% at '+s.tissue+' cmH₂O':'off');
+}
+
 export function draw(states,index,unit,divisor,visible){
+ context=undefined;clear();
  let p=plots[index],factor=p.field.unit==='P'||p.field.unit==='R'?divisor:1, yfactor=p.y==='flow'?1:divisor;
  let xunit=p.field.unit==='P'?unit:p.field.unit==='R'?unit+'·min/mL':p.field.unit;
- let yunit=p.y==='flow'?'mL/min':p.y==='threshold'?unit:unit+'·min/mL';
- let xlabel=p.label+' ('+xunit+')',ylabel=(p.y==='flow'?'Flow rate':p.y==='threshold'?'Combined opening':'Open resistance')+' ('+yunit+')';
+ let yunit=p.y==='flow'?'mL/min':p.y==='total'?unit+'·min/mL':unit;
+ let xlabel=p.label+' ('+xunit+')',ylabel=(p.y==='flow'?'Flow rate':p.y==='threshold'?'Combined opening':p.y==='distal'?'Distal pressure':'Open resistance')+' ('+yunit+')';
  let w=graph.clientWidth,h=graph.clientHeight;
- if(!w || !h)return;
+ if(w<120||h<100)return false;
  let small=w<480,tiny=w<360;
  let xs=states.map(s=>axisValue(s,p)/factor);
  let lo=Math.min(p.from/factor,...xs),hi=Math.max(p.to/factor,...xs);
@@ -19,41 +48,59 @@ export function draw(states,index,unit,divisor,visible){
  let min=Math.floor(lo/dx+1e-8)*dx,max=Math.ceil(hi/dx-1e-8)*dx;
  min=Math.max(p.field.min/factor,min);max=Math.min(p.field.max/factor,max);
  const pointActive=states.map(s=>s.asd||!['position','tissue'].includes(p.key));
- const value=(i,x)=>sample(states[i],p,x*factor)/yfactor;
- const grid=Array.from({length:241},(_,i)=>min+(max-min)*i/240);
- // Include transitions in drive, local margin and the diaphragm flow cap.
- // For an angle sweep the pressure terms are affine in sin(theta).
- for(const [i,s] of states.entries()){
-  const breaks=x=>{
-   const m=sweep(s,p,x*factor);
-   return [m.net,m.margin,m.margin*m.total-m.net*m.upstream]
-  };
-  const a=breaks(min),b=breaks(max);
-  if(p.y==='flow')for(let j=0;j<(s.asd?3:1);j++){
-   if(a[j]*b[j]>=0)continue;
-   const fraction=a[j]/(a[j]-b[j]);
-   const x=p.key==='angle'?Math.asin(fraction)*180/Math.PI:min+(max-min)*fraction;
-   grid.push(x);
+ const coords=new Set(Array.from({length:241},(_,i)=>min+(max-min)*i/240));
+ const add=x=>{if(x>=min&&x<=max)coords.add(x)};
+ states.forEach((s,i)=>{
+  if(pointActive[i])add(xs[i]);
+  // Include alignment extrema even when they fall between the regular ticks.
+  if(p.key==='angle'||p.key==='offset'){
+   const bias=p.key==='angle'?s.offset:s.angle;
+   for(const a of [0,90,180])add(a-bias);
+   if(p.key==='angle'&&s.offset!==0&&p.y==='flow'){
+    // On the loaded branch each transition function is a+b sin θ+c cos θ.
+    // Split at stationary angles so two crossings in one grid cell survive.
+    const delta=s.offset*Math.PI/180,g=s.g90-s.g0,h0=s.linked?s.span:0;
+    const bd=h0-(s.distLinked?s.dist90-s.dist:0)-g*Math.cos(delta);
+    const bm=h0*s.position/100-g*Math.cos(delta),c=-g*Math.sin(delta);
+    const {total,upstream}=simulate(s);
+    for(const [b,k] of [[bd,c],[bm,c],[bm*total-bd*upstream,c*(total-upstream)]]){
+     const a=(Math.atan2(b,k)*180/Math.PI+180)%180;
+     if(a+s.offset>0)add(a);
+    }
+   }
   }
-  if(pointActive[i])grid.push(xs[i]);
- }
- grid.sort((a,b)=>a-b);
- let high=0,invalid=false,turbulent=false;
- states.forEach((s,i)=>{if(visible[i])for(const x of grid){
-  let m=sweep(s,p,x*factor);
-  high=Math.max(high,m[p.y]/yfactor);
+ });
+ // At the actual marker preserve the unrounded state, including unit conversion.
+ const at=states.map((s,i)=>{
+  const cache=new Map([[xs[i],simulate(s)]]);
+  return x=>{
+   if(!cache.has(x))cache.set(x,sweep(s,p,x*factor));
+   return cache.get(x)
+  }
+ });
+ const seed=Array.from(coords).sort((a,b)=>a-b);
+ if(p.y==='flow')states.forEach((s,i)=>transitions(seed,add,at[i],s.asd));
+ const grid=Array.from(coords).sort((a,b)=>a-b);
+ const series=states.map((s,i)=>grid.map(at[i]));
+ const value=(i,x)=>(x===xs[i]?simulate(states[i]):sweep(states[i],p,x*factor))[p.y]/yfactor;
+ let high=0,low=0,invalid=false,turbulent=false;
+ series.forEach((rows,i)=>{if(visible[i])for(const m of rows){
+  high=Math.max(high,m[p.y]/yfactor);low=Math.min(low,m[p.y]/yfactor);
   if(p.y==='flow'){invalid ||= m.impossible;turbulent ||= m.re>=2000}
  }});
- let count=h>440?7:5,dy=nice((high||1)*1.05/count),top=dy*count;
+ let count=h>440?7:5,dy=nice(Math.max(high-low,1e-12)*1.05/count);
+ if(high===low)dy=nice(1/count);
+ const bottom=low<0?Math.floor(low/dy)*dy:0;
+ count=Math.max(count,Math.ceil((high-bottom)/dy));const top=bottom+dy*count;
  let left=(tiny?45:57)+Math.max(0,tick(top).length-3)*6,right=w-(small?15:22),btm=h-51,upper=17;
- let X=x=>left+(x-min)/(max-min)*(right-left),Y=y=>btm-y/top*(btm-upper);
+ let X=x=>left+(x-min)/(max-min)*(right-left),Y=y=>btm-(y-bottom)/(top-bottom)*(btm-upper);
  let axis='#546980',line='#dfe7ef',size=small?12:13;
  let text=(x,y,t,anchor='middle',style='')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" '+style+'>'+t+'</text>';
  let path=(d,attr)=>'<path d="'+d+'" '+attr+'/>';
  let a='<title>'+ylabel+' vs '+xlabel+'</title><defs>'+colors.map((c,i)=>'<linearGradient id="area'+i+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="'+c+'" stop-opacity="'+(i?.09:.145)+'"/><stop offset="100%" stop-color="'+c+'" stop-opacity=".01"/></linearGradient>').join('')+'</defs>';
  a+='<g font-family="Arial,sans-serif" font-size="'+size+'" fill="'+axis+'">';
  for(let j=0;j<=count;j++){
-  let v=j*dy,y=Y(v);
+  let v=bottom+j*dy,y=Y(v);
   a+=path('M'+left+' '+y+'H'+right,'stroke="'+(j?line:'#c6d3de')+'" '+(j?'stroke-dasharray="4 4"':''));
   a+=text(left-11,y+4,tick(v),'end');
  }
@@ -69,15 +116,33 @@ export function draw(states,index,unit,divisor,visible){
  a+=text(0,0,ylabel,'middle','transform="translate(13 '+middle+') rotate(-90)" fill="#42576c" font-weight="500"');
  a+=text((right+left)/2,h-4,xlabel,'middle','fill="#42576c" font-weight="500"');
  const points=states.map((s,i)=>({x:X(xs[i]),y:Y(value(i,xs[i])),v:value(i,xs[i])}));
- const paths=states.map((s,i)=>grid.map((x,j)=>(j?'L':'M')+X(x).toFixed(2)+' '+Y(value(i,x)).toFixed(2)).join(''));
+ // Split at a zero-upstream-resistance transition. Suppress area fills
+ // across gaps and mark the limiting value with a hollow circle.
+ const gaps=[new Set(),new Set()];
+ const paths=series.map((rows,i)=>rows.map((m,j)=>{
+  const prev=rows[j-1];
+  // At f=0 the margin tolerance shifts the first strictly positive sample
+  // a few ulps off the inlet. Check its limiting state, not just the sample.
+  const inletJump=p.key==='position'&&rows[0].singular&&rows[0].margin===0;
+  if(p.y==='flow'&&j&&(m.singular||prev.singular||inletJump)&&
+     (prev.flow>0)!==(m.flow>0)&&Math.abs(Y(prev.flow)-Y(m.flow))>.05)
+    gaps[i].add(j);
+  return (!j||gaps[i].has(j)?'M':'L')+X(grid[j]).toFixed(2)+' '+Y(m[p.y]/yfactor).toFixed(2)
+ }).join(''));
  const overlap=visible.every(Boolean)&&paths[0]===paths[1];
  for(let i=0;i<2;i++)if(visible[i]){
-  a+=path(paths[i]+'L'+right+' '+btm+'H'+left+'Z','fill="url(#area'+i+')"');
+  if(!gaps[i].size&&bottom===0)a+=path(paths[i]+'L'+right+' '+btm+'H'+left+'Z','fill="url(#area'+i+')"');
   if(!pointActive[i])continue;
   let {x,y}=points[i];
   a+=path('M'+x+' '+y+'V'+btm,'stroke="'+colors[i]+'" stroke-width="1.4" opacity=".58" stroke-dasharray="4 4"');
  }
  for(let i=0;i<2;i++)if(visible[i])a+=path(paths[i],'stroke="'+colors[i]+'" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+(i?2.75:3.2)+'" '+(i?'stroke-dasharray="8 7"':''));
+ for(let i=0;i<2;i++)if(visible[i])for(const j of gaps[i]){
+  for(const k of [j-1,j]){
+   const m=series[i][k];
+   a+='<circle cx="'+X(grid[k])+'" cy="'+Y(m.flow)+'" r="4" stroke="'+colors[i]+'" stroke-width="2" fill="'+(m.flow>0?'white':colors[i])+'"/>';
+  }
+ }
  let labels=[];
  for(let i=0;i<2;i++)if(visible[i]){
   if(!pointActive[i])continue;
@@ -104,8 +169,14 @@ export function draw(states,index,unit,divisor,visible){
  a+='</g><g id="crosshair" pointer-events="none"></g>';
  svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('aria-label',ylabel+' against '+xlabel+'. '+points.map((v,i)=>(i?'B':'A')+' '+n(v.v)+(pointActive[i]?' at '+n(xs[i]):' with ASD off')).join('. '));
  svg.innerHTML=a;
- context={min,max,left,right,btm,upper,value,X,Y,visible,xunit,yunit,p,grid,factor,yfactor,xs,w,h,xlabel,ylabel};
+ context={min,max,left,right,btm,upper,value,X,Y,visible,xunit,yunit,p,grid,factor,yfactor,xs,w,h,xlabel,ylabel,series,gaps,states:states.map(s=>({...s}))};
  const notes=[];
+ if(gaps.some((g,i)=>visible[i]&&g.size))notes.push('Gap at the ideal ASD switch. The filled dot marks closure at equality. The hollow dot shows the open limit.');
+ if(p.key==='dist')notes.push('This sweep sets the current outlet pressure directly, at the chosen body angle.');
+ const fixed=states.flatMap((s,i)=>visible[i]&&!s.distLinked?[i?'B':'A']:[]);
+ if(p.key==='angle'&&p.y==='flow'&&fixed.length)notes.push('Fixed outlet in '+fixed.join(' and ')+'. Upright flow may be overestimated if abdominal pressure rises.');
+ if(p.key==='offset')notes.push('The offset changes the valve axis only. The projected tip separation stays fixed.');
+
  if(p.key==='height')notes.push('The height sweep varies the actual vertical drop at each fixed body angle.');
  if(['position','tissue'].includes(p.key)){
   const off=states.map((s,i)=>!s.asd&&visible[i]?(i?'B':'A'):'').filter(Boolean);
@@ -114,13 +185,13 @@ export function draw(states,index,unit,divisor,visible){
  }
  if(p.key==='angle'&&p.y==='flow'&&states.some((s,i)=>visible[i]&&!s.linked))notes.push('Manual height stays fixed during the tilt sweep.');
 
- if(!high)notes.push(p.y==='threshold'?'The opening pressure is zero at every angle.':'No forward flow in this range.');
+ if(!high&&!low)notes.push(p.y==='distal'?'Distal pressure is zero throughout.':p.y==='threshold'?'The opening pressure is zero at every angle.':'No forward flow in this range.');
  if(overlap)notes.push('The curves coincide when '+p.label.toLowerCase()+' is varied. Both calculations use the same horizontal-axis value at each point.');
- if(invalid)notes.push('Where |height| exceeds tube length, the curve is a mathematical extrapolation.');
+ if(invalid)notes.push('The current drop or linked upright span exceeds tube length in part of this sweep. These points are extrapolations.');
  if(turbulent)notes.push('Some flows reach Re ≥ 2,000. The laminar assumption may fail.');
  document.querySelector('#graphNote').hidden=!notes.length;
  document.querySelector('#graphNote').textContent=notes.join(' ');
- clear();
+ context.notes=notes;clear();return true;
 }
 function clear(){position=undefined;tip.hidden=true;document.querySelector('#crosshair')?.replaceChildren()}
 function inspect(x){
@@ -155,15 +226,49 @@ graph.addEventListener('keydown',e=>{
  inspect(e.key==='Home'?min:e.key==='End'?max:(position??xs[0])+(max-min)/100*(e.key==='ArrowRight'?1:-1));
 });
 export function curveRows(){
- const {grid,xlabel,ylabel,value}=context;
- return [[xlabel,'A '+ylabel,'B '+ylabel],...Array.from(new Set(grid.map(x=>+x.toPrecision(10)))).map(x=>[x,value(0,x),value(1,x)])]
+ if(!context)return null;
+ const {grid,xlabel,ylabel,series,states,p,yfactor,gaps}=context;
+ const segments=[1,1];
+ const header=[xlabel,'A '+ylabel,'B '+ylabel,'A segment','B segment','A flags','B flags','Release','A settings (first row)','B settings (first row)'];
+ const rows=grid.map((x,j)=>{
+  const ms=series.map(rr=>rr[j]);
+  gaps.forEach((g,i)=>{if(g.has(j))segments[i]++});
+  // Never round or re-evaluate x. The drawn series is the export source.
+  return [x,...ms.map(m=>m[p.y]/yfactor),...segments,
+   ...ms.map((m,i)=>flags(states[i],m).join(' | ')),release,
+   ...states.map(s=>j?'':summary(s))];
+ });
+ return [header,...rows];
 }
 export function imageString(){
+ if(!context)return null;
  clear();
- const {w,h,visible,ylabel,xlabel}=context;
+ const {w,h,visible,ylabel,xlabel,states,notes}=context;
  const contact=document.querySelector('#simulator .credit-details');
  const escapeXML=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
  const creditLine=Array.from(contact.querySelectorAll('a,time'),el=>escapeXML(el.textContent.trim())).join('   ·   ');
- const width=Math.max(w+40,creditLine.length*7.3+40, (xlabel.length+ylabel.length+16)*9+40);
- return '<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+(h+162)+'" font-family="Arial,sans-serif"><rect width="100%" height="100%" fill="white"/><text x="20" y="27" font-size="16" fill="#132740" font-weight="bold">ShuntLab · '+ylabel+' vs '+xlabel+'</text>'+colors.map((c,i)=>visible[i]?'<text x="'+(20+i*144)+'" y="53" fill="'+c+'" font-size="14">Configuration '+(i?'B':'A')+'</text>':'').join('')+'<g transform="translate('+(width-w)/2+' 65)">'+svg.innerHTML+'</g><text x="20" y="'+(h+102)+'" font-size="12" fill="#526378">Idealised steady-state model · Educational use only</text><text x="20" y="'+(h+123)+'" font-size="12" fill="#26506a" font-weight="bold">Developed with Dr Ganesalingam Narenthiran</text><text x="20" y="'+(h+143)+'" font-size="12" fill="#425d74">'+creditLine+'</text></svg>';
+ const width=Math.max(w+40,650);
+ const lines=[];
+ const wrap=t=>{
+  let row='';
+  for(const word of t.split(' ')){
+   if((row.length+word.length+1)*7>width-44){lines.push(row);row=''}
+   row+=(row?' ':'')+word;
+  }
+  if(row)lines.push(row);
+ };
+ states.forEach((s,i)=>{if(visible[i]){
+  wrap((i?'B':'A')+' · '+summary(s));
+  for(const flag of flags(s,simulate(s)))wrap((i?'B':'A')+' · '+flag);
+ }});
+ notes.forEach(wrap);
+ const end=h+97+lines.length*17;
+ const line=(y,t,color='#40566b')=>'<text x="20" y="'+y+'" font-size="12" fill="'+color+'">'+escapeXML(t)+'</text>';
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+(end+66)+'" font-family="Arial,sans-serif"><rect width="100%" height="100%" fill="white"/>'+
+ '<text x="20" y="27" font-size="16" fill="#132740" font-weight="bold">'+escapeXML(release+' · '+ylabel+' vs '+xlabel)+'</text>'+
+ colors.map((c,i)=>visible[i]?'<text x="'+(20+i*144)+'" y="53" fill="'+c+'" font-size="14">Configuration '+(i?'B':'A')+'</text>':'').join('')+
+ '<g transform="translate('+(width-w)/2+' 65)">'+svg.innerHTML+'</g>'+
+ lines.map((t,i)=>line(h+89+17*i,t)).join('')+
+ line(end,'Idealised steady-state model · Educational use only')+
+ line(end+20,'Developed with Dr Ganesalingam Narenthiran','#26506a')+line(end+40,creditLine)+'</svg>';
 }

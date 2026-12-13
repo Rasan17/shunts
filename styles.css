@@ -323,3 +323,31 @@ dialog::backdrop{background:#0e263e61}
  .paramTabs button{font-size:.795rem}
 }
 #quickASD{font-size:.82rem;justify-content:start;width:fit-content}#asdMeta:empty{display:none}
+/* Alignment and outlet controls */
+.distalLink{border-top:1px solid var(--line);padding-top:.72rem;margin-top:.66rem}
+.outletStatus,.axisLine{display:flex;align-items:center;color:#3c536b;font-size:.825rem;gap:.46rem}
+.outletStatus{justify-content:space-between;padding-top:.32rem}
+.outletStatus .textbtn,.axisLine .textbtn{font-size:.81rem}
+.axisLine{padding:.2rem .35rem .2rem 0}
+.axisLine svg{flex:none;color:var(--active)}
+.axisLine div{flex:1}
+.axisLine span,.axisLine small{display:block}
+.axisLine span{font-weight:600}
+.axisLine small{color:var(--muted);font-size:.75rem}
+#align:disabled{opacity:.52;cursor:default}
+#offsetNow{font-weight:600;color:var(--teal)}
+#benchNote{font-size:.83rem;margin-bottom:0}
+#equation .term b{overflow-wrap:anywhere}
+#morePlots{max-height:min(52vh,25rem)}
+#morePlots button{line-height:1.25}
+#scenarios button{padding:.5rem .75rem}
+@media(max-width:550px){
+ #equation{display:grid;grid-template-columns:1fr auto 1fr;gap:.3rem .85rem}
+ #equation .term{grid-column:2/4;display:flex;justify-content:flex-end;align-items:center;gap:.45rem}
+ #equation .term:first-child{grid-column:2/4}
+ #equation .op{grid-column:1;text-align:right}
+ #equation .term span{margin-right:auto;font-size:.79rem}
+ #equation .term b{font-size:.98rem}
+ #equation .term:last-child{padding:.4rem .25rem}
+ #equation{grid-template-columns:1.4rem auto 1fr;gap:.3rem}
+}
