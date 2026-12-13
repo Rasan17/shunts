@@ -1,6 +1,6 @@
 // Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 export const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-export const release='ShuntLab 1.1';
+export const release='ShuntLab 1.1.1';
 export function display(x,d=2){
  return (Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d)).replaceAll('-','−');
 }
@@ -8,18 +8,18 @@ export const base={prox:10,dist:0,distLinked:false,dist90:15,offset:0,height:0,s
  len:60,dia:1.2,mu:.7,extra:0,asd:false,position:20,tissue:5};
 const upright={...base,angle:90};
 export const cases=[
- {title:'Catheter diameter',subtitle:'1.20 mm vs 1.00 mm',states:[base,{...base,dia:1}]},
- {title:'Flat vs upright',subtitle:'0° vs 90° with a 0/20 gravity unit',states:[base,upright]},
- {title:'Gravitational compensation',subtitle:'Upright with 0 vs 20 cmH₂O added',states:[{...upright,g90:0},upright]},
- {title:'Opening threshold',subtitle:'At the threshold vs 1 cmH₂O above',states:[{...base,prox:5},{...base,prox:6}]},
- {title:'Catheter length',subtitle:'60 cm vs 120 cm of tubing',states:[base,{...base,len:120}]},
- {title:'Added valve resistance',subtitle:'Ideal valve vs an extra 1 cmH₂O·min/mL',states:[base,{...base,extra:1}]},
- {title:'Intermediate tilt',subtitle:'30° vs 60° with a 5/25 valve',states:[{...base,angle:30,open:0,g0:5,g90:25},{...base,angle:60,open:0,g0:5,g90:25}]},
- {title:'Anti-siphon position',subtitle:'Upright at 20% vs 80% along the tube',states:[{...upright,asd:true},{...upright,asd:true,position:80}]},
- {title:'With and without ASD',subtitle:'Upright with the device at 80% in B',states:[upright,{...upright,asd:true,position:80}]},
- {title:'Distal pressure with tilt',subtitle:'Fixed vs 0 to 15 cmH₂O with posture',states:[upright,{...upright,distLinked:true}]},
- {title:'Gravity unit alignment',subtitle:'Aligned vs +30° with the body horizontal',states:[base,{...base,offset:30}]},
- {title:'Nominal vs effective bore',subtitle:'90 cm tubing, 1.20 vs 1.00 mm',states:[{...base,len:90},{...base,len:90,dia:1}]}
+ {title:'Catheter diameter',subtitle:'1.20 mm vs 1.00 mm',plot:'dia:flow',pane:'fluid',states:[base,{...base,dia:1}]},
+ {title:'Flat vs upright',subtitle:'0° vs 90° with a 0/20 gravity unit',plot:'angle:flow',pane:'devices',states:[base,upright]},
+ {title:'Gravitational compensation',subtitle:'Upright with 0 vs 20 cmH₂O added',plot:'angle:flow',pane:'devices',states:[{...upright,g90:0},upright]},
+ {title:'Opening threshold',subtitle:'At the threshold vs 1 cmH₂O above',plot:'prox:flow',pane:'devices',states:[{...base,prox:5},{...base,prox:6}]},
+ {title:'Catheter length',subtitle:'60 cm vs 120 cm of tubing',plot:'len:flow',pane:'fluid',states:[base,{...base,len:120}]},
+ {title:'Added valve resistance',subtitle:'Ideal valve vs an extra 1 cmH₂O·min/mL',plot:'prox:flow',pane:'fluid',states:[base,{...base,extra:1}]},
+ {title:'Intermediate tilt',subtitle:'30° vs 60° with a 5/25 valve',plot:'angle:flow',pane:'devices',states:[{...base,angle:30,open:0,g0:5,g90:25},{...base,angle:60,open:0,g0:5,g90:25}]},
+ {title:'Anti-siphon position',subtitle:'Upright at 20% vs 80% along the tube',plot:'position:flow',pane:'devices',states:[{...upright,asd:true},{...upright,asd:true,position:80}]},
+ {title:'With and without ASD',subtitle:'Upright with the device at 80% in B',plot:'angle:flow',pane:'devices',states:[upright,{...upright,asd:true,position:80}]},
+ {title:'Distal pressure with tilt',subtitle:'Fixed vs 0 to 15 cmH₂O with posture',plot:'angle:flow',pane:'fluid',states:[upright,{...upright,distLinked:true}]},
+ {title:'Gravity unit alignment',subtitle:'Aligned vs +30° with the body horizontal',plot:'angle:threshold',pane:'devices',states:[base,{...base,offset:30}]},
+ {title:'Nominal vs effective bore',subtitle:'90 cm tubing, 1.20 vs 1.00 mm',plot:'dia:total',pane:'fluid',states:[{...base,len:90},{...base,len:90,dia:1}]}
 ];
 export const fields = [
  ['prox','Proximal pressure','P',-20,40,.1,'Inlet pressure at the proximal tip. Use the same pressure reference as the distal tip.'],
@@ -27,7 +27,7 @@ export const fields = [
  ['dist90','Upright distal','P',-15,35,.1,'Absolute outlet pressure at 90°, using the same reference as the supine value. This is a hypothetical endpoint. Only used when distal pressure is linked.'],
  ['offset','Valve angle offset','°',-90,90,1,'Signed difference between the axis of the gravity unit and the body in one plane. Positive adds to body tilt. Zero aligns the two. Only the gravity unit responds to this offset.'],
  ['span','Upright height','cm',0,80,1,'Vertical drop between tips at 90°. When linked, the current drop is this height multiplied by the sine of the body angle.'],
- ['height','Manual height','cm',-30,80,1,'Signed vertical drop between tips at the current angle. A lower outlet gives a positive drop. In manual mode body tilt no longer changes this drop.'],
+ ['height','Manual height','cm',-30,80,1,'Signed vertical drop between tips at the current angle. A lower outlet gives a positive drop. A higher outlet gives a negative drop. The absolute vertical separation cannot exceed tube length. In manual mode body tilt no longer changes this drop.'],
  ['angle','Body angle','°',0,90,1,'Tilt from horizontal. Supine is 0° and standing is 90°. Adjust valve angle offset to tilt the gravity unit relative to the body.'],
  ['open','Fixed DP valve','P',0,35,.1,'A separate differential-pressure opening threshold added at every angle. Set to zero if entering combined opening pressures below.'],
  ['g0','Supine opening','P',0,60,.1,'Opening pressure of the gravitational unit at 0°. Use zero for an ideal gravity-only accessory. A nonzero value represents a baseline threshold.'],
@@ -106,7 +106,7 @@ export const plots=[
  ['len','Resistance vs length','Catheter length',20,140,'total'],
  ['offset','Valve offset','Valve angle offset',-90,90],
  ['angle','Distal pressure vs angle','Body angle',0,90,'distal']
-].map(([key,short,label,from,to,y='flow'])=>({key,short,label,from,to,y,field:fields.find(f=>f.id===key)}));
+].map(([key,short,label,from,to,y='flow'])=>({id:key+':'+y,key,short,label,from,to,y,field:fields.find(f=>f.id===key)}));
 export function axisValue(s,p){
  if(p.key==='height')return simulate(s).height;
  if(p.key==='dist')return simulate(s).distal;
@@ -119,9 +119,15 @@ export function sweep(s,p,x){
  return simulate(v);
 }
 export function sample(s,plot,x){return sweep(s,plot,x)[plot.y]}
+// The sign controls hydrostatic head. Geometry depends on magnitude only.
+export function geometryWarning(m){
+ if(m.spanInvalid)return 'Upright span exceeds tube length';
+ if(!m.impossible)return '';
+ return 'Absolute vertical tip separation exceeds tube length (outlet '+(m.height<0?'above':'below')+' inlet)';
+}
 export function flags(s,m){
  const a=[];
- if(m.impossible)a.push(m.spanInvalid?'Upright span exceeds tube length':'Tip separation exceeds tube length');
+ if(m.impossible)a.push(geometryWarning(m));
  if(m.re>=2000)a.push('Re ≥ 2,000. Laminar flow may fail');
  if(m.singular)a.push('Zero upstream resistance. Equality closes the ideal ASD');
  if(m.unallocated>0)a.push('Closed ASD. Static pressure split unknown');

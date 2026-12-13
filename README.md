@@ -1,4 +1,4 @@
-# ShuntLab 1.1
+# ShuntLab 1.1.1
 
 An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrodynamics, developed with **Dr Ganesalingam Narenthiran** · [g_narenthiran@hotmail.com](mailto:g_narenthiran@hotmail.com) · 13 December 2026
 
@@ -10,7 +10,13 @@ For offline use, download the raw **ShuntLab-Offline.html** file and open it in 
 
 Choose **Load scenario → Flat vs upright** to see how a 50 cm vertical drop and a 20 cmH₂O gravitational threshold change the driving pressure. Edit configurations A and B independently. Select a graph axis to vary one parameter while the others stay fixed. The markers indicate the values selected in the controls. Export the results and curve data as CSV or the chart as SVG.
 
-## Changes after the audit
+## Version 1.1.1
+
+The flow calculations and all twelve worked examples are unchanged. The evidence page now uses the valve angle α in the combined threshold and the body angle θ in the linked height. A negative manual height puts the outlet above the inlet. Either direction is geometrically impossible if |h| exceeds the tube length. The simulator, chart and CSV exports flag this condition.
+
+A collapsed horizontal range falls back to the control limits. If these are unusable, the graph clears and explains why a curve or SVG cannot be exported. Graph tests cover unavailable and restored charts, tick spacing, signed height and scenario selection.
+
+## Version 1.1
 
 The original nine examples retain their inputs and flows. Three more comparisons explore outlet pressure with tilt, gravity unit alignment and an equivalent tube bore. Eighteen graphs are available.
 

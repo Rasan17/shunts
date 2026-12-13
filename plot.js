@@ -2,7 +2,21 @@ import {plots,axisValue,sweep,simulate,display,flags,release} from './model.js';
 const colors=['#009693','#8055d7'], dark=['#007873','#6b43ba'];
 const graph=document.querySelector('#graph'), svg=document.querySelector('#svg'),tip=document.querySelector('#hover');
 const n=display;
-const nice=x=>{let m=10**Math.floor(Math.log10(x));return [1,1.5,2,2.5,3,4,5,6,8,10].find(v=>v*m>=x-1e-12)*m};
+// Tick spacing must stay finite and positive, including on constant curves.
+export function nice(x){
+ if(!Number.isFinite(x)||x<=0)return 1;
+ const m=10**Math.floor(Math.log10(x));
+ const step=[1,1.5,2,2.5,3,4,5,6,8,10].find(v=>v*m>=x*(1-1e-12))*m;
+ return Number.isFinite(step)&&step>0?step:x;
+}
+const usable=(lo,hi)=>Number.isFinite(hi-lo)&&hi-lo>=Math.max(1e-9,1024*Number.EPSILON*Math.max(Math.abs(lo),Math.abs(hi)));
+function unavailable(message){
+ svg.innerHTML='';
+ svg.setAttribute('aria-label',message);
+ const note=document.querySelector('#graphNote');
+ note.hidden=false;note.textContent=message;
+ return false;
+}
 const tick=x=>Math.abs(x)<1e-10?'0':Number(x.toPrecision(4)).toString().replace('-','−');
 let context,position;
 // Refine changes in the actual equations. Linear interpolation of the pressure
@@ -35,20 +49,30 @@ function summary(s){
 
 export function draw(states,index,unit,divisor,visible){
  context=undefined;clear();
- let p=plots[index],factor=p.field.unit==='P'||p.field.unit==='R'?divisor:1, yfactor=p.y==='flow'?1:divisor;
+ const p=plots[index];
+ if(!p?.field||!Number.isFinite(divisor)||divisor<=0)return unavailable('Chart unavailable. Select a valid plot and pressure unit.');
+ let factor=p.field.unit==='P'||p.field.unit==='R'?divisor:1, yfactor=p.y==='flow'?1:divisor;
  let xunit=p.field.unit==='P'?unit:p.field.unit==='R'?unit+'·min/mL':p.field.unit;
  let yunit=p.y==='flow'?'mL/min':p.y==='total'?unit+'·min/mL':unit;
  let xlabel=p.label+' ('+xunit+')',ylabel=(p.y==='flow'?'Flow rate':p.y==='threshold'?'Combined opening':p.y==='distal'?'Distal pressure':'Open resistance')+' ('+yunit+')';
  let w=graph.clientWidth,h=graph.clientHeight;
- if(w<120||h<100)return false;
+ if(!Number.isFinite(w+h)||w<120||h<100)return unavailable('More space is needed to draw this chart. Expand the chart or widen the window.');
  let small=w<480,tiny=w<360;
- let xs=states.map(s=>axisValue(s,p)/factor);
- let lo=Math.min(p.from/factor,...xs),hi=Math.max(p.to/factor,...xs);
+ const lower=p.field.min/factor,upperBound=p.field.max/factor;
+ // Never invent values outside the control limits to pad a collapsed axis.
+ if(!usable(lower,upperBound))return unavailable('Chart unavailable. This control has no usable range. Choose another plot.');
+ const xs=states.map(s=>axisValue(s,p)/factor);
+ let lo=Math.max(lower,Math.min(p.from/factor,...xs));
+ let hi=Math.min(upperBound,Math.max(p.to/factor,...xs));
+ const fallback=!usable(lo,hi);
+ if(fallback){lo=lower;hi=upperBound}
  const dx=p.key==='angle'?(small?30:15):p.key==='position'?20:nice((hi-lo)/(small?5:8));
- let min=Math.floor(lo/dx+1e-8)*dx,max=Math.ceil(hi/dx-1e-8)*dx;
- min=Math.max(p.field.min/factor,min);max=Math.min(p.field.max/factor,max);
+ let min=Math.max(lower,Math.min(lo,Math.floor(lo/dx+1e-8)*dx));
+ let max=Math.min(upperBound,Math.max(hi,Math.ceil(hi/dx-1e-8)*dx));
+ // X, pointer inspection and sampling all require a strictly positive span.
+ if(!usable(min,max)){min=lo;max=hi}
  const pointActive=states.map(s=>s.asd||!['position','tissue'].includes(p.key));
- const coords=new Set(Array.from({length:241},(_,i)=>min+(max-min)*i/240));
+ const coords=new Set(Array.from({length:241},(_,i)=>i===240?max:min+(max-min)*i/240));
  const add=x=>{if(x>=min&&x<=max)coords.add(x)};
  states.forEach((s,i)=>{
   if(pointActive[i])add(xs[i]);
@@ -105,7 +129,11 @@ export function draw(states,index,unit,divisor,visible){
   a+=text(left-11,y+4,tick(v),'end');
  }
  let last=-1e4;
- for(let k=Math.ceil(min/dx-1e-7);k*dx<=max+1e-7;k++){
+ const firstTick=Math.ceil(min/dx-1e-7),lastTick=Math.floor(max/dx+1e-7);
+ // A malformed future plot must not leave a non-advancing tick loop.
+ if(!Number.isSafeInteger(firstTick)||!Number.isSafeInteger(lastTick)||lastTick-firstTick>100)
+  return unavailable('Chart unavailable. The tick spacing is invalid. Choose another plot.');
+ for(let k=firstTick;k<=lastTick;k++){
   let x=k*dx,pos=X(x);
   if(pos-last<(small?29:40))continue;
   last=pos;
@@ -171,13 +199,14 @@ export function draw(states,index,unit,divisor,visible){
  svg.innerHTML=a;
  context={min,max,left,right,btm,upper,value,X,Y,visible,xunit,yunit,p,grid,factor,yfactor,xs,w,h,xlabel,ylabel,series,gaps,states:states.map(s=>({...s}))};
  const notes=[];
+ if(fallback)notes.push('The requested range was too narrow. The chart shows the full control range.');
  if(gaps.some((g,i)=>visible[i]&&g.size))notes.push('Gap at the ideal ASD switch. The filled dot marks closure at equality. The hollow dot shows the open limit.');
  if(p.key==='dist')notes.push('This sweep sets the current outlet pressure directly, at the chosen body angle.');
  const fixed=states.flatMap((s,i)=>visible[i]&&!s.distLinked?[i?'B':'A']:[]);
  if(p.key==='angle'&&p.y==='flow'&&fixed.length)notes.push('Fixed outlet in '+fixed.join(' and ')+'. Upright flow may be overestimated if abdominal pressure rises.');
  if(p.key==='offset')notes.push('The offset changes the valve axis only. The projected tip separation stays fixed.');
 
- if(p.key==='height')notes.push('The height sweep varies the actual vertical drop at each fixed body angle.');
+ if(p.key==='height')notes.push('Negative height places the outlet above the inlet. Positive height places it below. Body angle stays fixed.');
  if(['position','tissue'].includes(p.key)){
   const off=states.map((s,i)=>!s.asd&&visible[i]?(i?'B':'A'):'').filter(Boolean);
   if(off.length)notes.push('ASD off in '+off.join(' and ')+'. Enable it to explore its effect.');
@@ -187,7 +216,7 @@ export function draw(states,index,unit,divisor,visible){
 
  if(!high&&!low)notes.push(p.y==='distal'?'Distal pressure is zero throughout.':p.y==='threshold'?'The opening pressure is zero at every angle.':'No forward flow in this range.');
  if(overlap)notes.push('The curves coincide when '+p.label.toLowerCase()+' is varied. Both calculations use the same horizontal-axis value at each point.');
- if(invalid)notes.push('The current drop or linked upright span exceeds tube length in part of this sweep. These points are extrapolations.');
+ if(invalid)notes.push('The absolute vertical tip separation or linked upright span exceeds tube length in part of this sweep. These points are extrapolations.');
  if(turbulent)notes.push('Some flows reach Re ≥ 2,000. The laminar assumption may fail.');
  document.querySelector('#graphNote').hidden=!notes.length;
  document.querySelector('#graphNote').textContent=notes.join(' ');

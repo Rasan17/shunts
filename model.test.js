@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {base,simulate,cases,plots,sample,fields,HG,axisValue,display} from './model.js';
+import {base,simulate,cases,plots,sample,fields,HG,axisValue,display,flags,release} from './model.js';
 import {refs,ris} from './references.js';
 const near=(a,b,tol=1e-9)=>assert.ok(Math.abs(a-b)<tol,'Expected '+b+', got '+a);
 const check=(x)=>simulate({...base,...x});
@@ -189,12 +189,16 @@ test('Zero upstream resistance has explicit switching and no inferred closed pre
  near(check({...s,prox:10.01}).flow,39.22194873894482);
  near(check({...s,prox:10+5e-11}).flow,0);
 });
-test('Charts guard missing geometry, preserve operating points, split jumps and carry warnings',async()=>{
+async function withChart(run){
  const els=new Map();
  const get=k=>{if(!els.has(k))els.set(k,{innerHTML:'',clientWidth:720,clientHeight:300,addEventListener(){},replaceChildren(){},setAttribute(n,v){this[n]=v},querySelectorAll(){return []}});return els.get(k)};
  globalThis.document={querySelector:get};
  try{
-  const {draw,curveRows,imageString}=await import('./plot.js');
+  await run(await import('./plot.js?test='+chartInstance++),get);
+ }finally{delete globalThis.document}
+}
+let chartInstance=0;
+test('Charts guard missing geometry, preserve operating points, split jumps and carry warnings',()=>withChart(({draw,curveRows,imageString},get)=>{
   assert.equal(curveRows(),null);assert.equal(imageString(),null);
   const s={...base,g90:0,angle:90,asd:true,position:0};
   const pair=[s,{...s,asd:false}];
@@ -237,5 +241,75 @@ test('Charts guard missing geometry, preserve operating points, split jumps and 
   get('#graph').clientWidth=0;
   assert.equal(draw(pair,1,'mmHg',HG,[true,true]),false);
   assert.equal(curveRows(),null);assert.equal(imageString(),null);
- }finally{delete globalThis.document}
+  assert.equal(get('#svg').innerHTML,'');
+  get('#graph').clientWidth=720;
+  assert.ok(draw(pair,1,'mmHg',HG,[true,true]));
+  assert.match(imageString(),/mmHg/);
+}));
+test('Each scenario declares its own unique plot match and control pane',()=>{
+ const original=[5,0,0,1,6,1,0,3,0,0,4,14];
+ assert.equal(new Set(plots.map(p=>p.id)).size,plots.length);
+ cases.forEach((c,i)=>{
+  assert.equal(c.plot,plots[original[i]].id);
+  assert.equal(c.pane,[0,4,5,9,11].includes(i)?'fluid':'devices');
+ });
 });
+test('The threshold annotation uses the valve angle while height uses body tilt',()=>{
+ const text=fs.readFileSync(new URL('./reading.js',import.meta.url),'utf8');
+ assert.ok(text.includes('P<sub>fixed DP</sub> + G(α)'));
+ assert.ok(text.includes('h = h₉₀ sin θ'));
+ const m=check({angle:0,offset:30});
+ near(m.threshold,15);near(m.height,0);
+});
+test('Absolute tip separation is symmetric and height remains signed in chart and exports',()=>withChart(({draw,curveRows,imageString})=>{
+ for(const sign of [-1,1]){
+  const s={...base,height:sign*30,len:20,linked:false};
+  const m=simulate(s);
+  near(m.net,5+sign*30);
+  assert.match(flags(s,m)[0],/Absolute vertical tip separation exceeds tube length/);
+  assert.match(flags(s,m)[0],sign<0?/above inlet/:/below inlet/);
+  for(const h of [0,19.99,20])assert.equal(check({...s,height:sign*h}).impossible,false);
+  assert.ok(draw([s,base],2,'cmH₂O',1,[true,true]));
+  assert.equal(curveRows().find(r=>r[0]===s.height)[5],flags(s,m).join(' | '));
+  assert.ok(imageString().includes(flags(s,m)[0]));
+ }
+ const extremes=[-30,80].map(height=>({...base,height,linked:false}));
+ assert.ok(draw(extremes,2,'cmH₂O',1,[true,true]));
+ const rows=curveRows();
+ assert.equal(rows[1][0],-30);assert.equal(rows.at(-1)[0],80);
+ assert.match(flags(base,check({span:70,len:60,angle:0}))[0],/Upright span/);
+}));
+test('Nonpositive, tiny and invalid tick requests always give a finite, positive step',()=>withChart(({nice})=>{
+ for(const x of [0,-1,-Infinity,Infinity,NaN,Number.MIN_VALUE,1e-13,.1,1.3,12,Number.MAX_VALUE]){
+  const step=nice(x);
+  assert.ok(Number.isFinite(step)&&step>0);
+  if(Number.isFinite(x)&&x>0)assert.ok(step>=x*(1-1e-12));
+ }
+ assert.equal(nice(2.1),2.5);
+}));
+test('Collapsed axes stay in range, unavailable plots clear both exports and redraw recovers',()=>withChart(({draw,curveRows,imageString},get)=>{
+ const original=plots[1],pair=[base,base],visible=[true,true];
+ const render=(d=1)=>draw(pair,1,d===1?'cmH₂O':'mmHg',d,visible);
+ try{
+  for(const d of [1,HG])for(const delta of [0,1e-12]){
+   plots[1]={...original,from:10,to:10+delta};
+   assert.ok(render(d));
+   const rows=curveRows().slice(1);
+   near(rows[0][0],original.field.min/d);near(rows.at(-1)[0],original.field.max/d);
+   assert.ok(rows.every(row=>row.slice(0,5).every(Number.isFinite)));
+   assert.match(get('#graphNote').textContent,/full control range/);
+   assert.doesNotMatch(imageString(),/NaN|Infinity|undefined/);
+  }
+  for(const [min,max] of [[10,10],[11,10],[10,10+1e-12],[NaN,10],[10,Infinity]]){
+   plots[1]={...original,field:{...original.field,min,max}};
+   assert.equal(render(),false);
+   assert.equal(curveRows(),null);assert.equal(imageString(),null);
+   assert.equal(get('#svg').innerHTML,'');
+   assert.match(get('#graphNote').textContent,/no usable range/);
+  }
+  assert.equal(draw(pair,plots.length,'cmH₂O',1,visible),false);
+  assert.equal(curveRows(),null);assert.equal(imageString(),null);
+ }finally{plots[1]=original}
+ assert.ok(render());assert.ok(curveRows().length>240);
+ assert.ok(imageString().includes(release));
+}));

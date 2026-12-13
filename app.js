@@ -1,4 +1,4 @@
-import {HG,cases,fields,simulate,plots,display,flags,release} from './model.js';
+import {HG,cases,fields,simulate,plots,display,flags,geometryWarning,release} from './model.js';
 import {ris} from './references.js';
 import {draw,curveRows,imageString} from './plot.js';
 import {icon} from './icons.js';
@@ -217,7 +217,7 @@ function results(){
  states.forEach((v,i)=>{
   const o=simulate(v);
   if(v.g90<v.g0)warnings.push(letter(i)+' · The upright setting is below the supine setting. This inverse response is hypothetical.');
-  if(o.impossible)warnings.push(letter(i)+' · '+(o.spanInvalid?'The upright span':'The current tip separation')+' exceeds tube length. This configuration is a mathematical extrapolation.');
+  if(o.impossible)warnings.push(letter(i)+' · '+geometryWarning(o)+'. This configuration is a mathematical extrapolation.');
   if(o.singular)warnings.push(letter(i)+' · At the inlet with zero upstream resistance, the ideal ASD closes at equality and jumps to unrestricted flow above it. Retyping rounded pressures can switch states.');
   if(o.re>=2000)warnings.push(letter(i)+' · Re ≈ '+Math.round(o.re)+'. Laminar flow may no longer hold.');
  });
@@ -259,19 +259,27 @@ function route(){
  window.scrollTo(0,0);
 }
 function scenario(i){
- states=cloneCase(i);active=0;visible=[true,true];plot=i===7?3:i===0?5:i===4?6:i===10?4:i===11?14:[3,5].includes(i)?1:0;
- pane([0,4,5,9,11].includes(i)?'fluid':'devices');
+ const choice=cases[i],target=plots.findIndex(p=>p.id===choice?.plot);
+ if(!choice||target<0)return toast('This scenario has no matching plot. Choose another scenario.');
+ states=cloneCase(i);active=0;visible=[true,true];plot=target;
+ pane(choice.pane);
  if(location.hash&&location.hash!=='#simulator')location.hash='simulator';
  else {render();window.scrollTo(0,0)}
  toast('Loaded '+cases[i].title.toLowerCase()+' in A and B.');
 }
+let pausedPanels=[];
 function expand(){
  const on=$('#chartPanel').classList.toggle('big');
  const label=on?'Close expanded chart':'Expand chart';
  $('#expand').title=label;$('#expand').setAttribute('aria-label',label);
  $('#expand').innerHTML=icon(on?'x':'expand');
- if(on){all('.mast,.intro,.controlpanel,.metrics,.posturePanel,.balance,.compare,.notice,footer').forEach(el=>el.inert=true)}
- else {all('[inert]').forEach(el=>el.inert=false)}
+ if(on){
+  pausedPanels=all('.mast,.intro,.controlpanel,.metrics,.posturePanel,.balance,.compare,.notice,footer').filter(el=>!el.inert);
+  pausedPanels.forEach(el=>el.inert=true);
+ }else{
+  pausedPanels.forEach(el=>el.inert=false);
+  pausedPanels=[];
+ }
  $('#expand').focus({preventScroll:true});chart()
 }
 function download(content,type,file){
@@ -327,7 +335,7 @@ document.addEventListener('click',e=>{
  if(d.angle!==undefined){states[active].angle=+d.angle;render();return}
  if(el.id==='clearDP'){states[active].open=0;render();return}
  if(d.edit!==undefined){active=+d.edit;visible[active]=true;render();return}
- if(d.plot!==undefined){plot=+d.plot;chart();if(el.classList.contains('viewPlot'))$('#chartPanel').scrollIntoView({block:'center'});return}
+ if(d.plot!==undefined&&plots[+d.plot]){plot=+d.plot;chart();if(el.classList.contains('viewPlot'))$('#chartPanel').scrollIntoView({block:'center'});return}
  if(d.line!==undefined){
   const i=+d.line;
   if(visible[i]&&!visible[1-i])visible[1-i]=true;
