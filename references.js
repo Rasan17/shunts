@@ -84,7 +84,22 @@ export const refs = [
  title:"Ventriculoperitoneal Shunt Drainage Increases With Gravity and Cerebrospinal Fluid Pressure Pulsations: Benchtop Model",
  authors:["Koueik, Joyce","Iskandar, Bermans J.","Yang, Zhe","Kraemer, Mark R.","Armstrong, Stephanie","Wakim, Victor","Broman, Aimee Teo","Medow, Joshua","Luzzio, Christopher","Hsu, David A."],
  journal:"Neurosurgery",year:2021,volume:89,issue:6,start:1141,end:1147,
- note:"In a pulsatile bench system, pressure pulsation and gravity affected shunt flow. The study varied compliance, which is absent from this model."}
+ note:"In a pulsatile bench system, pressure pulsation and gravity affected shunt flow. The study varied compliance, which the instantaneous pulse model omits."},
+ {pmid:"632857",doi:"10.3171/jns.1978.48.3.0332",
+ title:"A nonlinear analysis of the cerebrospinal fluid system and intracranial pressure dynamics",
+ authors:["Marmarou, A.","Shulman, K.","Rosende, R. M."],
+ journal:"Journal of Neurosurgery",year:1978,volume:48,issue:3,start:332,end:344,
+ note:"A nonlinear pressure–volume model of CSF storage and outflow. ShuntLab uses a local constant-compliance approximation."},
+ {pmid:"35618965",doi:"10.1186/s40635-022-00452-9",
+ title:"Hydrocephalus and the neuro-intensivist: CSF hydrodynamics at the bedside",
+ authors:["Papaioannou, Vasilios","Czosnyka, Zofia","Czosnyka, Marek"],
+ journal:"Intensive Care Medicine Experimental",year:2022,volume:10,issue:1,start:20,
+ note:"Equations 1–4 describe CSF production, storage, pressure-dependent absorption and compliance. The shunt adds a separate outflow here."},
+ {pmid:"32299464",doi:"10.1186/s12987-020-00189-1",
+ title:"Intracranial pressure elevation alters CSF clearance pathways",
+ authors:["Vinje, Vegard","Eklund, Anders","Mardal, Kent-Andre","Rognes, Marie E.","Støverud, Karen-Helene"],
+ journal:"Fluids and Barriers of the CNS",year:2020,volume:17,issue:1,start:29,
+ note:"The authors use 0.33 mL/min as a CSF production parameter. ShuntLab makes this illustrative rate editable."}
 ];
 export function ris(){
  return refs.map(r=>["TY  - JOUR",...r.authors.map(a=>"AU  - "+a),"TI  - "+r.title,

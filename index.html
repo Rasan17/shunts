@@ -7,15 +7,16 @@
 <title>CSF shunt hydrodynamics · ShuntLab</title>
 <meta name="DC.date" content="2026-12-13">
 <meta name="DC.contributor" content="Dr Ganesalingam Narenthiran">
-<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=1.3.0">
-<script type="importmap">{"imports":{"./model.js":"./model.js?v=1.3.0","./icons.js":"./icons.js?v=1.3.0","./references.js":"./references.js?v=1.3.0","./plot.js":"./plot.js?v=1.3.0","./reading.js":"./reading.js?v=1.3.0"}}</script>
-<script type="module" src="app.js?v=1.3.0"></script>
+<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=1.4.0">
+<script type="importmap">{"imports":{"./model.js":"./model.js?v=1.4.0","./icons.js":"./icons.js?v=1.4.0","./references.js":"./references.js?v=1.4.0","./plot.js":"./plot.js?v=1.4.0","./reading.js":"./reading.js?v=1.4.0","./course.js":"./course.js?v=1.4.0","./trends.js":"./trends.js?v=1.4.0"}}</script>
+<script type="module" src="app.js?v=1.4.0"></script>
 </head>
 <body>
 <header class="mast"><div class="wrap top">
  <a href="#simulator" class="brand" aria-label="ShuntLab home"><img src="logo.svg" width="35" height="39" alt="">Shunt<span>Lab</span></a>
  <nav aria-label="Main">
   <a href="#simulator"><i data-icon="sliders"></i>Simulator</a>
+  <a href="#course"><i data-icon="chart"></i>ICP &amp; volume</a>
   <a href="#examples"><i data-icon="calculator"></i>Worked examples</a>
   <a href="#evidence"><i data-icon="book"></i>Model &amp; evidence</a>
  </nav>
@@ -31,11 +32,12 @@
    </div>
   </div>
   <div class="actions">
+    <a class="button primary" href="#course"><i data-icon="chart"></i>Time course</a>
    <div class="pop"><button class="button" id="scenario" data-menu="scenarios" aria-expanded="false"><i data-icon="layers"></i>Load scenario<i data-icon="chev"></i></button>
     <div class="menu" id="scenarios" hidden></div></div>
    <div class="pop"><button class="button" data-menu="exports" aria-expanded="false"><i data-icon="export"></i>Export<i data-icon="chev"></i></button>
     <div class="menu" id="exports" hidden>
-     <a class="offline" href="ShuntLab-Offline.html?v=1.3.0" download="ShuntLab-Offline.html">Offline simulator <small>HTML</small></a>
+     <a class="offline" href="ShuntLab-Offline.html?v=1.4.0" download="ShuntLab-Offline.html">Offline simulator <small>HTML</small></a>
      <button data-export="results">Configurations &amp; results <small>CSV</small></button>
      <button data-export="curves">Curve data <small>CSV</small></button>
      <button data-export="figure">Chart image <small>SVG</small></button>
@@ -83,6 +85,8 @@
      </div>
      <div id="axisKey"><span>Body</span><span id="headKey">Head</span><span>Unit</span><span>Vertical</span></div>
      <p class="hint" id="axisHint"></p>
+     <p id="combinedNow" class="settings"></p>
+     <a href="#course" class="dynamic-link">Set opening and closing pressures</a>
      <div class="vp-graphs"><button class="viewPlot" data-plot="4">Opening vs tilt</button><button class="viewPlot" data-plot="25" id="neckPlot">Vs flexion</button><button class="viewPlot" data-plot="26">Vs implant</button></div>
     </div>
     <div class="vp-block">
@@ -133,10 +137,11 @@
     <div class="group">
      <div class="row"><h3>Opening pressures</h3><button id="clearDP" class="textbtn">Zero fixed DP</button></div>
      <div id="fixed"></div>
-     <h4>Gravitational valve</h4>
+     <h4>Gravitational unit · added pressures</h4>
      <div id="valve"></div>
      <div class="settings" id="openNow"></div>
-     <p class="hint">The two values are for the unit itself horizontal and vertical. For combined valve settings, set fixed DP to 0. For a separate gravity unit, enter its added pressures.</p>
+     <p class="hint">These are added to fixed DP at the two reference orientations. An ideal ShuntAssistant adds zero when horizontal. For combined values either zero fixed DP here or enter totals directly under ICP &amp; volume.</p>
+     <a href="#course" class="dynamic-link">Edit closing pressure and plot ICP</a>
     </div>
     <div class="group">
      <label class="asdTitle"><strong>Anti-siphon device</strong><input type="checkbox" role="switch" id="asd"><span aria-hidden="true"></span></label>
@@ -170,6 +175,7 @@
     <p id="vpBalance"></p>
     <div class="vp-graphs"><button data-plot="18">ICP vs angle</button><button data-plot="17">IAP vs angle</button><button data-plot="19">BMI</button><button data-plot="20">Valsalva</button><button data-plot="22">Pressure head</button></div>
    </section>
+   <div class="course-banner" id="historyFlag" hidden>Separate closing pressures apply in <a href="#course">ICP &amp; volume</a>. The simulator uses the opening threshold for single-point calculations.</div>
    <section class="panel posturePanel" aria-label="Posture and device effects">
     <svg id="sketch" viewBox="0 0 96 92" role="img"></svg>
     <div><span>Vertical drop</span><strong id="dropNow"></strong><small id="angleNow"></small></div>
@@ -205,13 +211,14 @@
   <div id="table"></div>
   <details><summary>All inputs<i data-icon="chev"></i></summary><div id="inputsTable"></div></details>
  </section>
- <div class="notice"><i data-icon="flask"></i><div><strong>Educational use only.</strong> Each instant assumes imposed pressures and unlimited fluid. The optional pulse has no valve lag or pressure feedback. They cannot predict in vivo drainage or guide treatment. <a href="#evidence">Read the assumptions and limitations</a></div></div>
+ <div class="notice"><i data-icon="flask"></i><div><strong>Educational use only.</strong> The simulator assumes imposed pressures and unlimited fluid. The time course models a finite volume. The optional pulse has no valve lag or pressure feedback. They cannot predict in vivo drainage or guide treatment. <a href="#evidence">Read the assumptions and limitations</a></div></div>
 </section>
+<section id="course" class="page" hidden aria-label="ICP and CSF volume over time"></section>
 <section id="examples" class="page reading" hidden></section>
 <section id="evidence" class="page reading" hidden></section>
 <noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
 </main>
-<footer class="wrap"><span>ShuntLab 1.3.0 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<footer class="wrap"><span>ShuntLab 1.4.0 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 </body></html>

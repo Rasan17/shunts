@@ -404,6 +404,64 @@ dialog::backdrop{background:#0e263e61}
 .pulse-summary .vp-numbers strong{font-size:1rem}
 @media(max-width:540px){.pulse-summary .vp-numbers strong{font-size:.9rem}.orientation svg{width:78px;height:78px}}
 
+/* Finite-volume time course */
+.dynamic-link{display:inline-block;margin-top:.5rem;font-size:.875rem;font-weight:600}
+.course-banner,.tc-note,#tc-mode,.tc-controls .hint,.tc-checks p,#tc-events{font-size:.875rem;line-height:1.5;color:#465d73}
+.course-banner{border-left:3px solid var(--teal);padding:.5rem .9rem;background:#effafa}
+#simulator .intro{flex-wrap:wrap}
+#course .actions,#simulator .actions{flex-wrap:wrap}
+#course .intro{flex-wrap:wrap;gap:.7rem}
+#course .unitbox select{background:white;min-height:2.25rem}
+.tc-layout{display:grid;grid-template-columns:minmax(330px,30%) minmax(0,1fr);gap:1.15rem;align-items:start}
+.tc-controls,.tc-cursor,.tc-checks,.tc-toolbar{padding:1rem 1.15rem}
+.tc-controls{min-width:0}
+.tc-controls h3{font-size:.8rem;margin:1.1rem 0 .7rem;border-top:1px solid var(--line);padding-top:.95rem}
+.tc-controls .config+h3{padding-top:0;border:none}
+.tc-controls h4{font-size:.93rem;margin:.75rem 0 .4rem}
+.tc-controls .checkline,.tc-legend .checkline{margin:.55rem 0;font-size:.875rem;font-weight:500;display:flex;align-items:flex-start;gap:.38rem}
+.tc-controls input[type=checkbox],.tc-legend input{margin:.18rem 0 0;accent-color:var(--active)}
+.tc-controls input:disabled{background:#eff3f8;color:#536c85}
+.tc-field{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 5.3rem minmax(3rem,auto);gap:.42rem;margin:.42rem 0;font-size:.88rem;color:#243b52;font-weight:500;line-height:1.25}
+.tc-field input{width:100%;appearance:textfield;min-height:2.1rem;border:1px solid #c9d7e2;border-radius:7px;text-align:right;padding:.26rem .42rem;font-variant-numeric:tabular-nums;background:#fbfcfe}
+.tc-field input::-webkit-inner-spin-button,.tc-field input::-webkit-outer-spin-button{appearance:none}
+.tc-field input:focus{border-color:var(--active);background:#fff}
+.tc-field span{font-size:.81rem;color:#49627c;overflow-wrap:anywhere;max-width:5.65rem}
+#tc-native,#tc-closing{border-left:2px solid #d7e6ec;padding-left:.65rem}
+.tc-controls .hint{margin:.55rem 0}
+.tc-angles{display:flex;justify-content:space-between;gap:.35rem;margin-bottom:.7rem}
+.tc-angles button{flex:1 1 auto;background:#f4f8fa;border:1px solid var(--line);border-radius:7px;padding:.4rem .25rem;font-size:.875rem}
+.tc-angles button[aria-pressed=true]{background:var(--active);color:white;border-color:var(--active)}
+.tc-output{min-width:0;display:grid;gap:.83rem}
+.tc-toolbar .row,.tc-plot .row,.tc-cursor .row{gap:.5rem;flex-wrap:wrap}
+#tc-wrap-duration{grid-template-columns:auto 4.5rem auto;margin:0}
+.tc-legend{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;color:#2a435e;font-weight:600}
+.tc-legend span:before{display:inline-block;content:'';width:1.5rem;vertical-align:middle;margin-right:.28rem;border-top:3px solid #007f80}
+.tc-legend span:nth-child(2):before{border-top:3px dashed #7342c2}
+.tc-legend .checkline{margin:0}
+.tc-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem;margin:.8rem 0 .45rem;padding-top:.75rem;border-top:1px solid var(--line)}
+.tc-stats span,.tc-totals span{color:#435c73;font-size:.875rem}
+.tc-stats strong{display:block;font-size:1.02rem;font-variant-numeric:tabular-nums}
+#tc-warnings,#tc-error{padding:.8rem 1rem;font-size:.9rem;background:#fff7e6;border:1px solid #e6cca4;border-radius:9px;color:#774b0b}
+#tc-error{margin-top:.7rem}
+.tc-plot{padding:.85rem 1.1rem .6rem;min-width:0}
+.tc-plot svg{width:100%;height:clamp(178px,22vh,286px);display:block;cursor:crosshair;touch-action:pan-y}
+.tc-plot svg text{font-size:12px;fill:#476078;font-variant-numeric:tabular-nums}
+.tc-plot h2{font-size:1.05rem}
+.tc-plot h2:after{content:'Time (min)';font-size:.79rem;color:#546c82;font-weight:450;letter-spacing:0}
+.tc-plot .row span{font-size:.95rem;color:var(--active);font-weight:650;font-variant-numeric:tabular-nums;white-space:pre-wrap}
+.tc-plot .row{padding-bottom:.2rem}
+.tc-cursor label{font-size:.94rem}
+.tc-totals{border-top:1px solid var(--line);padding:.6rem 0;display:flex;flex-wrap:wrap;gap:.3rem 1rem;align-items:center}
+.tc-totals b{color:var(--ink);font-size:.89rem}
+.tc-note{padding:0 .18rem}
+.tc-checks{margin:1.12rem 0}
+.tc-checks p:not(:empty){margin:.65rem 0}
+#tc-export:disabled{opacity:.45}
+@media(min-width:1100px) and (min-height:980px){.tc-output{position:sticky;top:1rem}}
+@media(max-width:1060px){nav{gap:1rem}nav a{font-size:.87rem}nav .ico{display:none}.tc-stats{grid-template-columns:repeat(2,1fr)}.tc-layout{grid-template-columns:323px minmax(0,1fr);gap:.75rem}.tc-controls{padding:.85rem}.tc-field{grid-template-columns:minmax(0,1fr) 4.9rem minmax(3rem,auto)}}
+@media(max-width:790px){.tc-layout{display:flex;flex-direction:column}.tc-controls,.tc-output{width:100%}.tc-plot,.tc-toolbar,.tc-cursor{padding:.8rem}.tc-controls .config button{font-size:.86rem}#course .actions{gap:.45rem}.tc-layout{gap:.8rem}}
+@media(max-width:600px){nav{display:grid;grid-template-columns:1fr 1fr;gap:.1rem 1rem;width:100%;height:4.75rem}nav a{font-size:.89rem;justify-content:center}nav a[aria-current]:after{bottom:.15rem}.tc-field input{font-size:1rem}.tc-plot h2{font-size:1rem}.tc-plot .row span{font-size:.9rem}.tc-stats strong{font-size:.95rem}#simulator .actions .button{font-size:.84rem;padding:0 .55rem}#simulator .actions{gap:.42rem;justify-content:flex-start}#scenarios{width:min(90vw,320px);left:0;right:auto}#exports{right:0;left:auto}}
+
 </style>
 
 </head>
@@ -412,6 +470,7 @@ dialog::backdrop{background:#0e263e61}
  <a href="#simulator" class="brand" aria-label="ShuntLab home"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0NCI+CiA8cGF0aCBmaWxsPSIjMGM5NTk4IiBkPSJNMjAgMUMxNSA3IDIgMTkgMiAyNmMwIDkuNCA3LjYgMTcgMTggMTcgOS45IDAgMTgtNy42IDE4LTE3QzM4IDE4IDI1IDYgMjAgMVoiLz4KIDxwYXRoIGZpbGw9IiMwNjVlNzkiIGQ9Ik0yLjIgMjUuMmM3LTggMTMtNC43IDE5LjEtLjggNS45IDMuOSAxMC43IDQuNCAxNi40LS44QzM5LjUgMzUuMSAzMCA0MyAyMCA0M1MuOCAzNS44IDIuMiAyNS4yWiIvPgogPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyLjciIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZD0iTTUgMjZoNy41bDQtOS40IDUuOSAxNi4yIDMuNi04IDIgMS4yaDYiLz4KPC9zdmc+Cg==" width="35" height="39" alt="">Shunt<span>Lab</span></a>
  <nav aria-label="Main">
   <a href="#simulator"><i data-icon="sliders"></i>Simulator</a>
+  <a href="#course"><i data-icon="chart"></i>ICP &amp; volume</a>
   <a href="#examples"><i data-icon="calculator"></i>Worked examples</a>
   <a href="#evidence"><i data-icon="book"></i>Model &amp; evidence</a>
  </nav>
@@ -427,6 +486,7 @@ dialog::backdrop{background:#0e263e61}
    </div>
   </div>
   <div class="actions">
+    <a class="button primary" href="#course"><i data-icon="chart"></i>Time course</a>
    <div class="pop"><button class="button" id="scenario" data-menu="scenarios" aria-expanded="false"><i data-icon="layers"></i>Load scenario<i data-icon="chev"></i></button>
     <div class="menu" id="scenarios" hidden></div></div>
    <div class="pop"><button class="button" data-menu="exports" aria-expanded="false"><i data-icon="export"></i>Export<i data-icon="chev"></i></button>
@@ -479,6 +539,8 @@ dialog::backdrop{background:#0e263e61}
      </div>
      <div id="axisKey"><span>Body</span><span id="headKey">Head</span><span>Unit</span><span>Vertical</span></div>
      <p class="hint" id="axisHint"></p>
+     <p id="combinedNow" class="settings"></p>
+     <a href="#course" class="dynamic-link">Set opening and closing pressures</a>
      <div class="vp-graphs"><button class="viewPlot" data-plot="4">Opening vs tilt</button><button class="viewPlot" data-plot="25" id="neckPlot">Vs flexion</button><button class="viewPlot" data-plot="26">Vs implant</button></div>
     </div>
     <div class="vp-block">
@@ -529,10 +591,11 @@ dialog::backdrop{background:#0e263e61}
     <div class="group">
      <div class="row"><h3>Opening pressures</h3><button id="clearDP" class="textbtn">Zero fixed DP</button></div>
      <div id="fixed"></div>
-     <h4>Gravitational valve</h4>
+     <h4>Gravitational unit · added pressures</h4>
      <div id="valve"></div>
      <div class="settings" id="openNow"></div>
-     <p class="hint">The two values are for the unit itself horizontal and vertical. For combined valve settings, set fixed DP to 0. For a separate gravity unit, enter its added pressures.</p>
+     <p class="hint">These are added to fixed DP at the two reference orientations. An ideal ShuntAssistant adds zero when horizontal. For combined values either zero fixed DP here or enter totals directly under ICP &amp; volume.</p>
+     <a href="#course" class="dynamic-link">Edit closing pressure and plot ICP</a>
     </div>
     <div class="group">
      <label class="asdTitle"><strong>Anti-siphon device</strong><input type="checkbox" role="switch" id="asd"><span aria-hidden="true"></span></label>
@@ -566,6 +629,7 @@ dialog::backdrop{background:#0e263e61}
     <p id="vpBalance"></p>
     <div class="vp-graphs"><button data-plot="18">ICP vs angle</button><button data-plot="17">IAP vs angle</button><button data-plot="19">BMI</button><button data-plot="20">Valsalva</button><button data-plot="22">Pressure head</button></div>
    </section>
+   <div class="course-banner" id="historyFlag" hidden>Separate closing pressures apply in <a href="#course">ICP &amp; volume</a>. The simulator uses the opening threshold for single-point calculations.</div>
    <section class="panel posturePanel" aria-label="Posture and device effects">
     <svg id="sketch" viewBox="0 0 96 92" role="img"></svg>
     <div><span>Vertical drop</span><strong id="dropNow"></strong><small id="angleNow"></small></div>
@@ -601,13 +665,14 @@ dialog::backdrop{background:#0e263e61}
   <div id="table"></div>
   <details><summary>All inputs<i data-icon="chev"></i></summary><div id="inputsTable"></div></details>
  </section>
- <div class="notice"><i data-icon="flask"></i><div><strong>Educational use only.</strong> Each instant assumes imposed pressures and unlimited fluid. The optional pulse has no valve lag or pressure feedback. They cannot predict in vivo drainage or guide treatment. <a href="#evidence">Read the assumptions and limitations</a></div></div>
+ <div class="notice"><i data-icon="flask"></i><div><strong>Educational use only.</strong> The simulator assumes imposed pressures and unlimited fluid. The time course models a finite volume. The optional pulse has no valve lag or pressure feedback. They cannot predict in vivo drainage or guide treatment. <a href="#evidence">Read the assumptions and limitations</a></div></div>
 </section>
+<section id="course" class="page" hidden aria-label="ICP and CSF volume over time"></section>
 <section id="examples" class="page reading" hidden></section>
 <section id="evidence" class="page reading" hidden></section>
 <noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
 </main>
-<footer class="wrap"><span>ShuntLab 1.3.0 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<footer class="wrap"><span>ShuntLab 1.4.0 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
@@ -615,7 +680,7 @@ dialog::backdrop{background:#0e263e61}
 const mod_model=(()=>{
 // Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-const release='ShuntLab 1.3.0';
+const release='ShuntLab 1.4.0';
 function display(x,d=2){
  return (Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d)).replaceAll('-','−');
 }
@@ -1053,7 +1118,22 @@ const refs = [
  title:"Ventriculoperitoneal Shunt Drainage Increases With Gravity and Cerebrospinal Fluid Pressure Pulsations: Benchtop Model",
  authors:["Koueik, Joyce","Iskandar, Bermans J.","Yang, Zhe","Kraemer, Mark R.","Armstrong, Stephanie","Wakim, Victor","Broman, Aimee Teo","Medow, Joshua","Luzzio, Christopher","Hsu, David A."],
  journal:"Neurosurgery",year:2021,volume:89,issue:6,start:1141,end:1147,
- note:"In a pulsatile bench system, pressure pulsation and gravity affected shunt flow. The study varied compliance, which is absent from this model."}
+ note:"In a pulsatile bench system, pressure pulsation and gravity affected shunt flow. The study varied compliance, which the instantaneous pulse model omits."},
+ {pmid:"632857",doi:"10.3171/jns.1978.48.3.0332",
+ title:"A nonlinear analysis of the cerebrospinal fluid system and intracranial pressure dynamics",
+ authors:["Marmarou, A.","Shulman, K.","Rosende, R. M."],
+ journal:"Journal of Neurosurgery",year:1978,volume:48,issue:3,start:332,end:344,
+ note:"A nonlinear pressure–volume model of CSF storage and outflow. ShuntLab uses a local constant-compliance approximation."},
+ {pmid:"35618965",doi:"10.1186/s40635-022-00452-9",
+ title:"Hydrocephalus and the neuro-intensivist: CSF hydrodynamics at the bedside",
+ authors:["Papaioannou, Vasilios","Czosnyka, Zofia","Czosnyka, Marek"],
+ journal:"Intensive Care Medicine Experimental",year:2022,volume:10,issue:1,start:20,
+ note:"Equations 1–4 describe CSF production, storage, pressure-dependent absorption and compliance. The shunt adds a separate outflow here."},
+ {pmid:"32299464",doi:"10.1186/s12987-020-00189-1",
+ title:"Intracranial pressure elevation alters CSF clearance pathways",
+ authors:["Vinje, Vegard","Eklund, Anders","Mardal, Kent-Andre","Rognes, Marie E.","Støverud, Karen-Helene"],
+ journal:"Fluids and Barriers of the CNS",year:2020,volume:17,issue:1,start:29,
+ note:"The authors use 0.33 mL/min as a CSF production parameter. ShuntLab makes this illustrative rate editable."}
 ];
 function ris(){
  return refs.map(r=>["TY  - JOUR",...r.authors.map(a=>"AU  - "+a),"TI  - "+r.title,
@@ -1578,7 +1658,7 @@ function buildReading(){
  document.getElementById('evidence').innerHTML=`
  <div class="intro"><div><h1>Model &amp; evidence</h1><p>How the simulator calculates flow, and what laboratory studies measured.</p></div></div>
  <section class="panel">
-  <h2>${icon('flask')} What the model represents</h2>
+  <h2>${icon('flask')} What the instantaneous simulator represents</h2>
   <p>Imagine two large reservoirs joined by a rigid tube and a one-way valve. The reservoirs impose the selected pressures at each instant. An optional cardiac waveform changes the inlet pressure over a beat. The model calculates the instantaneous steady flow compatible with those boundary conditions. Use hypothetical inputs for education. Results cannot guide patient care.</p>
   <p><strong>Dr Ganesalingam Narenthiran</strong> contributed to the model design, including the comparison of retromastoid and xiphisternal placement of the gravitational unit, the posture controls and the adjustable anti-siphon position. The <a href="#examples">worked examples</a> explore how posture, tip separation and valve orientation affect the calculated pressure and flow.</p>
   ${document.querySelector('#simulator .credit-details').outerHTML}
@@ -1650,34 +1730,522 @@ function buildReading(){
  <p><strong>Separate 90 cm estimate [2].</strong> In their discussion, Allin et al. give a typical resistance of 2.5–3.5 mmHg·min/mL for approximately 90 cm of nominally 1.2 mm tubing. At 0.70 mPa·s the ideal tube gives 1.55 mmHg·min/mL. Inverting the formula gives an equivalent bore of roughly 0.98–1.06 mm for the cited range. That calculation cannot establish the manufactured diameter. Connectors can increase measured resistance [3]. Other local losses, tolerances and test conditions may also matter. The 76 cm result above is a different experiment on a complete assembly.</p>
  <p><strong>Position experiment, 2001 [7].</strong> Francel and colleagues kept the proximal tip fixed and varied valve height from 4 cm above to 8 cm below it. They measured higher outflow with lower placement in the assemblies tested. Their experiment moved the valve assembly. Our placement slider moves a separate ideal diaphragm, so the results are not directly comparable.</p>
  </section>
+ <section class="panel">
+ <h2>ICP and volume over time</h2>
+ <p><a href="#course">Open the time course</a> to track a finite compartment. The instantaneous simulator answers a different question. It holds pressures fixed for each calculation and always uses the opening threshold. It does not infer the previous valve state.</p>
+ <h3>Opening and closing at the actual unit angle</h3>
+ <p>Enter the combined pressures O₀ and O₉₀ for a neutral aligned unit. The simulator stores these as fixed DP plus two gravitational contributions. Editing totals keeps fixed DP if possible and adjusts it only to keep both additions between 0 and 60 cmH₂O. The <a href="https://www.miethke.com/fileadmin/user_upload/user_upload/Downloads/nicht_verstellbare_Ventile/SA_2.0/GBA_34_02_0318_WEB.pdf#page=11" target="_blank" rel="noopener">SHUNTASSISTANT 2.0 instructions</a> describe a horizontal accessory with no extra opening load. A separate DP valve supplies the horizontal threshold. The generalised two-endpoint law is a teaching assumption [2, 6].</p>
+ <div class="math">w = max(0, sin α) · α = body angle + implant offset + neck contribution<br>Opening O = (1 − w) O₀ + w O₉₀<br>Closing K = (1 − w) K₀ + w K₉₀<br>D = ICP + vertical head − distal pressure</div>
+ <p>Closing defaults to opening. Enable separate closing to use a lower or equal value. With a shared gap K₉₀ = O₉₀ − (O₀ − K₀). Untick the shared gap to edit both closing endpoints. Every closing value must be non-negative and no greater than its corresponding opening value. The proGAV bench study [2] distinguishes opening from closing. This idealised switching rule and assumed closing-angle law have no calibration to a specific product.</p>
+ <p>A closed system opens as D reaches O from below. It remains open until D falls to K. Between thresholds, the initial-state option determines whether it starts open. On the open branch Q = max(0, D − K) / R. This choice permits a jump at opening. Equal thresholds give the original continuous law. A diaphragm adds the same upstream constraint as above using K in place of O. A valve can be open while a diaphragm blocks flow. If the upstream resistance is zero and the two sides of that switch move towards it, the trace holds the boundary and reports the time-averaged balancing flow. This is a numerical idealisation.</p>
+ <h3>CSF balance and pressure response</h3>
+ <div class="math">Native absorption N = max(0, P − P<sub>sinus</sub>) / R<sub>out</sub><br>dV/dt = F − N − Q<br>dP/dt = (F − N − Q) / C<br>V(t) = V(0) + C [P(t) − P(0)]</div>
+ <p>P is mean ICP and V is the modelled cranial CSF volume. F is production in mL/min. The editable default of 0.33 mL/min corresponds to 19.8 mL/h [20]. C is the effective volume change per pressure unit. The starting 120 mL, C of 1 mL/cmH₂O, sinus pressure of 5 cmH₂O and native resistance of 15 cmH₂O·min/mL define an illustrative experiment. They are not reference values for an individual. The pressure and volume starting values alone cannot determine C. With a fixed C, changing the starting volume shifts the volume curve but does not alter the pressure trajectory before depletion.</p>
+ <p>These equations adapt the volume balance in [18, 19] with a separate shunt outlet and a one-way native outflow. The original Marmarou analysis is nonlinear. Constant compliance approximates a small pressure range. Between valve and outflow transitions the rate is affine in P. Each segment uses its exponential or linear solution, with threshold times calculated analytically. Sampling and inspection do not determine the integration step. The calculation stops at zero volume and cannot model collapse. Large or negative shifts may be mathematically possible and physiologically implausible.</p>
+ <p>Each run keeps posture, orientation, distal and venous pressures and all resistances fixed. The starting pressure follows resting simulator ICP unless edited. Switching posture starts a new run. This trend excludes arterial pulsations, Valsalva, fluid redistribution to the spine, time-varying compliance, venous feedback and changing production. No ventricular size or clinical outcome can be inferred. The CSV retains cumulative production, absorption and drainage for checking conservation.</p>
+ <h3>Checks you can load</h3>
+ <p>With no outlets and F = 0.33 mL/min, 30 minutes adds 9.90 mL. At C = 1 mL/cmH₂O, ICP rises from 10 to 19.90 cmH₂O and volume rises from 120 to 129.90 mL. In the valve-opening check, native absorption is off. Starting at 4 cmH₂O, the 5 cmH₂O threshold is reached after 1 / 0.33 ≈ 3.03 min. With K = 3 cmH₂O the pressure then approaches 3 + 0.33 × 1.40253 ≈ 3.463 cmH₂O. In the closure check, native outflow continues after the valve closes at 3 cmH₂O about 3.51 minutes into the run.</p>
+ </section>
  <section class="panel"><h2>Interpreting the graphs</h2>
  <p>Choose A or B to edit that configuration. Select a horizontal axis to vary a single input across both curves, holding all other inputs fixed within each configuration. The markers represent the actual settings. Select a legend entry to hide or restore its curve. Use the pointer or the left and right arrow keys to inspect the same input on both lines.</p>
  <p>When configurations differ only in the variable on the horizontal axis, the curves coincide and the markers can still be distinct. The angle sweep recalculates opening pressure, any linked height and any linked outlet pressure. A distal-pressure sweep overrides the link for each sampled value. The height sweep holds valve orientation fixed. Its usual range is −10 to 60 cm. It expands to include the selected heights within the full −30 to 80 cm control range. An ASD position sweep leaves a disabled device off. Additional graphs include combined opening against angle and resistance against diameter or length. Curve CSV values retain the precision of the graph data. Plot each segment separately to preserve gaps. Settings in the first data row use the labelled base units. The sweep axes and result rows use the selected units.</p>
  <p><strong>Reading a steep curve.</strong> The graph adds samples where a straight line would poorly approximate a bend. Select the exact input for a numerical result. In sweeps of either gravitational opening pressure, each CSV row checks whether its upright setting is below its supine setting. A new segment marks a discontinuous ideal ASD switch even if the jump is too small to see at the current scale.</p>
  <h3>Limits of interpretation</h3>
- <ul><li>Imposed pressures and an unlimited fluid supply omit CSF production, absorption, compliance, ventricular collapse and pressure feedback. The hourly figure is a unit conversion. It cannot estimate a patient’s hourly output.</li>
- <li>The valve has no hysteresis, opening transient, frequency-dependent response, leak or flow-regulating bypass. Anti-siphon action is optional and idealised. Actual gravitational units depend on alignment and design [1, 2].</li>
+ <ul><li>In the simulator, imposed pressures and an unlimited fluid supply omit CSF production, absorption, compliance, ventricular collapse and pressure feedback. The hourly figure is a unit conversion. It cannot estimate a patient’s hourly output.</li>
+ <li>In the instantaneous simulator the valve has no hysteresis, opening transient, frequency-dependent response, leak or flow-regulating bypass. Anti-siphon action is optional and idealised. Actual gravitational units depend on alignment and design [1, 2].</li>
  <li>One uniform tube omits side holes, connectors, bends, tissue compression, partial blockage, ageing, air bubbles and separate proximal and distal bores [1, 3]. The absolute vertical separation |h| cannot exceed the tube length L, whether the outlet is above or below the inlet. In linked mode the same tube must span the full upright distance at 90°. The warning can therefore appear at 0° even though the current vertical drop is zero.</li>
  <li>Re = ρvd/μ, using mean speed v = 4Q/(πd²) in SI units. A warning at Re ≥ 2,000 is a conservative prompt to check the laminar approximation, not a transition law. Fully developed flow may be absent even below this value.</li>
  <li>The worked examples test algebra and unit conversions. They do not validate performance for any device or person. Use this tool for education and research only. It cannot guide valve selection, placement, adjustment or patient care.</li></ul>
  </section>
  <section class="panel" id="bibliography"><div class="row refs-top"><h2>${icon('book')} References</h2><div class="actions"><button id="fallback" class="button small">${icon('copy')}View or copy RIS</button><a class="button small primary download" href="#ris" download="CSF-Shunt-Hydrodynamics.ris">${icon('download')}Download RIS</a></div></div>
- <p>Seventeen records checked against PubMed. To import into Zotero, choose <strong>File → Import… → A file</strong>. If the download is unavailable, use <strong>View or copy RIS</strong>, then import from the clipboard.</p>
+ <p>Twenty records checked against PubMed. To import into Zotero, choose <strong>File → Import… → A file</strong>. If the download is unavailable, use <strong>View or copy RIS</strong>, then import from the clipboard.</p>
  ${refs.map((r,i)=>`<div class="ref"><h4>[${i+1}] ${r.title}</h4><p class="note">${r.authors.map(a=>{const [family,given]=a.split(', ');return family+' '+given.split(/[ -]/).map(s=>s[0]).join('')}).join(', ')}. <em>${r.journal}</em>. ${r.year}, ${r.volume}${r.issue?'('+r.issue+')':''}, ${r.start}${r.end?'–'+r.end:''}.</p><p>${r.note}</p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/${r.doi}">DOI ${r.doi}</a> <a target="_blank" rel="noopener noreferrer" href="https://pubmed.ncbi.nlm.nih.gov/${r.pmid}/">PubMed ${r.pmid}</a></div>`).join('')}
  </section>`;
 }
 
 return {buildReading};
 })();
+const mod_course=(()=>{
+// One well-mixed cranial CSF compartment. Pressure is in cmH2O, volume
+// in mL and time in min. This model describes a trend at fixed posture.
+const {simulate}=mod_model;
+const courseDefaults={initial:10,followICP:true,volume:120,production:.33,
+ compliance:1,nativeOn:true,sinus:5,rout:15,shuntOn:true,
+ splitClose:false,close0:3,close90:23,parallelClose:true,priorOpen:false};
+const courseBounds={
+ initial:[-60,100],volume:[.1,2000],production:[0,5],compliance:[.01,50],
+ sinus:[-40,60],rout:[.1,500],close0:[0,95],close90:[0,95],duration:[.1,240]
+};
+function limits(s,m){
+ const o0=s.open+s.g0,o90=s.open+s.g90;
+ const c0=s.splitClose?s.close0:o0;
+ const c90=s.splitClose?(s.parallelClose?o90-(o0-c0):s.close90):o90;
+ const valid=Number.isFinite(c0+c90)&&c0>=0&&c0<=o0+1e-10&&c90>=-1e-10&&c90<=o90+1e-10;
+ const closing=valid?Math.min(m.threshold,Math.max(0,c0+(c90-c0)*m.weight)):null;
+ return {o0,o90,c0,c90:Math.abs(c90)<1e-10?0:c90,opening:m.threshold,closing,valid};
+}
+// Total endpoints are just another way to enter the same two thresholds.
+// Keep fixed DP unchanged whenever possible. Disallow impossible decompositions.
+function setTotals(s,low,high){
+ const minDP=Math.max(0,low-60,high-60),maxDP=Math.min(35,low,high);
+ if(!Number.isFinite(low+high)||minDP>maxDP)throw RangeError('Use totals from 0 to 95 cmH₂O with a difference of at most 60 cmH₂O.');
+ const open=Math.min(maxDP,Math.max(minDP,s.open));
+ return {open,g0:Math.min(60,low-open),g90:Math.min(60,high-open)};
+}
+function validateCourse(s,duration){
+ for(const [key,[lo,hi]] of Object.entries(courseBounds)){
+  const x=key==='duration'?duration:s[key];
+  if(!Number.isFinite(x)||x<lo||x>hi)throw RangeError('Check '+key+' within '+lo+' to '+hi+'.');
+ }
+ for(const k of Object.keys(courseDefaults))if(typeof courseDefaults[k]==='boolean'&&typeof s[k]!=='boolean')throw TypeError('Invalid '+k+' option.');
+}
+function resting(s){
+ return simulate({...s,vals:false,pulse:false,probe:undefined});
+}
+function solveCourse(input,duration=30){
+ const s={...courseDefaults,...input};
+ validateCourse(s,duration);
+ const m=resting(s),lim=limits(s,m);
+ if(!lim.valid)throw RangeError('Each closing pressure must lie between zero and its opening pressure. Check both endpoints or unlink the closing gaps.');
+ const C=s.compliance,F=s.production,V0=s.volume,P0=s.followICP?m.proximal:s.initial;
+ const H=m.height-m.distal,R=m.total,U=m.upstream;
+ // a and b are effective ICP intercepts of the open-branch flow lines.
+ const a=lim.closing-H,b=lim.closing+s.tissue-m.drop,on=lim.opening-H;
+ const floor=P0-V0/C;
+ const cross=R>U?b+(b-a)*U/(R-U):Infinity;
+ const knots=[floor];
+ if(s.shuntOn){
+  knots.push(a,on);
+  if(s.asd){
+   knots.push(b);
+   if(U>0&&cross>Math.max(a,b)&&Number.isFinite(cross))knots.push(cross);
+  }
+ }
+ if(s.nativeOn)knots.push(s.sinus);
+ const ordered=[...new Set(knots)].sort((x,y)=>x-y);
+ const events=[],segments=[];
+ let p=P0,t=0,absorbed=0;
+ const hysteresis=on>a+1e-10;
+ let open=s.shuntOn&&(p>on||(hysteresis&&(p===on||p>a&&s.priorOpen)));
+ const absorption=x=>s.nativeOn?Math.max(0,x-s.sinus)/s.rout:0;
+ const through=(x,isOpen)=>{
+  if(!isOpen||x<=a||(s.asd&&x<=b))return 0;
+  const free=(x-a)/R;
+  return s.asd&&U>0?Math.min(free,(x-b)/U):free;
+ };
+ const tolerance=1e-12;
+ let stopped='',boundary=false;
+ // dP/dt=(F-N-Q)/C. N and Q are affine between breakpoints.
+ // Use an exponential solution on each segment and localise the next event
+ // with log1p. The graph sample count never enters the integration.
+ for(let step=0;t<duration&&step<64;step++){
+  let q=through(p,open),n=absorption(p),diff=F-n-q;
+  if(p===floor&&diff<=0){stopped='The model reached zero CSF volume.';break}
+  if(s.shuntOn&&!open&&p===on&&diff>0){
+   open=true;events.push({t,kind:'Opened',p});
+   q=through(p,true);diff=F-n-q;
+  }else if(open&&p===a&&diff<=0){
+   open=false;events.push({t,kind:'Closed',p});q=0;diff=F-n;
+  }
+  // A singular ideal ASD has a jump from zero to free flow. Do not
+  // integrate through a discontinuity with opposed one-sided velocities.
+  let sliding=false;
+  if(open&&s.asd&&U===0&&p===b&&diff>0){
+   const right=Math.max(0,(p-a)/R);
+   if(diff<=right){sliding=true;boundary=true;q=diff;diff=0}
+   else{q=right;diff-=right}
+  }
+  const direction=Math.abs(diff)<tolerance?0:Math.sign(diff);
+  const next=direction>0?ordered.find(x=>x>p):direction<0?ordered.filter(x=>x<p).at(-1):undefined;
+  const probe=next===undefined?p+direction:(next+p)/2;
+  const gn=s.nativeOn&&probe>s.sinus?1/s.rout:0;
+  let gq=0;
+  if(open&&probe>a&&(!s.asd||probe>b)){
+   const cap=s.asd&&U>0&&(probe-b)*R<(probe-a)*U;
+   gq=cap?1/U:1/R;
+  }
+  const k=(gn+gq)/C,rate=direction?diff/C:0;
+  let hit=Infinity;
+  if(direction&&next!==undefined){
+   const lin=(next-p)/rate;
+   if(k===0)hit=lin;
+   else if(k*lin<1)hit=-Math.log1p(-k*lin)/k;
+  }
+  const rem=duration-t,atKnot=hit<=rem;
+  const dt=atKnot?hit:rem,end=atKnot?nextTime(t,dt,duration):duration;
+  if(!(end>t)&&!atKnot)throw Error('Integration made no progress.');
+  const seg={start:t,end,p,open,n,q,gn,rate,k,absorbed,sliding};
+  const last=stateIn(seg,dt);
+  p=atKnot?next:last.p;
+  if(!Number.isFinite(p+last.absorbed))throw Error('Non-finite integration result.');
+  absorbed=last.absorbed;t=end;
+  segments.push(seg);
+  if(!atKnot)break;
+  if(p===floor){stopped='The model reached zero CSF volume.';break}
+  if(s.shuntOn&&direction>0&&!open&&p===on){open=true;events.push({t,kind:'Opened',p})}
+  if(direction<0&&open&&p===a){open=false;events.push({t,kind:'Closed',p})}
+ }
+ if(!stopped&&t<duration)throw Error('Too many valve events. Shorten the interval or check the inputs.');
+ function nextTime(time,delta,limit){return Math.min(limit,time+delta)}
+ function stateIn(z,h){
+  const x=z.k*h;
+  const change=x===0?z.rate*h:z.rate*(-Math.expm1(-x))/z.k;
+  const integral=x<1e-4?z.rate*h*h*(.5-x/6+x*x/24-x*x*x/120):(z.rate*h-change)/z.k;
+  return {p:z.p+change,absorbed:z.absorbed+Math.max(0,z.n*h+z.gn*integral)};
+ }
+ function at(time){
+  if(!Number.isFinite(time))throw RangeError('Invalid time.');
+  const u=Math.max(0,Math.min(time,t));
+  const seg=segments.find(z=>u<z.end)||segments.at(-1);
+  const v=u===t?{p,absorbed}:stateIn(seg,u-seg.start);
+  const isOpen=u===t?open:seg.open;
+  const volume=Math.max(0,V0+C*(v.p-P0));
+  const shunted=s.shuntOn?Math.max(0,F*u-(volume-V0)-v.absorbed):0;
+  return {t:u,p:v.p,volume,produced:F*u,absorbed:v.absorbed,shunted,
+   flow:seg.sliding?seg.q:through(v.p,isOpen),native:absorption(v.p),
+   status:!s.shuntOn?'Off':seg.sliding?'ASD balance':isOpen?'Open':'Closed'};
+ }
+ const times=new Set([0,t,...events.map(e=>e.t)]);
+ for(let j=1;j<240;j++)times.add(t*j/240);
+ // Include fast initial transients even on four-hour charts.
+ for(const z of segments){
+  times.add(z.start);
+  if(z.k>0&&z.rate)for(let j=1;j<=96;j++){
+   const atTime=z.start+j/(8*z.k);
+   if(atTime>=z.end)break;
+   times.add(atTime);
+  }
+ }
+ const samples=[...times].sort((l,r)=>l-r).map(at);
+ return {s,m,lim,duration,P0,V0,events,samples,at,end:t,stopped,boundary,
+   start:at(0),last:at(t),activation:on,closure:a};
+}
+
+return {courseDefaults,courseBounds,limits,setTotals,resting,solveCourse};
+})();
+const mod_trends=(()=>{
+const {base,display,release,geometryWarning}=mod_model;
+const {courseDefaults,courseBounds,solveCourse,resting,limits,setTotals}=mod_course;
+const {icon}=mod_icons;
+
+const letters=['A','B'],colours=['#007f80','#7342c2'];
+const spec={
+ initial:['Initial ICP','P'],volume:['Initial cranial CSF','mL'],production:['CSF production','mL/min'],compliance:['Compliance','C'],
+ sinus:['Sinus pressure','P'],rout:['Outflow resistance','R'],angle:['Body angle','°'],o0:['Supine opening','P'],o90:['Erect opening','P'],
+ close0:['Supine closing','P'],close90:['Erect closing','P'],duration:['Duration','min']
+};
+const bounds={...courseBounds,angle:[0,90],o0:[0,95],o90:[0,95]};
+const format=(v,d=2)=>display(v,d);
+const field=k=>'<div class="tc-field" id="tc-wrap-'+k+'"><label for="tc-'+k+'">'+spec[k][0]+'</label><input id="tc-'+k+'" type="number" inputmode="decimal" step="any" required><span id="tc-unit-'+k+'"></span></div>';
+const tick=(k,title)=>'<label class="checkline"><input id="tc-'+k+'" type="checkbox">'+title+'</label>';
+const graph=(key,title)=>'<section class="panel tc-plot"><div class="row"><h2>'+title+'</h2><span id="tc-val-'+key+'"></span></div><svg id="tc-plot-'+key+'" role="img" aria-label="'+title+' over time in minutes"></svg></section>';
+const markup=`
+ <div class="intro">
+  <div><h1>ICP &amp; CSF volume</h1><p>Time course at a fixed posture · <a href="#simulator">Edit shunt and tip settings</a></p></div>
+  <div class="actions">
+   <div class="unitbox"><select id="tc-units" aria-label="Time course pressure units"><option>cmH₂O</option><option>mmHg</option></select>${icon('chev')}</div>
+   <button id="tc-copy" class="button">Copy A to B</button>
+   <button id="tc-export" class="button primary">${icon('download')}Time series CSV</button>
+  </div>
+ </div>
+ <div class="tc-layout">
+  <aside class="panel tc-controls">
+   <div class="config" role="group" aria-label="Edit time course configuration">
+    <button data-tc="0"><b class="dot a"></b>Configuration A</button><button data-tc="1"><b class="dot b"></b>Configuration B</button>
+   </div>
+   <h3>Starting conditions</h3>
+   ${field('initial')}${tick('followICP','Follow resting ICP from simulator')}
+   ${field('volume')}${field('production')}${field('compliance')}
+   <p class="hint">Compliance sets the volume change per pressure unit. The initial volume anchors the curve.</p>
+   ${tick('nativeOn','Native CSF absorption')}
+   <div id="tc-native">${field('sinus')}${field('rout')}</div>
+   <h3>Posture and valve</h3>
+   ${field('angle')}
+   <input class="range" type="range" min="0" max="90" step="1" id="tc-tilt" aria-label="Time course body angle slider">
+   <div class="tc-angles"><button data-deg="0">Supine 0°</button><button data-deg="45">45°</button><button data-deg="90">Erect 90°</button></div>
+   <p class="hint" id="tc-body"></p>
+   ${tick('shuntOn','Shunt drainage')}
+   <div id="tc-valve">
+    <h4>Combined opening pressures</h4>
+    ${field('o0')}${field('o90')}
+    <p class="hint">Use totals with a neutral, aligned unit. The fixed DP is already included. Tilt and neck flexion change the current threshold.</p>
+    <p class="hint" id="tc-split"></p>
+    ${tick('splitClose','Separate closing pressures')}
+    <div id="tc-closing" hidden>
+     ${field('close0')}${tick('parallelClose','Same opening–closing gap when erect')}${field('close90')}
+     ${tick('priorOpen','Initially open if between thresholds')}
+     <p class="hint">The closing pressure cannot exceed the opening pressure at either endpoint. Above opening or below closing the pressure determines the initial state.</p>
+    </div>
+   </div>
+   <p id="tc-error" role="alert" hidden></p>
+   <p class="hint">Angle and opening settings are shared with the simulator. Closing pressure and CSF balance apply only to this time course.</p>
+   <a class="dynamic-link" href="#evidence">Equations and limitations</a>
+  </aside>
+  <div class="tc-output">
+   <section class="panel tc-toolbar">
+    <div class="row"><div class="tc-legend"><span>A</span><span>B</span>${tick('compare','Compare A and B')}</div>${field('duration')}</div>
+    <div class="tc-stats"><div><span>Opens at</span><strong id="tc-open"></strong></div><div><span>Closes at</span><strong id="tc-close"></strong></div><div><span>Vertical drop</span><strong id="tc-drop"></strong></div><div><span>Outlet pressure</span><strong id="tc-distal"></strong></div></div>
+    <p id="tc-mode" class="hint"></p>
+   </section>
+   <div id="tc-warnings" role="status" hidden></div>
+   ${graph('p','Intracranial pressure')}${graph('volume','Cranial CSF volume')}
+   <section class="panel tc-cursor">
+    <div class="row"><label for="tc-at">Inspect at <b id="tc-minute"></b></label><button id="tc-end" class="textbtn">Go to end</button></div>
+    <input type="range" class="range" id="tc-at" min="0" max="1000" step="1" value="1000">
+    <div id="tc-readout"></div>
+    <div id="tc-events"></div>
+   </section>
+   <p class="tc-note">This illustrative single compartment uses constant compliance. The trend excludes cardiac pulsation and Valsalva. It cannot predict an individual’s ICP, ventricular size or shunt output.</p>
+  </div>
+ </div>
+ <section class="panel tc-checks">
+  <h2>Worked time courses</h2>
+  <p>Load a check into the selected configuration, including its shunt settings. The other configuration is unchanged.</p>
+  <div class="actions"><button class="button" data-check="balance">Production only</button><button class="button" data-check="opens">Valve opening</button><button class="button" data-check="closes">Valve closure</button><button id="tc-undo" class="textbtn" hidden>Undo example</button></div>
+  <p id="tc-example"></p>
+ </section>`;
+
+function graphLayout(el,key,series,duration,unit,factor){
+ const pressure=key==='p',scale=pressure?factor:1;
+ const values=series.flatMap(r=>r.samples.map(z=>z[key]/scale));
+ const min=Math.min(...values),max=Math.max(...values);
+ const w=Math.max(270,el.clientWidth),h=Math.max(168,el.clientHeight),L=w<450?61:74,R=w-14,T=15,B=h-34;
+ const spread=Math.max(max-min,.05),lo=min-.12*spread,hi=max+.12*spread;
+ const X=t=>L+t/duration*(R-L),Y=v=>B-(v/scale-lo)/(hi-lo)*(B-T);
+ const tickText=(v,span)=>String(+v.toFixed(span<.1?3:span<2?2:span<15?1:1)).replace('-','−');
+ let svg='<title>'+(pressure?'ICP ('+unit+')':'Cranial CSF volume (mL)')+' against minutes</title>';
+ for(let i=0;i<=4;i++){
+  const y=B-i/4*(B-T),v=lo+i/4*(hi-lo);
+  svg+='<path d="M'+L+' '+y+'H'+R+'" stroke="#dce6ef"/><text x="'+(L-9)+'" y="'+(y+4)+'" text-anchor="end">'+tickText(v,hi-lo)+'</text>';
+ }
+ const count=w<500?4:6;
+ for(let i=0;i<=count;i++){
+  const x=L+i/count*(R-L);
+  svg+='<text x="'+x+'" y="'+(B+21)+'" text-anchor="'+(i===count?'end':'middle')+'">'+tickText(i*duration/count,duration)+'</text>';
+ }
+ if(lo<0&&hi>0)svg+='<path d="M'+L+' '+Y(0)+'H'+R+'" stroke="#839aad" stroke-dasharray="3 4"/>';
+ for(const r of series){
+  const colour=colours[r.index],dash=r.index&&series.length>1?' stroke-dasharray="8 5"':'';
+  const path=r.samples.map((z,i)=>(i?'L':'M')+X(z.t).toFixed(3)+' '+Y(z[key]).toFixed(3)).join('');
+  svg+='<path d="'+path+'" fill="none" stroke="'+colour+'" stroke-width="2.7" stroke-linejoin="round"'+dash+'/>';
+  for(const e of r.events)svg+='<circle cx="'+X(e.t)+'" cy="'+Y(r.at(e.t)[key])+'" r="4.2" fill="white" stroke="'+colour+'" stroke-width="2"/>';
+ }
+ el.setAttribute('viewBox','0 0 '+w+' '+h);
+ el.innerHTML=svg+'<g class="tc-marker"></g>';
+ const marker=el.querySelector('.tc-marker');
+ return {fraction:ev=>Math.max(0,Math.min(1,((ev.clientX-el.getBoundingClientRect().left)*w/el.getBoundingClientRect().width-L)/(R-L))),
+  mark(time){
+   const x=X(time);
+   marker.innerHTML='<path d="M'+x+' '+T+'V'+B+'" stroke="#688195" stroke-dasharray="3 3"/>'+
+    series.filter(r=>time<=r.end).map(r=>'<circle cx="'+x+'" cy="'+Y(r.at(time)[key])+'" r="4.5" fill="'+colours[r.index]+'" stroke="#fff" stroke-width="1.5"/>').join('');
+  }};
+}
+function createTrends(host){
+ const page=document.getElementById('course');
+ page.innerHTML=markup;
+ const $=k=>document.getElementById('tc-'+k);
+ let duration=30,compare=false,cursor=1,runs=[],plots={},undo=null;
+ const keys=Object.keys(spec);
+ const flags=['followICP','nativeOn','shuntOn','splitClose','parallelClose','priorOpen'];
+ const state=()=>{const {states,active}=host.current();return states[active]};
+ function divisor(key){
+  const {factor}=host.current();
+  return spec[key][1]==='P'||spec[key][1]==='R'?factor:spec[key][1]==='C'?1/factor:1;
+ }
+ function unitText(key){
+  const {unit}=host.current(),u=spec[key][1];
+  return u==='P'?unit:u==='R'?unit+'·min/mL':u==='C'?'mL/'+unit:u;
+ }
+ function valueOf(key){
+  const s=state(),m=resting(s),v=limits(s,m);
+  if(key==='initial'&&s.followICP)return m.proximal;
+  if(key==='duration')return duration;
+  if(key==='o0'||key==='o90')return v[key];
+  if(key==='close90'&&s.parallelClose)return v.c90;
+  return s[key];
+ }
+ const setText=(id,x)=>{$(id).textContent=x};
+ function sync(){
+  const {active,unit,factor}=host.current(),s=state(),m=resting(s);
+  page.style.setProperty('--active',colours[active]);
+  page.querySelectorAll('[data-tc]').forEach(el=>el.setAttribute('aria-pressed',+el.dataset.tc===active));
+  $('units').value=unit;
+  setText('copy','Copy '+letters[active]+' to '+letters[1-active]);
+  for(const id of keys){
+   const d=divisor(id),el=$(id),raw=valueOf(id)/d;
+   if(document.activeElement!==el)el.value=String(+raw.toFixed(6));
+   el.min=bounds[id][0]/d;el.max=bounds[id][1]/d;
+   el.title='Range '+format(+el.min,4)+' to '+format(+el.max,4)+' '+unitText(id);
+   setText('unit-'+id,unitText(id));
+  }
+  for(const flag of flags)$(flag).checked=s[flag];
+  $('native').hidden=!s.nativeOn;
+  $('valve').hidden=!s.shuntOn;
+  $('closing').hidden=!s.splitClose;
+  $('close90').disabled=s.parallelClose;
+  $('compare').checked=compare;
+  $('tilt').value=s.angle;
+  $('tilt').style.setProperty('--pos',s.angle/90*100+'%');
+  page.querySelectorAll('[data-deg]').forEach(el=>el.setAttribute('aria-pressed',+el.dataset.deg===s.angle));
+  setText('body','Unit '+format(m.valveAngle,1)+'° from horizontal · '+format(m.verticalAngle,1)+'° from vertical. '+(s.retro?'Neck contribution '+format(m.flexion,1)+'°.':'Body-fixed unit.'));
+  setText('split','Fixed DP '+format(s.open/factor)+' + gravity '+format(s.g0/factor)+' / '+format(s.g90/factor)+' '+unit+' at 0° / 90°. Editing totals preserves fixed DP where possible.');
+ }
+ function mark(){
+  if(!runs.length)return;
+  const {unit,factor}=host.current(),time=cursor*duration;
+  $('at').value=cursor*1000;$('at').style.setProperty('--pos',100*cursor+'%');
+  setText('minute',format(time,3)+' min');
+  const rows=runs.map(r=>[letters[r.index],time>r.end?null:r.at(time)]);
+  for(const key of ['p','volume']){
+   plots[key].mark(time);
+   const scale=key==='p'?factor:1;
+   setText('val-'+key,rows.map(([id,v])=>id+' '+(v?format(v[key]/scale):'stopped')).join('   ·   ')+' '+(key==='p'?unit:'mL'));
+  }
+  $('readout').innerHTML=rows.map(([id,z])=>'<div class="tc-totals"><b>'+id+' · '+(z?z.status:'Stopped')+'</b>'+(z?
+   '<span>Shunt flow <b>'+format(z.flow,3)+' mL/min</b></span><span>Produced <b>'+format(z.produced)+' mL</b></span><span>Absorbed <b>'+format(z.absorbed)+' mL</b></span><span>Shunted <b>'+format(z.shunted)+' mL</b></span>':'')+'</div>').join('');
+ }
+ function draw(){
+  if(page.hidden||!runs.length)return;
+  const {unit,factor}=host.current();
+  for(const key of ['p','volume']){
+   const el=$('plot-'+key);
+   plots[key]=graphLayout(el,key,runs,duration,unit,factor);
+   const inspect=event=>{cursor=plots[key].fraction(event);mark()};
+   el.onpointerdown=inspect;
+   el.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)inspect(e)};
+  }
+  mark();
+ }
+ function refresh(){
+  if(page.hidden)return;
+  sync();
+  const {states,active,unit,factor}=host.current(),list=compare?[0,1]:[active];
+  const s=states[active],m=resting(s),v=limits(s,m),pressure=x=>format(x/factor)+' '+unit;
+  setText('open',s.shuntOn?pressure(v.opening):'Off');
+  setText('close',s.shuntOn?(v.valid?pressure(v.closing):'Check input'):'Off');
+  setText('drop',format(m.height)+' cm');
+  setText('distal',pressure(m.distal));
+  setText('mode',letters[active]+' · '+s.angle+'° body tilt · '+(s.vp?'VP '+(s.pelvis?'pelvis':'upper peritoneum'):'Bench outlet')+' · '+(s.asd?'ASD on':'ASD off')+' · Open resistance '+format(m.total/factor,3)+' '+unit+'·min/mL. Pressure thresholds refer to the combined valve.');
+  const problems=[],warnings=[];
+  runs=[];
+  for(const i of list){
+   try{
+    const r=solveCourse(states[i],duration);r.index=i;runs.push(r);
+    const label=letters[i]+' · ',z=r.m;
+    if(z.impossible)warnings.push(label+geometryWarning(z)+'.');
+    if(r.s.pulse||r.s.vals&&r.s.vp)warnings.push(label+'Resting trend excludes the cardiac wave and Valsalva increments.');
+    if(r.stopped)warnings.push(label+r.stopped+' Stopped at '+format(r.end,4)+' min. The curve beyond this point is undefined.');
+    if(r.boundary)warnings.push(label+'The ideal zero-resistance diaphragm is at its switching boundary. Flow is an average that balances production and absorption.');
+    if(r.s.g90<r.s.g0||r.lim.c90<r.lim.c0)warnings.push(label+'An inverse orientation response is hypothetical.');
+    if(r.s.shuntOn&&r.s.asd&&r.s.position===0&&r.s.extra===0&&!r.boundary)warnings.push(label+'An ideal diaphragm at zero upstream resistance has a flow discontinuity.');
+    if(z.valveAngle>180)warnings.push(label+'Beyond 180° zero additional gravity load is an extrapolation.');
+    if(r.samples.some(row=>row.flow*4*1000/(6e7*Math.PI*(r.s.dia/1000)*(r.s.mu/1000))>=2000))warnings.push(label+'Peak Reynolds number reaches 2,000. Laminar flow may fail.');
+    if(r.samples.some(row=>Math.abs(row.p-r.P0)>10))warnings.push(label+'Large pressure excursion. Constant compliance is a local approximation.');
+   }catch(e){problems.push(letters[i]+' · '+e.message)}
+  }
+  setText('error',problems.join(' '));$('error').hidden=!problems.length;
+  setText('warnings',[...problems,...warnings].join(' '));$('warnings').hidden=!warnings.length&&!problems.length;
+  $('export').disabled=!!problems.length;
+  if(problems.length){
+   runs=[];for(const k of ['p','volume']){setText('plot-'+k,'');setText('val-'+k,'Check inputs')}
+   for(const k of ['readout','events','minute'])setText(k,'');
+   return;
+  }
+  setText('events',runs.map(r=>letters[r.index]+' · '+(r.events.length?r.events.map(e=>e.kind+' at '+format(e.t,4)+' min, ICP '+pressure(e.p)).join(' · '):r.s.shuntOn?'Valve remains '+r.start.status.toLowerCase()+'.':'Shunt off.')).join('   '));
+  draw();
+ }
+ function warn(txt){setText('error',txt);$('error').hidden=false;host.toast(txt)}
+ function apply(key,x){
+  const s=state();
+  if(key==='duration')duration=x;
+  else if(key==='o0'||key==='o90'){
+   const low=key==='o0'?x:s.open+s.g0,high=key==='o90'?x:s.open+s.g90;
+   Object.assign(s,setTotals(s,low,high));
+  }else{
+   if(key==='initial')s.followICP=false;
+   s[key]=x;
+  }
+ }
+ for(const key of keys){
+  const el=$(key);
+  let original;
+  el.onfocus=()=>{original=valueOf(key)/divisor(key);el.value=String(original);el.select()};
+  el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();el.blur()}if(e.key==='Escape'){el.value=String(original);el.blur()}};
+  el.onchange=()=>{
+   const x=el.valueAsNumber,d=divisor(key),[lo,hi]=bounds[key];
+   if(x===original)return;
+   try{
+    if(!Number.isFinite(x)||x<lo/d-1e-8||x>hi/d+1e-8)throw RangeError(el.title);
+    apply(key,Math.max(lo,Math.min(hi,x*d)));
+    refresh();
+   }catch(e){el.value=String(valueOf(key)/d);warn(e.message)}
+  };
+  el.onblur=()=>{el.value=String(+(valueOf(key)/divisor(key)).toFixed(6))};
+ }
+ for(const id of flags)$(id).onchange=()=>{
+  const s=state(),on=$(id).checked;
+  if(id==='followICP'&&!on)s.initial=resting(s).proximal;
+  if(id==='splitClose'&&on){
+   const low=s.open+s.g0,high=s.open+s.g90;
+   if(!limits({...s,splitClose:true},resting(s)).valid){
+    s.close0=low;s.close90=high;s.parallelClose=true;
+   }
+  }
+  if(id==='parallelClose'&&!on)s.close90=Math.min(s.open+s.g90,Math.max(0,limits(s,resting(s)).c90));
+  s[id]=on;refresh();
+ };
+ $('compare').onchange=()=>{compare=$('compare').checked;refresh()};
+ $('tilt').oninput=()=>{state().angle=+$('tilt').value;refresh()};
+ $('units').onchange=()=>{host.units($('units').value);refresh()};
+ $('at').oninput=()=>{cursor=+$('at').value/1000;mark()};
+ $('end').onclick=()=>{cursor=1;mark()};
+ $('copy').onclick=()=>{host.copy();compare=true;refresh();host.toast('Copied the selected configuration and its time settings.')};
+ page.querySelectorAll('[data-tc]').forEach(b=>b.onclick=()=>{host.choose(+b.dataset.tc);refresh()});
+ page.querySelectorAll('[data-deg]').forEach(b=>b.onclick=()=>{state().angle=+b.dataset.deg;refresh()});
+ page.querySelectorAll('[data-check]').forEach(b=>b.onclick=()=>{
+  const {active}=host.current(),choice=b.dataset.check;
+  undo={active,state:{...state()},duration,compare};$('undo').hidden=false;
+  Object.assign(state(),base,courseDefaults,choice==='balance'?{shuntOn:false,nativeOn:false}:choice==='opens'?{prox:4,splitClose:true,nativeOn:false}:{splitClose:true,sinus:0,rout:5});
+  duration=30;compare=false;cursor=1;
+  setText('example',choice==='balance'?'Without drainage, 0.33 mL/min adds 9.90 mL in 30 min.':choice==='opens'?'Starting at 4 cmH₂O, the valve opens after 3.0303 min.':'Opening at 5 and closing at 3 cmH₂O lets the valve close after 3.5111 min.');
+  refresh();page.scrollIntoView({block:'start'});
+ });
+ $('undo').onclick=()=>{
+  if(!undo)return;
+  host.choose(undo.active);host.current().states[undo.active]=undo.state;
+  duration=undo.duration;compare=undo.compare;undo=null;$('undo').hidden=true;setText('example','');refresh();
+ };
+ $('export').onclick=()=>{
+  if(!runs.length)return;
+  const {factor,unit}=host.current();
+  const rows=[['Configuration','Time (min)','ICP ('+unit+')','Cranial CSF (mL)','Production (mL/min)','Shunt (mL/min)','Absorption (mL/min)','Produced (mL)','Shunted (mL)','Absorbed (mL)','Valve state','Opening ('+unit+')','Closing ('+unit+')','Body angle (deg)','Unit angle from horizontal (deg)','Event','Release','Assumptions and flags (first row)','Settings in base units (first row)']];
+  for(const r of runs){
+   r.samples.forEach((z,j)=>rows.push([letters[r.index],z.t,z.p/factor,z.volume,r.s.production,z.flow,z.native,z.produced,z.shunted,z.absorbed,z.status,
+    r.s.shuntOn?r.lim.opening/factor:'',r.s.shuntOn?r.lim.closing/factor:'',r.s.angle,r.m.valveAngle,
+    r.events.find(e=>e.t===z.t)?.kind||(z.t===r.end&&r.stopped?'Volume depleted':''),release,
+    j?'':'Educational trend. Fixed posture, constant compliance, no pulsation or strain. '+$('warnings').textContent,
+    j?'':JSON.stringify({...r.s,initial:r.P0,pressureUnit:'cmH2O',complianceUnit:'mL/cmH2O',duration,pulse:false,vals:false,close0:r.lim.c0,close90:r.lim.c90})]));
+  }
+  const content=rows.map(row=>row.map(v=>typeof v==='number'?String(v):'"'+v.replaceAll('"','""')+'"').join(',')).join('\r\n');
+  host.download('\ufeff'+content+'\r\n','text/csv;charset=utf-8','ShuntLab-time-course.csv');
+ };
+ new ResizeObserver(draw).observe($('plot-p'));
+ return {refresh};
+}
+
+return {createTrends};
+})();
 const mod_app=(()=>{
 const {HG,cases,fields,parameters,vpFields,vpActive,motionFields,motionActive,beatSummary,simulate,plots,display,flags,geometryWarning,release,inputRange,inputValue,inputText,roundingRisk}=mod_model;
+const {courseDefaults,limits}=mod_course;
+const {createTrends}=mod_trends;
 const {ris}=mod_references;
 const {draw,curveRows,imageString}=mod_plot;
 const {icon}=mod_icons;
 const {buildReading}=mod_reading;
 const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s));
 const letter=i=>i?'B':'A';
-const cloneCase=i=>cases[i].states.map(s=>({...s}));
+const cloneCase=i=>cases[i].states.map(s=>({...courseDefaults,...s}));
 let states=cloneCase(0),active=0,plot=0,visible=[true,true],unit='cmH₂O',factor=1;
 const fmt=display;
 const signedTerm=(x,d=2)=>x<0?'('+fmt(x,d)+')':fmt(x,d);
@@ -1697,13 +2265,13 @@ function show(title,html){
 }
 function risFallback(){
  $('#toast').hidden=true;
- show('RIS bibliography','<p>Seventeen journal articles for Zotero. Choose <strong>File → Import… → A file</strong> to open the downloaded RIS. Alternatively, copy the records below and use <strong>File → Import from Clipboard</strong>.</p><textarea aria-label="RIS records" spellcheck="false" readonly></textarea><div class="actions"><button class="button primary" id="copyRIS">'+icon('copy')+'Copy RIS</button><a class="button" href="#ris" download="CSF-Shunt-Hydrodynamics.ris">'+icon('download')+'Save RIS file</a></div><p id="copied" role="status" class="note"></p>');
+ show('RIS bibliography','<p>Twenty journal articles for Zotero. Choose <strong>File → Import… → A file</strong> to open the downloaded RIS. Alternatively, copy the records below and use <strong>File → Import from Clipboard</strong>.</p><textarea aria-label="RIS records" spellcheck="false" readonly></textarea><div class="actions"><button class="button primary" id="copyRIS">'+icon('copy')+'Copy RIS</button><a class="button" href="#ris" download="CSF-Shunt-Hydrodynamics.ris">'+icon('download')+'Save RIS file</a></div><p id="copied" role="status" class="note"></p>');
  versionRIS();
  const area=$('textarea'); area.value=ris();
  $('#copyRIS').onclick=async()=>{
   area.select();
-  try{await navigator.clipboard.writeText(ris());$('#copied').textContent='Copied all seventeen references.'}
-  catch{const ok=document.execCommand('copy');$('#copied').textContent=ok?'Copied all seventeen references.':'The records are selected. Press ⌘C or Ctrl+C to copy.'}
+  try{await navigator.clipboard.writeText(ris());$('#copied').textContent='Copied all twenty references.'}
+  catch{const ok=document.execCommand('copy');$('#copied').textContent=ok?'Copied all twenty references.':'The records are selected. Press ⌘C or Ctrl+C to copy.'}
  }
 }
 $('#close').onclick=()=>modal.close();
@@ -1864,6 +2432,10 @@ function rows(){
  const beats=states.some(s=>s.pulse);
  const vals=states.map(s=>({...simulate(s),...(beats?beatSummary(s):{})}));
  const input=[
+  ['Combined opening, neutral supine',unit,...states.map(s=>(s.open+s.g0)/factor)],
+  ['Combined opening, neutral erect',unit,...states.map(s=>(s.open+s.g90)/factor)],
+  ['Separate closing in time course','1 = yes',...states.map(s=>+s.splitClose)],
+  ...['c0','c90','closing'].map((key,i)=>[['Supine closing','Erect closing','Current closing'][i]+' (time course)',unit,...states.map((s,j)=>{const v=limits(s,vals[j]);return v.valid?v[key]/factor:null})]),
   ['Arterial ICP pulse','1 = yes',...states.map(s=>+s.pulse)],
   ['Retromastoid unit','1 = yes',...states.map(s=>+s.retro)],
   ...motionFields.filter(f=>states.some(s=>motionActive(s,f.id))).map(f=>[f.label,unitOf(f),...states.map(s=>motionActive(s,f.id)?s[f.id]/scale(f):null)]),
@@ -1964,6 +2536,9 @@ function deviceSummary(s,m){
  const degree=x=>String(val(x)).replace('-','−')+'°';
  const signed=x=>(val(x)>0?'+':'')+degree(x);
  const tilt=signed(m.verticalAngle)+' from vertical';
+ const v=limits(s,m);
+ $('#combinedNow').textContent='Combined opening · supine '+fmt(v.o0/factor)+' · erect '+fmt(v.o90/factor)+' '+unit+(s.splitClose?(v.valid?' · Closing now '+fmt(v.closing/factor)+' '+unit:' · Check closing pressures'):'');
+ $('#historyFlag').hidden=!states.some(x=>x.splitClose);
  $('#axisReading').textContent=tilt;
  $('#axisDetails').textContent=degree(m.valveAngle)+' from horizontal';
  $('#axisOpening').textContent='Gravity '+fmt(m.gravity/factor)+' '+unit+' · Total '+fmt(m.threshold/factor);
@@ -2062,11 +2637,12 @@ $('#showMath').onclick=()=>{
 };
 function closeMenus(){all('.menu').forEach(m=>m.hidden=true);all('[data-menu]').forEach(b=>b.setAttribute('aria-expanded',false))}
 function route(){
- const id=['examples','evidence'].includes(location.hash.slice(1))?location.hash.slice(1):'simulator';
+ const id=['examples','evidence','course'].includes(location.hash.slice(1))?location.hash.slice(1):'simulator';
  modal.close();closeMenus();
  all('.page').forEach(p=>p.hidden=p.id!==id);
  all('nav a').forEach(a=>a.hash==='#'+id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(id==='simulator')render();
+ if(id==='course')trends.refresh();
  window.scrollTo(0,0);
 }
 function scenario(i){
@@ -2085,7 +2661,7 @@ function expand(){
  $('#expand').title=label;$('#expand').setAttribute('aria-label',label);
  $('#expand').innerHTML=icon(on?'x':'expand');
  if(on){
-  pausedPanels=all('.mast,.intro,.controlpanel,.metrics,.posturePanel,.vp-summary,.balance,.compare,.notice,footer').filter(el=>!el.inert);
+  pausedPanels=all('.mast,.intro,.controlpanel,.metrics,.posturePanel,.vp-summary,.course-banner,.balance,.compare,.notice,footer').filter(el=>!el.inert);
   pausedPanels.forEach(el=>el.inert=true);
  }else{
   pausedPanels.forEach(el=>el.inert=false);
@@ -2126,7 +2702,7 @@ document.addEventListener('click',e=>{
  if(el.tagName==='A'&&el.hasAttribute('download')&&el.getAttribute('href')==='#ris'){
   e.preventDefault();download(ris(),'application/x-research-info-systems;charset=utf-8','CSF-Shunt-Hydrodynamics.ris')
  }
- if(el.classList.contains('download'))return toast('Seventeen RIS references for Zotero. <button id="viewRIS">View or copy records</button>',8000);
+ if(el.classList.contains('download'))return toast('Twenty RIS references for Zotero. <button id="viewRIS">View or copy records</button>',8000);
  if(['openRIS','viewRIS','fallback'].includes(el.id))return risFallback();
  if(d.scenario!==undefined)return scenario(+d.scenario);
  if(d.export)return exportData(d.export);
@@ -2153,6 +2729,13 @@ document.addEventListener('keydown',e=>{
   if($('.menu:not([hidden])')){let b=$('[data-menu][aria-expanded=true]');closeMenus();b?.focus()}
   else if($('#chartPanel').classList.contains('big'))expand();
  }
+});
+const trends=createTrends({
+ current:()=>({states,active,unit,factor}),
+ choose:i=>{active=i;visible[i]=true},
+ units:u=>{unit=u;factor=u==='mmHg'?HG:1;$('#units').value=u},
+ copy:()=>{states[1-active]={...states[active]};visible=[true,true]},
+ download,toast
 });
 window.addEventListener('hashchange',route);
 new ResizeObserver(()=>{if(!$('#simulator').hidden)chart()}).observe($('#graph'));

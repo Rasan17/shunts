@@ -1,11 +1,13 @@
 import {HG,cases,fields,parameters,vpFields,vpActive,motionFields,motionActive,beatSummary,simulate,plots,display,flags,geometryWarning,release,inputRange,inputValue,inputText,roundingRisk} from './model.js';
+import {courseDefaults,limits} from './course.js';
+import {createTrends} from './trends.js';
 import {ris} from './references.js';
 import {draw,curveRows,imageString} from './plot.js';
 import {icon} from './icons.js';
 import {buildReading} from './reading.js';
 const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s));
 const letter=i=>i?'B':'A';
-const cloneCase=i=>cases[i].states.map(s=>({...s}));
+const cloneCase=i=>cases[i].states.map(s=>({...courseDefaults,...s}));
 let states=cloneCase(0),active=0,plot=0,visible=[true,true],unit='cmH₂O',factor=1;
 const fmt=display;
 const signedTerm=(x,d=2)=>x<0?'('+fmt(x,d)+')':fmt(x,d);
@@ -25,13 +27,13 @@ function show(title,html){
 }
 function risFallback(){
  $('#toast').hidden=true;
- show('RIS bibliography','<p>Seventeen journal articles for Zotero. Choose <strong>File → Import… → A file</strong> to open the downloaded RIS. Alternatively, copy the records below and use <strong>File → Import from Clipboard</strong>.</p><textarea aria-label="RIS records" spellcheck="false" readonly></textarea><div class="actions"><button class="button primary" id="copyRIS">'+icon('copy')+'Copy RIS</button><a class="button" href="CSF-Shunt-Hydrodynamics.ris" download>'+icon('download')+'Save RIS file</a></div><p id="copied" role="status" class="note"></p>');
+ show('RIS bibliography','<p>Twenty journal articles for Zotero. Choose <strong>File → Import… → A file</strong> to open the downloaded RIS. Alternatively, copy the records below and use <strong>File → Import from Clipboard</strong>.</p><textarea aria-label="RIS records" spellcheck="false" readonly></textarea><div class="actions"><button class="button primary" id="copyRIS">'+icon('copy')+'Copy RIS</button><a class="button" href="CSF-Shunt-Hydrodynamics.ris" download>'+icon('download')+'Save RIS file</a></div><p id="copied" role="status" class="note"></p>');
  versionRIS();
  const area=$('textarea'); area.value=ris();
  $('#copyRIS').onclick=async()=>{
   area.select();
-  try{await navigator.clipboard.writeText(ris());$('#copied').textContent='Copied all seventeen references.'}
-  catch{const ok=document.execCommand('copy');$('#copied').textContent=ok?'Copied all seventeen references.':'The records are selected. Press ⌘C or Ctrl+C to copy.'}
+  try{await navigator.clipboard.writeText(ris());$('#copied').textContent='Copied all twenty references.'}
+  catch{const ok=document.execCommand('copy');$('#copied').textContent=ok?'Copied all twenty references.':'The records are selected. Press ⌘C or Ctrl+C to copy.'}
  }
 }
 $('#close').onclick=()=>modal.close();
@@ -192,6 +194,10 @@ function rows(){
  const beats=states.some(s=>s.pulse);
  const vals=states.map(s=>({...simulate(s),...(beats?beatSummary(s):{})}));
  const input=[
+  ['Combined opening, neutral supine',unit,...states.map(s=>(s.open+s.g0)/factor)],
+  ['Combined opening, neutral erect',unit,...states.map(s=>(s.open+s.g90)/factor)],
+  ['Separate closing in time course','1 = yes',...states.map(s=>+s.splitClose)],
+  ...['c0','c90','closing'].map((key,i)=>[['Supine closing','Erect closing','Current closing'][i]+' (time course)',unit,...states.map((s,j)=>{const v=limits(s,vals[j]);return v.valid?v[key]/factor:null})]),
   ['Arterial ICP pulse','1 = yes',...states.map(s=>+s.pulse)],
   ['Retromastoid unit','1 = yes',...states.map(s=>+s.retro)],
   ...motionFields.filter(f=>states.some(s=>motionActive(s,f.id))).map(f=>[f.label,unitOf(f),...states.map(s=>motionActive(s,f.id)?s[f.id]/scale(f):null)]),
@@ -292,6 +298,9 @@ function deviceSummary(s,m){
  const degree=x=>String(val(x)).replace('-','−')+'°';
  const signed=x=>(val(x)>0?'+':'')+degree(x);
  const tilt=signed(m.verticalAngle)+' from vertical';
+ const v=limits(s,m);
+ $('#combinedNow').textContent='Combined opening · supine '+fmt(v.o0/factor)+' · erect '+fmt(v.o90/factor)+' '+unit+(s.splitClose?(v.valid?' · Closing now '+fmt(v.closing/factor)+' '+unit:' · Check closing pressures'):'');
+ $('#historyFlag').hidden=!states.some(x=>x.splitClose);
  $('#axisReading').textContent=tilt;
  $('#axisDetails').textContent=degree(m.valveAngle)+' from horizontal';
  $('#axisOpening').textContent='Gravity '+fmt(m.gravity/factor)+' '+unit+' · Total '+fmt(m.threshold/factor);
@@ -390,11 +399,12 @@ $('#showMath').onclick=()=>{
 };
 function closeMenus(){all('.menu').forEach(m=>m.hidden=true);all('[data-menu]').forEach(b=>b.setAttribute('aria-expanded',false))}
 function route(){
- const id=['examples','evidence'].includes(location.hash.slice(1))?location.hash.slice(1):'simulator';
+ const id=['examples','evidence','course'].includes(location.hash.slice(1))?location.hash.slice(1):'simulator';
  modal.close();closeMenus();
  all('.page').forEach(p=>p.hidden=p.id!==id);
  all('nav a').forEach(a=>a.hash==='#'+id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(id==='simulator')render();
+ if(id==='course')trends.refresh();
  window.scrollTo(0,0);
 }
 function scenario(i){
@@ -413,7 +423,7 @@ function expand(){
  $('#expand').title=label;$('#expand').setAttribute('aria-label',label);
  $('#expand').innerHTML=icon(on?'x':'expand');
  if(on){
-  pausedPanels=all('.mast,.intro,.controlpanel,.metrics,.posturePanel,.vp-summary,.balance,.compare,.notice,footer').filter(el=>!el.inert);
+  pausedPanels=all('.mast,.intro,.controlpanel,.metrics,.posturePanel,.vp-summary,.course-banner,.balance,.compare,.notice,footer').filter(el=>!el.inert);
   pausedPanels.forEach(el=>el.inert=true);
  }else{
   pausedPanels.forEach(el=>el.inert=false);
@@ -467,7 +477,7 @@ document.addEventListener('click',e=>{
  if(el.tagName==='A'&&el.hasAttribute('download')&&el.getAttribute('href')==='#ris'){
   e.preventDefault();download(ris(),'application/x-research-info-systems;charset=utf-8','CSF-Shunt-Hydrodynamics.ris')
  }
- if(el.classList.contains('download'))return toast('Seventeen RIS references for Zotero. <button id="viewRIS">View or copy records</button>',8000);
+ if(el.classList.contains('download'))return toast('Twenty RIS references for Zotero. <button id="viewRIS">View or copy records</button>',8000);
  if(['openRIS','viewRIS','fallback'].includes(el.id))return risFallback();
  if(d.scenario!==undefined)return scenario(+d.scenario);
  if(d.export)return exportData(d.export);
@@ -494,6 +504,13 @@ document.addEventListener('keydown',e=>{
   if($('.menu:not([hidden])')){let b=$('[data-menu][aria-expanded=true]');closeMenus();b?.focus()}
   else if($('#chartPanel').classList.contains('big'))expand();
  }
+});
+const trends=createTrends({
+ current:()=>({states,active,unit,factor}),
+ choose:i=>{active=i;visible[i]=true},
+ units:u=>{unit=u;factor=u==='mmHg'?HG:1;$('#units').value=u},
+ copy:()=>{states[1-active]={...states[active]};visible=[true,true]},
+ download,toast
 });
 window.addEventListener('hashchange',route);
 new ResizeObserver(()=>{if(!$('#simulator').hidden)chart()}).observe($('#graph'));

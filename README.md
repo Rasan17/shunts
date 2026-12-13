@@ -1,4 +1,4 @@
-# ShuntLab 1.3.0
+# ShuntLab 1.4.0
 
 An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrodynamics, developed with **Dr Ganesalingam Narenthiran** · [g_narenthiran@hotmail.com](mailto:g_narenthiran@hotmail.com) · 13 December 2026
 
@@ -6,9 +6,25 @@ An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrody
 
 ## Run the model
 
-For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, 27 interactive graphs, 18 worked examples and 17 references. No installation or internet connection is required.
+For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, 27 simulator graphs, two time-course charts, 21 worked examples and 20 references. No installation or internet connection is required.
 
 Choose **Load scenario → Flat vs upright** to see how a 50 cm vertical drop and a 20 cmH₂O gravitational threshold change the driving pressure. Edit configurations A and B independently. Select a graph axis to vary one parameter while the others stay fixed. The markers indicate the values selected in the controls. Export the results and curve data as CSV or the chart as SVG.
+
+## Version 1.4.0
+
+Open [ICP & volume](https://rasan17.github.io/shunts/#course) to compare the time courses for A and B. Set the starting ICP (or follow the resting simulator value), cranial CSF volume, production, compliance and duration. The initial 120 mL, 0.33 mL/min and 1 mL/cmH₂O are editable examples. Enable or disable shunting and native absorption separately. The time cursor reads both charts. Export the values, settings and valve events with **Time series CSV**.
+
+### Opening and closing
+
+Set combined opening pressures for neutral supine and erect alignment. These are the sums of fixed differential pressure and gravitational load, shared with the instantaneous simulator. For the idealised standalone gravity component set its horizontal load to zero. At an effective inclination α from horizontal, O = O₀ + (O₉₀ − O₀) w, where w = max(0, sin α) within the model’s orientation range. At 30° the 5/25 cmH₂O pair gives 15 cmH₂O. Implant angle and head flexion change α.
+
+By default closing and opening coincide. Enable **Separate closing pressures** to set a common gap or edit both closing endpoints independently. Closing K uses the same angular weighting. For O > K, the valve opens when drive reaches O and closes when drive falls to K. The prior valve state matters between these values. While open, forward flow follows max(0, drive − K)/R, subject to the model’s diaphragm limit. This is an illustrative hysteresis law. The instantaneous and cardiac plots continue to use opening pressure alone.
+
+### Pressure and volume balance
+
+At a fixed posture, dV/dt = F − N − Q and P = P₀ + (V − V₀)/C. F is production, Q is shunt flow, C is constant compliance and N = max(0, P − sinus pressure)/outflow resistance when native absorption is enabled. The solver integrates each linear segment analytically, switches at valve and drainage boundaries and stops at zero volume. In **Production only**, 0.33 mL/min adds 9.90 mL in 30 minutes. The **Valve opening** and **Valve closure** examples illustrate threshold crossings.
+
+The initial volume anchors the curve. Pressure changes depend on compliance. This local approximation omits nonlinear compliance, craniospinal redistribution, time-varying posture, arterial pulses and Valsalva during the run. It represents a single fluid compartment. See **Model & evidence** for the assumptions and references.
 
 ## Version 1.3.0
 
@@ -107,9 +123,9 @@ Without an ASD, Q = Q₀. With an ASD at fraction f, both the upstream tubing re
 
 This simplified pressure floor omits membrane geometry, tissue variability, encapsulation and other device-specific behaviour.
 
-The model assumes instantaneous laminar equilibrium and an unlimited fluid supply. It omits physiological feedback, compliance and valve hysteresis. **Use for education and research only.** Calculated flows cannot predict patient drainage or guide treatment.
+The instantaneous simulator assumes laminar equilibrium and an unlimited fluid supply. The separate time course adds constant compliance, mass balance and optional valve hysteresis. **Use for education and research only.** Calculated flows cannot predict patient drainage or guide treatment.
 
-**Model & evidence** distinguishes the simulated curves from the bench measurements in [Czosnyka et al. (1997)](https://doi.org/10.1136/jnnp.62.1.43) and [Allin et al. (2006)](https://doi.org/10.1186/1743-8454-3-9). Allin’s discussion gives a typical 2.5–3.5 mmHg·min/mL for 90 cm of nominal 1.2 mm tubing, compared with 1.55 calculated for an ideal tube at 0.70 mPa·s. The equivalent-bore comparison is a sensitivity exercise. The RIS download contains these and fifteen supporting references. Zotero users can also copy the RIS records from the simulator.
+**Model & evidence** distinguishes the simulated curves from the bench measurements in [Czosnyka et al. (1997)](https://doi.org/10.1136/jnnp.62.1.43) and [Allin et al. (2006)](https://doi.org/10.1186/1743-8454-3-9). Allin’s discussion gives a typical 2.5–3.5 mmHg·min/mL for 90 cm of nominal 1.2 mm tubing, compared with 1.55 calculated for an ideal tube at 0.70 mPa·s. The equivalent-bore comparison is a sensitivity exercise. The RIS download contains these and eighteen supporting references. Zotero users can also copy the RIS records from the simulator.
 
 The pressure floor cannot reproduce every membrane response to suction. See [Freimann et al.](https://doi.org/10.1007/s00701-014-2201-y). If upstream resistance is exactly zero, equality selects closure and a positive margin allows unrestricted forward flow. The graph leaves a gap at this discontinuity.
 
@@ -131,6 +147,7 @@ node --test model.test.js
 | File | Purpose |
 | --- | --- |
 | [model.js](model.js) | Equations, unit conversions, controls, scenarios and graph definitions |
+| [course.js](course.js) and [trends.js](trends.js) | CSF balance, valve events, comparison charts and time series CSV |
 | [app.js](app.js) and [plot.js](plot.js) | Interactive controls, comparison curves and exports |
 | [reading.js](reading.js) and [references.js](references.js) | Worked examples, assumptions, evidence and RIS records |
 | [bundle.mjs](bundle.mjs) | Generates the offline HTML and bibliography |

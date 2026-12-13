@@ -113,9 +113,10 @@ test('RIS asset and clipboard have identical tagged content and verified identif
  const expected=['9010399 10.1136/jnnp.62.1.43','16808836 10.1186/1743-8454-3-9','22295926 10.3171/2011.11.PEDS11255','33803977 10.3390/jcm10061210','9732257 10.1159/000028659','34411787 10.1016/j.bj.2021.08.001','11305770 10.1007/s003810000415','16140336 10.1016/j.jss.2005.06.015','11014539 10.3171/jns.2000.93.4.0614','25123252 10.1007/s00701-014-2201-y'];
  expected.push('29288392 10.1007/s00701-017-3439-y','18300901 10.1227/01.NEU.0000311071.33615.E1','36098768 10.1007/s00381-022-05659-5','38487358 10.1080/01658107.2023.2281433','24575741 10.1080/02640414.2014.889845');
  expected.push('20938063 10.1088/0967-3334/31/11/008','34528096 10.1093/neuros/nyab336');
+ expected.push('632857 10.3171/jns.1978.48.3.0332','35618965 10.1186/s40635-022-00452-9','32299464 10.1186/s12987-020-00189-1');
  assert.deepEqual(refs.map(r=>r.pmid+' '+r.doi),expected);
- assert.equal(ris().match(/^TY  - JOUR/gm).length,17);assert.equal(ris().match(/^ER  - /gm).length,17);
- assert.equal(ris().match(/^AU  - /gm).length,93);assert.match(ris(),/Gándara/);
+ assert.equal(ris().match(/^TY  - JOUR/gm).length,20);assert.equal(ris().match(/^ER  - /gm).length,20);
+ assert.equal(ris().match(/^AU  - /gm).length,104);assert.match(ris(),/Gándara/);
 });
 test('Standalone has inline scripts and no external asset dependencies',()=>{
  const s=fs.readFileSync(new URL('./ShuntLab-Offline.html',import.meta.url),'utf8');
@@ -392,7 +393,7 @@ test('The hosted page, imported modules and standalone download identify the sam
  assert.ok(page.includes('href="ShuntLab-Offline.html?v='+version+'"'));
  assert.ok(page.includes('src="app.js?v='+version+'"'));
  const {imports}=JSON.parse(page.match(/<script type="importmap">(.+?)<\/script>/)[1]);
- for(const name of ['model','icons','references','plot','reading']){
+ for(const name of ['model','icons','references','plot','reading','course','trends']){
   const path='./'+name+'.js';
   assert.equal(imports[path],path+'?v='+version);
  }
@@ -695,3 +696,88 @@ test('Head, pulse and VP plots retain selected values including arbitrary pressu
  near(sample(a2,plots[1],30),25/simulate(base).total);
  near(sample(a2,plots[1],55),50/simulate(base).total);
 }));
+import {solveCourse,courseDefaults,limits,resting,setTotals} from './course.js';
+const runTrend=(s={},t=30)=>solveCourse({...base,...s},t);
+test('Neutral totals, offsets and linked closing endpoints apply exactly once',()=>{
+ for(const [angle,w] of [[0,0],[30,.5],[90,1]]){
+  const r=runTrend({angle,splitClose:true});
+  near(r.lim.opening,5+20*w);near(r.lim.closing,3+20*w);
+ }
+ const s=runTrend({retro:true,pillow:20,offset:10,splitClose:true,parallelClose:false,close90:19});
+ near(s.lim.opening,15);near(s.lim.closing,11);
+ near(runTrend({angle:90,retro:true,erectFlex:30,splitClose:true}).lim.closing,3+10*Math.sqrt(3));
+ const totals=setTotals(base,2,22);near(totals.open,2);near(totals.g0,0);near(totals.g90,20);
+ assert.throws(()=>setTotals(base,2,70));
+});
+test('CSF storage alone predicts 9.90 mL at 30 min and inverse compliance scaling',()=>{
+ for(const compliance of [.3,1,3,10]){
+  const r=runTrend({nativeOn:false,shuntOn:false,compliance});
+  near(r.last.volume,129.9);near(r.last.p,10+9.9/compliance);
+  near(r.at(11).volume,123.63);near(r.last.shunted,0);
+ }
+});
+test('Native absorption follows the one-way Davson relation and a known exponential',()=>{
+ const r=runTrend({shuntOn:false,prox:18,rout:10,sinus:4,compliance:2});
+ for(const z of r.samples)near(z.p,7.3+(18-7.3)*Math.exp(-z.t/20));
+ const q=runTrend({shuntOn:false,prox:3,production:.5});
+ near(q.at(4).p,5);near(q.at(4).absorbed,0);
+ near(q.at(14).p,12.5-7.5*Math.exp(-10/15));
+});
+test('Hysteretic opening and closure times and open branch match analytic solutions',()=>{
+ const a=runTrend({prox:4,nativeOn:false,splitClose:true}),R=a.m.total;
+ assert.equal(a.events.length,1);near(a.events[0].t,1/.33);
+ near(a.at(2).p,4.66);near(a.at(2).flow,0);
+ const eq=3+.33*R;
+ near(a.at(10).p,eq+(5-eq)*Math.exp(-(10-1/.33)/R));
+ const b=runTrend({splitClose:true,sinus:0,rout:5});
+ const k=1/5+1/R,peq=(.33+3/R)/k,t=Math.log((10-peq)/(3-peq))/k;
+ near(b.events[0].t,t);near(b.at(t+2).p,1.65+1.35*Math.exp(-2/5));
+ assert.equal(b.last.status,'Closed');near(b.last.flow,0);
+});
+test('Starting state only matters inside a closing gap. Reopening is pressure dependent',()=>{
+ const s={prox:4,production:0,nativeOn:false,splitClose:true};
+ near(runTrend(s).last.p,4);near(runTrend({...s,priorOpen:true}).last.p,3+Math.exp(-30/simulate(base).total));
+ near(runTrend({...s,prox:2,priorOpen:true}).last.p,2);near(runTrend({...s,prox:10}).start.flow,7/simulate(base).total);
+});
+test('No history gap recovers steady flow at the starting pressure even with VP or ASD',()=>{
+ for(const angle of [0,30,90])for(const vp of [false,true])for(const asd of [false,true])for(const position of [0,10,55,100]){
+  const s={...base,angle,vp,asd,position,pelvis:true,extra:.1,prox:20};
+  near(runTrend(s).start.flow,simulate(s).flow);
+  const r=runTrend({...s,vals:true,pulse:true,retro:true,pillow:0,erectFlex:0});
+  near(r.P0,simulate(s).proximal);near(r.start.flow,simulate(s).flow);
+ }
+});
+test('Finite compartment stops at depletion. A singular ASD reports a balancing average',()=>{
+ const r=runTrend({angle:90,volume:.2});
+ assert.ok(r.end>0&&r.end<1&&r.stopped);near(r.last.volume,0);near(r.at(30).volume,0);
+ const q=runTrend({prox:22,asd:true,position:0,tissue:5,angle:90,extra:0,nativeOn:false},90);
+ near(q.last.p,30);near(q.last.flow,.33);assert.ok(q.boundary);
+});
+test('Reject incompatible closing pressure, invalid compliance, volume, time and production',()=>{
+ for(const s of [{compliance:0},{volume:-1},{production:NaN},{rout:0},{splitClose:true,close0:6},{splitClose:true,parallelClose:false,close90:26}]){
+  assert.throws(()=>runTrend(s),RangeError);
+ }
+ assert.throws(()=>runTrend({},Infinity));
+});
+test('Conservation and stability in 5000 seeded time courses with tilt, absorption and valve state',()=>{
+ let seed=32121;
+ const u=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/2**32);
+ for(let j=0;j<5000;j++){
+  const s={...base,angle:u()*90,offset:180*u()-90,retro:u()>.5,pillow:90*u(),erectFlex:90*u(),
+   vp:u()>.5,pelvis:u()>.5,asd:u()>.5,position:j%4===0?0:j%4===1?100:u()*100,tissue:25*u(),
+   extra:j%2?u()*3:0,g0:10*u(),g90:50*u(),open:15*u(),dia:.5+1.5*u(),len:10+150*u(),mu:.5+1.5*u(),
+   initial:u()*80-30,followICP:false,shuntOn:u()>.1,nativeOn:u()>.2,splitClose:u()>.25,parallelClose:false,priorOpen:u()>.5,
+   production:2*u(),volume:.1+160*u(),compliance:.01+5*u(),sinus:20*u()-5,rout:.1+50*u()};
+  s.close0=u()*(s.open+s.g0);s.close90=u()*(s.open+s.g90);
+  const r=runTrend(s,1+239*u());
+  let last;
+  for(const z of r.samples){
+   assert.ok(Number.isFinite(z.p+z.volume+z.produced+z.absorbed+z.shunted+z.flow));
+   assert.ok(z.volume>=0&&z.flow>=0&&z.native>=0);
+   near(z.volume-r.V0,z.produced-z.absorbed-z.shunted,1e-7);
+   near(z.p-r.P0,(z.volume-r.V0)/s.compliance,1e-7);
+   if(last)assert.ok(z.shunted>=last.shunted-1e-7&&z.absorbed>=last.absorbed-1e-7);
+   last=z;
+  }
+ }
+});

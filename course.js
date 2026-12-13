@@ -1,0 +1,154 @@
+// One well-mixed cranial CSF compartment. Pressure is in cmH2O, volume
+// in mL and time in min. This model describes a trend at fixed posture.
+import {simulate} from './model.js';
+export const courseDefaults={initial:10,followICP:true,volume:120,production:.33,
+ compliance:1,nativeOn:true,sinus:5,rout:15,shuntOn:true,
+ splitClose:false,close0:3,close90:23,parallelClose:true,priorOpen:false};
+export const courseBounds={
+ initial:[-60,100],volume:[.1,2000],production:[0,5],compliance:[.01,50],
+ sinus:[-40,60],rout:[.1,500],close0:[0,95],close90:[0,95],duration:[.1,240]
+};
+export function limits(s,m){
+ const o0=s.open+s.g0,o90=s.open+s.g90;
+ const c0=s.splitClose?s.close0:o0;
+ const c90=s.splitClose?(s.parallelClose?o90-(o0-c0):s.close90):o90;
+ const valid=Number.isFinite(c0+c90)&&c0>=0&&c0<=o0+1e-10&&c90>=-1e-10&&c90<=o90+1e-10;
+ const closing=valid?Math.min(m.threshold,Math.max(0,c0+(c90-c0)*m.weight)):null;
+ return {o0,o90,c0,c90:Math.abs(c90)<1e-10?0:c90,opening:m.threshold,closing,valid};
+}
+// Total endpoints are just another way to enter the same two thresholds.
+// Keep fixed DP unchanged whenever possible. Disallow impossible decompositions.
+export function setTotals(s,low,high){
+ const minDP=Math.max(0,low-60,high-60),maxDP=Math.min(35,low,high);
+ if(!Number.isFinite(low+high)||minDP>maxDP)throw RangeError('Use totals from 0 to 95 cmH₂O with a difference of at most 60 cmH₂O.');
+ const open=Math.min(maxDP,Math.max(minDP,s.open));
+ return {open,g0:Math.min(60,low-open),g90:Math.min(60,high-open)};
+}
+function validateCourse(s,duration){
+ for(const [key,[lo,hi]] of Object.entries(courseBounds)){
+  const x=key==='duration'?duration:s[key];
+  if(!Number.isFinite(x)||x<lo||x>hi)throw RangeError('Check '+key+' within '+lo+' to '+hi+'.');
+ }
+ for(const k of Object.keys(courseDefaults))if(typeof courseDefaults[k]==='boolean'&&typeof s[k]!=='boolean')throw TypeError('Invalid '+k+' option.');
+}
+export function resting(s){
+ return simulate({...s,vals:false,pulse:false,probe:undefined});
+}
+export function solveCourse(input,duration=30){
+ const s={...courseDefaults,...input};
+ validateCourse(s,duration);
+ const m=resting(s),lim=limits(s,m);
+ if(!lim.valid)throw RangeError('Each closing pressure must lie between zero and its opening pressure. Check both endpoints or unlink the closing gaps.');
+ const C=s.compliance,F=s.production,V0=s.volume,P0=s.followICP?m.proximal:s.initial;
+ const H=m.height-m.distal,R=m.total,U=m.upstream;
+ // a and b are effective ICP intercepts of the open-branch flow lines.
+ const a=lim.closing-H,b=lim.closing+s.tissue-m.drop,on=lim.opening-H;
+ const floor=P0-V0/C;
+ const cross=R>U?b+(b-a)*U/(R-U):Infinity;
+ const knots=[floor];
+ if(s.shuntOn){
+  knots.push(a,on);
+  if(s.asd){
+   knots.push(b);
+   if(U>0&&cross>Math.max(a,b)&&Number.isFinite(cross))knots.push(cross);
+  }
+ }
+ if(s.nativeOn)knots.push(s.sinus);
+ const ordered=[...new Set(knots)].sort((x,y)=>x-y);
+ const events=[],segments=[];
+ let p=P0,t=0,absorbed=0;
+ const hysteresis=on>a+1e-10;
+ let open=s.shuntOn&&(p>on||(hysteresis&&(p===on||p>a&&s.priorOpen)));
+ const absorption=x=>s.nativeOn?Math.max(0,x-s.sinus)/s.rout:0;
+ const through=(x,isOpen)=>{
+  if(!isOpen||x<=a||(s.asd&&x<=b))return 0;
+  const free=(x-a)/R;
+  return s.asd&&U>0?Math.min(free,(x-b)/U):free;
+ };
+ const tolerance=1e-12;
+ let stopped='',boundary=false;
+ // dP/dt=(F-N-Q)/C. N and Q are affine between breakpoints.
+ // Use an exponential solution on each segment and localise the next event
+ // with log1p. The graph sample count never enters the integration.
+ for(let step=0;t<duration&&step<64;step++){
+  let q=through(p,open),n=absorption(p),diff=F-n-q;
+  if(p===floor&&diff<=0){stopped='The model reached zero CSF volume.';break}
+  if(s.shuntOn&&!open&&p===on&&diff>0){
+   open=true;events.push({t,kind:'Opened',p});
+   q=through(p,true);diff=F-n-q;
+  }else if(open&&p===a&&diff<=0){
+   open=false;events.push({t,kind:'Closed',p});q=0;diff=F-n;
+  }
+  // A singular ideal ASD has a jump from zero to free flow. Do not
+  // integrate through a discontinuity with opposed one-sided velocities.
+  let sliding=false;
+  if(open&&s.asd&&U===0&&p===b&&diff>0){
+   const right=Math.max(0,(p-a)/R);
+   if(diff<=right){sliding=true;boundary=true;q=diff;diff=0}
+   else{q=right;diff-=right}
+  }
+  const direction=Math.abs(diff)<tolerance?0:Math.sign(diff);
+  const next=direction>0?ordered.find(x=>x>p):direction<0?ordered.filter(x=>x<p).at(-1):undefined;
+  const probe=next===undefined?p+direction:(next+p)/2;
+  const gn=s.nativeOn&&probe>s.sinus?1/s.rout:0;
+  let gq=0;
+  if(open&&probe>a&&(!s.asd||probe>b)){
+   const cap=s.asd&&U>0&&(probe-b)*R<(probe-a)*U;
+   gq=cap?1/U:1/R;
+  }
+  const k=(gn+gq)/C,rate=direction?diff/C:0;
+  let hit=Infinity;
+  if(direction&&next!==undefined){
+   const lin=(next-p)/rate;
+   if(k===0)hit=lin;
+   else if(k*lin<1)hit=-Math.log1p(-k*lin)/k;
+  }
+  const rem=duration-t,atKnot=hit<=rem;
+  const dt=atKnot?hit:rem,end=atKnot?nextTime(t,dt,duration):duration;
+  if(!(end>t)&&!atKnot)throw Error('Integration made no progress.');
+  const seg={start:t,end,p,open,n,q,gn,rate,k,absorbed,sliding};
+  const last=stateIn(seg,dt);
+  p=atKnot?next:last.p;
+  if(!Number.isFinite(p+last.absorbed))throw Error('Non-finite integration result.');
+  absorbed=last.absorbed;t=end;
+  segments.push(seg);
+  if(!atKnot)break;
+  if(p===floor){stopped='The model reached zero CSF volume.';break}
+  if(s.shuntOn&&direction>0&&!open&&p===on){open=true;events.push({t,kind:'Opened',p})}
+  if(direction<0&&open&&p===a){open=false;events.push({t,kind:'Closed',p})}
+ }
+ if(!stopped&&t<duration)throw Error('Too many valve events. Shorten the interval or check the inputs.');
+ function nextTime(time,delta,limit){return Math.min(limit,time+delta)}
+ function stateIn(z,h){
+  const x=z.k*h;
+  const change=x===0?z.rate*h:z.rate*(-Math.expm1(-x))/z.k;
+  const integral=x<1e-4?z.rate*h*h*(.5-x/6+x*x/24-x*x*x/120):(z.rate*h-change)/z.k;
+  return {p:z.p+change,absorbed:z.absorbed+Math.max(0,z.n*h+z.gn*integral)};
+ }
+ function at(time){
+  if(!Number.isFinite(time))throw RangeError('Invalid time.');
+  const u=Math.max(0,Math.min(time,t));
+  const seg=segments.find(z=>u<z.end)||segments.at(-1);
+  const v=u===t?{p,absorbed}:stateIn(seg,u-seg.start);
+  const isOpen=u===t?open:seg.open;
+  const volume=Math.max(0,V0+C*(v.p-P0));
+  const shunted=s.shuntOn?Math.max(0,F*u-(volume-V0)-v.absorbed):0;
+  return {t:u,p:v.p,volume,produced:F*u,absorbed:v.absorbed,shunted,
+   flow:seg.sliding?seg.q:through(v.p,isOpen),native:absorption(v.p),
+   status:!s.shuntOn?'Off':seg.sliding?'ASD balance':isOpen?'Open':'Closed'};
+ }
+ const times=new Set([0,t,...events.map(e=>e.t)]);
+ for(let j=1;j<240;j++)times.add(t*j/240);
+ // Include fast initial transients even on four-hour charts.
+ for(const z of segments){
+  times.add(z.start);
+  if(z.k>0&&z.rate)for(let j=1;j<=96;j++){
+   const atTime=z.start+j/(8*z.k);
+   if(atTime>=z.end)break;
+   times.add(atTime);
+  }
+ }
+ const samples=[...times].sort((l,r)=>l-r).map(at);
+ return {s,m,lim,duration,P0,V0,events,samples,at,end:t,stopped,boundary,
+   start:at(0),last:at(t),activation:on,closure:a};
+}
