@@ -1,4 +1,4 @@
-# ShuntLab 1.4.2
+# ShuntLab 1.4.3
 
 An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrodynamics, developed with **Dr Ganesalingam Narenthiran** · [g_narenthiran@hotmail.com](mailto:g_narenthiran@hotmail.com) · 13 December 2026
 
@@ -9,6 +9,14 @@ An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrody
 For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, 27 simulator graphs, two time-course charts, 21 worked examples and 21 references. No installation or internet connection is required.
 
 Choose **Load scenario → Flat vs upright** to see how a 50 cm vertical drop and a 20 cmH₂O gravitational threshold change the driving pressure. Edit configurations A and B independently. Select a graph axis to vary one parameter while the others stay fixed. The markers indicate the values selected in the controls. Export the results and curve data as CSV or the chart as SVG.
+
+## Version 1.4.3
+
+- The VP check uses the rigid tip distance √[(H + z₉₀)² + z₀²] for either sign of the supine offset. The signed pressure head still uses the vertical projection.
+- With separate opening and closing, a previously closed valve at exact opening starts closed if pressure is stationary or falling. Rising pressure opens it at time zero.
+- Under **Valves & ASD**, enable the anti-siphon device. **Gravity unit after ASD** changes which pressure loads reach the diaphragm. **Set vertical drop separately** lets you model a nonuniform route. The defaults preserve the previous routing. Settings carry into the graphs, time course and exports.
+- **Calculation** and the comparison table show tube speed, dynamic pressure and approximate laminar entrance length. Pulse mode adds Womersley number and inertial scales. These estimates help judge the limitations of quasi-steady flow. They do not correct the flow or predict device performance.
+- Regression tests cover both signs of the pelvic offset, valve history at threshold, component order, independently set drop, segment lengths and graph output. The independent SI calculation now varies routing and verifies the VP distance.
 
 ## Version 1.4.2
 
@@ -32,7 +40,7 @@ Open [ICP & volume](https://rasan17.github.io/shunts/#course) to compare the tim
 
 Set combined opening pressures for neutral supine and erect alignment. These are the sums of fixed differential pressure and gravitational load, shared with the instantaneous simulator. For the idealised standalone gravity component set its horizontal load to zero. At an effective inclination α from horizontal, O = O₀ + (O₉₀ − O₀) w, where w = max(0, sin α) within the model’s orientation range. At 30° the 5/25 cmH₂O pair gives 15 cmH₂O. Implant angle and head flexion change α.
 
-By default closing and opening coincide. Enable **Separate closing pressures** to set a common gap or edit both closing endpoints independently. Closing K uses the same angular weighting. For O > K, the valve opens when drive reaches O and closes when drive falls to K. The prior valve state matters between these values. While open, forward flow follows max(0, drive − K)/R, subject to the model’s diaphragm limit. This is an illustrative hysteresis law. The instantaneous and cardiac plots continue to use opening pressure alone.
+By default closing and opening coincide. Enable **Separate closing pressures** to set a common gap or edit both closing endpoints independently. Closing K uses the same angular weighting. For O > K, the valve opens when rising drive reaches O and closes when drive falls to K. The prior valve state matters between these values. While open, forward flow follows max(0, drive − K)/R, subject to the model’s diaphragm limit. This is an illustrative hysteresis law. The instantaneous and cardiac plots continue to use opening pressure alone.
 
 ### Pressure and volume balance
 
@@ -129,9 +137,11 @@ ShuntLab treats the inlet and outlet as reservoirs with imposed pressures at eac
 
 At zero offset and zero neck contribution the body and valve tilt together. The gravitational response extends the ideal sine law in [Huang et al. (2022)](https://doi.org/10.1016/j.bj.2021.08.001). The pressure-sensitive device is an educational approximation. [Francel et al. (2001)](https://doi.org/10.1007/s003810000415) measured position effects in specific valve assemblies. Those data do not calibrate this model.
 
-Without an ASD, Q = Q₀. With an ASD at fraction f, both the upstream tubing resistance and the tip-to-device vertical drop scale with f. The diaphragm follows both valves and limits its inlet pressure from falling below the chosen external pressure.
+Without an ASD, Q = Q₀. The fraction f of tubing before the diaphragm sets its share of resistance. The fraction u of the total signed drop defaults to f. It can be set separately, for instance to explore extra coiled tubing distal to the diaphragm. In linked mode u also sets the share of the full tip distance. In manual mode only vertical distances are checked. Each segment must fit its tubing.
 
-- M = P<sub>proximal</sub> + ρgfh − P<sub>opening</sub> − P<sub>gravity</sub> − P<sub>external</sub>
+P<sub>up</sub> is the combined opening threshold by default. When gravity follows the diaphragm, only fixed DP is deducted upstream. Added valve resistance stays upstream in both layouts. The full opening threshold in Q₀ is unchanged. For the time course, substitute closing pressure K on the open branch. With gravity downstream the upstream part is max(0, K − G), assigning the opening–closing gap to fixed DP first. This split cannot be inferred from the combined pressures alone.
+
+- M = P<sub>proximal</sub> + ρguh − P<sub>up</sub> − P<sub>external</sub>
 - R<sub>up</sub> = R<sub>open valve</sub> + f R<sub>tube</sub>
 - For positive R<sub>up</sub>, Q = min(Q₀, max(0, M) / R<sub>up</sub>). At zero upstream resistance, Q is Q₀ for positive M and zero otherwise.
 

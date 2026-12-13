@@ -50,23 +50,27 @@ def solve(s):
     ripple=s['pp']/2*math.cos(math.tau*s['time']/(60/s['bpm'])-math.pi/2) if s.get('pulse') else 0
     up+=pa*ripple
     f=s['position']/100
+    v=s['dropShare']/100 if s['asd'] and s.get('independentDrop') else f
+    # Move the gravity load to the outlet side of the pressure inequalities.
+    downstream=(threshold-s['open'])*pa if s['asd'] and s.get('gravityAfter') else 0
+    available=up+downstream
     free=max(0,up+head-end)/(r+rv)
     wall=s['tissue']*pa
     # A flow is feasible iff pressure just before the diaphragm can supply
     # both the downstream fluid and (when enabled) the external reference.
     low=0.0
     high=0.01 # m^3/s, far above all in-range flows
-    if not (s['asd'] and up+f*head<=wall+1e-11):
+    if not (s['asd'] and available+v*head<=wall+1e-11):
         for _ in range(75):
             q=(low+high)/2
-            pin=up+head*f-q*(r*f+rv)
-            pout=end-head*(1-f)+q*r*(1-f)
+            pin=available+head*v-q*(r*f+rv)
+            pout=end+downstream-head*(1-v)+q*r*(1-f)
             if pin>=pout and (not s['asd'] or pin>=wall): low=q
             else: high=q
     speed=low/(math.pi*radius**2)
     return dict(flow=low*6e7,hour=low*3.6e9,free=free*6e7,tube=r/(6e7*pa),
                 total=(r+rv)/(6e7*pa),net=(up+head-end)/pa,height=h*100,
-                proximal=up/pa+threshold,distal=end/pa,threshold=threshold,margin=(up+f*head-wall)/pa,
+                proximal=up/pa+threshold,distal=end/pa,threshold=threshold,margin=(available+v*head-wall)/pa,drop=v*h*100,
                 re=2*radius*1000*speed/viscosity,velocity=speed,verticalAngle=vertical,flexion=flex,pulsation=ripple)
 
 seed=13122026
@@ -79,6 +83,10 @@ def batch(states):
     for s,m in zip(states,results):
         n+=1
         assert all(v is not None and math.isfinite(v) for v in m.values())
+        if s.get('vp'):
+            expected=math.sqrt((s['refSpan']+s['depth90'])**2+s['depth0']**2) if s['pelvis'] else s['refSpan']
+            assert math.isclose(m['tipSpan'],expected,abs_tol=1e-10)
+            assert m['spanInvalid']==(expected>s['len']+1e-9)
         ref=solve(s)
         for k,v in ref.items():
             e=abs(m[k]-v)
@@ -106,6 +114,7 @@ with (out/'examples.csv').open('w',newline='') as f:
 def state(i):
     s={x['id']:gen.uniform(x['min'],x['max']) for x in fields}
     s.update(linked=bool(i&1),asd=bool(i&2),distLinked=bool(i&16))
+    s.update(gravityAfter=bool(i&256),independentDrop=bool(i&512),dropShare=gen.uniform(0,100))
     if i%8>=4:
         s.update(prox=gen.uniform(5,35),dist=gen.uniform(-10,5),open=gen.uniform(0,8),
             g0=gen.uniform(0,5),g90=gen.uniform(5,25),tissue=gen.uniform(0,12),

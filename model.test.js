@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {base,simulate,beatSummary,vpFields,motionFields,neckAngle,cases,plots,sample,fields,HG,axisValue,display,flags,release,inputRange,inputValue,inputText,roundingRisk} from './model.js';
+import {base,simulate,beatSummary,flowScales,vpFields,motionFields,neckAngle,cases,plots,sample,fields,HG,axisValue,display,flags,release,inputRange,inputValue,inputText,roundingRisk} from './model.js';
 import {refs,ris} from './references.js';
 const near=(a,b,tol=1e-9)=>assert.ok(Math.abs(a-b)<tol,'Expected '+b+', got '+a);
 const check=(x)=>simulate({...base,...x});
@@ -551,7 +551,7 @@ test('Pelvis changes local IAP and gravity once, with independent catheter geome
  near(check({...s,transmission:120}).net,-1);
  near(check({...s,angle:0,depth0:6}).distal,11);
  assert.equal(check({...s,angle:0,depth0:6}).spanInvalid,true);
- assert.equal(check({...s,angle:0,depth0:-6}).spanInvalid,false);
+ assert.equal(check({...s,angle:0,depth0:-6}).spanInvalid,true);
  assert.equal(check({...s,angle:0,len:59}).spanInvalid,true);
  near(check({...s,angle:0,vp:false}).flow,simulate(base).flow);
 });
@@ -648,7 +648,7 @@ test('Analytic rectification, constant flow branches and frequency invariance',(
 });
 test('Beat averages agree with independent time sampling, including diaphragm branch changes',()=>{
  const N=65536;
- for(const change of [{},{asd:true,position:100,tissue:2},{asd:true,position:36,tissue:2,extra:1},
+ for(const change of [{},{asd:true,angle:90,gravityAfter:true,independentDrop:true,dropShare:11},{asd:true,position:100,tissue:2},{asd:true,position:36,tissue:2,extra:1},
    {asd:true,position:0,tissue:4.4},{vp:true,pelvis:true,asd:true,position:73,tissue:3,angle:37,retro:true},
    {vp:true,vals:true,effort:12,asd:true,tissue:1,position:15,angle:90,retro:true,offset:19}]){
   const s={...base,...change,pulse:true,pp:18.3};
@@ -735,7 +735,7 @@ test('Hysteretic opening and closure times and open branch match analytic soluti
  near(b.events[0].t,t);near(b.at(t+2).p,1.65+1.35*Math.exp(-2/5));
  assert.equal(b.last.status,'Closed');near(b.last.flow,0);
 });
-test('Starting state only matters inside a closing gap. Reopening is pressure dependent',()=>{
+test('Prior state inside a closing gap. Reopening is pressure dependent',()=>{
  const s={prox:4,production:0,nativeOn:false,splitClose:true};
  near(runTrend(s).last.p,4);near(runTrend({...s,priorOpen:true}).last.p,3+Math.exp(-30/simulate(base).total));
  near(runTrend({...s,prox:2,priorOpen:true}).last.p,2);near(runTrend({...s,prox:10}).start.flow,7/simulate(base).total);
@@ -766,6 +766,7 @@ test('Conservation and stability in 5000 seeded time courses with tilt, absorpti
  for(let j=0;j<5000;j++){
   const s={...base,angle:u()*90,offset:180*u()-90,retro:u()>.5,pillow:90*u(),erectFlex:90*u(),
    vp:u()>.5,pelvis:u()>.5,asd:u()>.5,position:j%4===0?0:j%4===1?100:u()*100,tissue:25*u(),
+   gravityAfter:u()>.5,independentDrop:u()>.5,dropShare:100*u(),
    extra:j%2?u()*3:0,g0:10*u(),g90:50*u(),open:15*u(),dia:.5+1.5*u(),len:10+150*u(),mu:.5+1.5*u(),
    initial:u()*80-30,followICP:false,shuntOn:u()>.1,nativeOn:u()>.2,splitClose:u()>.25,parallelClose:false,priorOpen:u()>.5,
    production:2*u(),volume:.1+160*u(),compliance:.01+5*u(),sinus:20*u()-5,rout:.1+50*u()};
@@ -927,4 +928,89 @@ test('Strain reports the signed difference before the diaphragm at fixed posture
  const s={vp:true,asd:true,position:10,tissue:8,icpRise:20,iapRise:20};
  const a=check(s),b=check({...s,vals:true});
  near(a.flow,0);near(a.net,b.net);near(b.margin-a.margin,20);assert.ok(b.flow>0);
+});
+test('Rigid VP distance is independent of tilt and the sign of the supine component',()=>{
+ const span=Math.sqrt(60**2+30**2);
+ for(const depth0 of [-30,30])for(let angle=0;angle<=90;angle++){
+  const s={vp:true,pelvis:true,refSpan:40,depth90:20,depth0,len:62,angle};
+  const m=check(s);
+  near(m.tipSpan,span);near(m.height,60*Math.sin(angle*Math.PI/180)+depth0*Math.cos(angle*Math.PI/180));
+  assert.ok(m.impossible&&m.spanInvalid);
+  assert.match(flags(s,m).join(),/Straight-line VP tip distance .67.08/);
+  assert.ok(!check({...s,len:span}).impossible);
+  assert.ok(!check({...s,pelvis:false}).impossible);
+  assert.ok(!check({...s,probe:{key:'height',x:2}}).impossible);
+ }
+});
+test('At opening equality the prior state and closed-branch trend determine the first segment',()=>{
+ const s={prox:5,splitClose:true,close0:3,sinus:0,rout:5,priorOpen:false};
+ for(const production of [0,.33,1]){
+  const r=runTrend({...s,production});
+  assert.equal(r.start.status,'Closed');near(r.start.flow,0);
+  assert.equal(r.events.length,0);near(r.last.p,5*production+(5-5*production)*Math.exp(-6));
+  const o=runTrend({...s,production,priorOpen:true});
+  assert.equal(o.start.status,'Open');near(o.start.flow,2/check().total);
+ }
+ const rising=runTrend({...s,production:1.1});
+ assert.equal(rising.start.status,'Open');near(rising.start.flow,2/check().total);
+ assert.deepEqual(rising.events[0],{kind:'Opened',t:0,p:5});
+ const nominal=runTrend({...s,production:.33,sinus:.05,rout:15});
+ assert.equal(nominal.start.status,'Closed');near(nominal.last.p,5);
+ assert.equal(runTrend({...s,priorOpen:true,prox:3}).start.status,'Closed');
+});
+test('Only the upstream pressure load enters the diaphragm margin, even with separate closing',()=>{
+ const s={...base,asd:true,angle:90};
+ const pre=simulate(s),post=check({...s,gravityAfter:true});
+ near(pre.margin,-10);near(pre.flow,0);near(post.margin,10);near(post.flow,35/pre.total);
+ near(post.free,pre.free);near(post.net,pre.net);near(post.upstream,pre.upstream);
+ for(const gravityAfter of [true,false])for(const independentDrop of [true,false]){
+  const v={...s,gravityAfter,independentDrop,dropShare:16,tissue:11,extra:.3};
+  near(runTrend(v).start.flow,simulate(v).flow);
+  const t=runTrend({...v,splitClose:true});
+  const up=gravityAfter?3:23;
+  near(t.upstreamClosing,up);
+  near(t.start.flow,Math.min(37/(pre.tube+.3),Math.max(0,10+(independentDrop?8:10)-11-up)/(.3+.2*pre.tube)));
+  assert.ok(t.maxResidual<1e-7);
+ }
+ const q=runTrend({...s,splitClose:true,parallelClose:false,close90:10,gravityAfter:true});
+ near(q.upstreamClosing,0);
+ near(check({...s,asd:false,gravityAfter:true}).flow,pre.free);
+});
+test('Separate drop models spare tubing and checks both segment lengths',()=>{
+ const s={asd:true,angle:90,len:100,span:50,position:20,independentDrop:true,dropShare:35};
+ const a=check(s),b=check({...s,independentDrop:false});
+ near(a.drop,17.5);near(b.drop,10);near(a.upstream,b.upstream);near(a.margin-b.margin,7.5);
+ assert.ok(!a.impossible);assert.ok(check({...s,dropShare:41,angle:0}).segmentInvalid);
+ assert.ok(check({...s,position:80,dropShare:59}).segmentInvalid);
+ assert.ok(!check({...s,position:80,dropShare:60}).segmentInvalid);
+ assert.ok(!check({...s,position:0,asd:false}).impossible);
+ near(check({...s,linked:false,height:-20}).drop,-7);
+ for(const dropShare of [-1,101,NaN])assert.throws(()=>check({...s,dropShare}),RangeError);
+ for(const key of ['independentDrop','gravityAfter'])assert.throws(()=>check({[key]:1}),TypeError);
+});
+test('Routing choices propagate through charts, curve data and SVG captions',()=>withChart(({draw,curveRows,imageString})=>{
+ const s={...base,asd:true,angle:50,offset:25,independentDrop:true,dropShare:25,gravityAfter:true};
+ const states=[s,{...s,gravityAfter:false,retro:true,pillow:5,erectFlex:35}];
+ for(const axis of [0,3,7,11,16]){
+  draw(states,axis,'cmH₂O',1,[true,true]);
+  const rows=curveRows().slice(1);
+  assert.ok(rows.length>=241);
+  for(const [x,a,b] of rows){
+   near(a,sample(states[0],plots[axis],x),1e-6);
+   near(b,sample(states[1],plots[axis],x),1e-6);
+  }
+  assert.match(imageString(),/DP → ASD → G/);
+ }
+}));
+test('Flow scale estimates are consistent with SI units and do not change the steady or beat laws',()=>{
+ const s={...base,angle:90,g90:0,pulse:true,pp:0};
+ const m=simulate(s),z=flowScales(s,m);
+ near(z.womersley,2.009773757);near(z.inertiaMs,64.285714286);
+ near(z.inertiaRatio,z.womersley**2/8);near(z.dynamicHead,1.702717132);
+ near(z.entryLength,5.944030714);near(m.flow,check({...s,pulse:false}).flow);
+ const w={...s,dia:2};
+ near(flowScales(w,simulate(w)).inertiaRatio,1.40249672);
+ assert.equal(flowScales(w,simulate(w)).entryLength,undefined);
+ assert.equal(flowScales(base,simulate(base)).inertiaRatio,undefined);
+ near(beatSummary({...s,pp:3}).flowMean,beatSummary({...s,pp:3,bpm:135}).flowMean);
 });

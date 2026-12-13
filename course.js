@@ -53,7 +53,10 @@ export function solveCourse(input,duration=30){
  const C=s.compliance,F=s.production,V0=s.volume,P0=s.followICP?m.proximal:s.initial;
  const H=m.height-m.distal,R=m.total,U=m.upstream;
  // a and b are effective ICP intercepts of the open-branch flow lines.
- const a=lim.closing-H,b=lim.closing+s.tissue-m.drop,on=lim.opening-H;
+ // With gravity downstream, assign the opening–closing gap first to DP,
+ // then to gravity. The two component gaps cannot be inferred from totals.
+ const upstreamClosing=s.asd&&s.gravityAfter?Math.max(0,Math.min(s.open,lim.closing-m.gravity)):lim.closing;
+ const a=lim.closing-H,b=upstreamClosing+s.tissue-m.drop,on=lim.opening-H;
  const floor=P0-V0/C;
  const cross=R>U?b+(b-a)*U/(R-U):Infinity;
  const knots=[floor];
@@ -69,7 +72,9 @@ export function solveCourse(input,duration=30){
  const events=[],segments=[];
  let p=P0,t=0,absorbed=0,shunted=0;
  const hysteresis=on>a+1e-10;
- let open=s.shuntOn&&(p>on||(hysteresis&&(p===on||p>a&&s.priorOpen)));
+ // At opening equality, a previously closed valve requires a rising
+ // closed-branch pressure. The event loop below also handles t = 0.
+ let open=s.shuntOn&&(p>on||(hysteresis&&p>a&&s.priorOpen));
  const absorption=x=>s.nativeOn?Math.max(0,x-sinus)/s.rout:0;
  const through=(x,isOpen)=>{
   if(!isOpen||x<=a||(s.asd&&x<=b))return 0;
@@ -84,7 +89,7 @@ export function solveCourse(input,duration=30){
  for(let step=0;t<duration&&step<64;step++){
   let q=through(p,open),n=absorption(p),diff=F-n-q;
   if(p===floor&&diff<=0){stopped='The model reached zero CSF volume.';break}
-  if(s.shuntOn&&!open&&p===on&&diff>0){
+  if(s.shuntOn&&!open&&p===on&&diff>=tolerance){
    open=true;events.push({t,kind:'Opened',p});
    q=through(p,true);diff=F-n-q;
   }else if(open&&p===a&&diff<=0){
@@ -167,5 +172,5 @@ export function solveCourse(input,duration=30){
  const samples=[...times].sort((l,r)=>l-r).map(at);
  const maxResidual=samples.reduce((mx,z)=>Math.max(mx,Math.abs(z.residual)),0);
  return {s,m,lim,duration,P0,V0,sinus,nativeEq,maxResidual,events,samples,at,end:t,stopped,boundary,
-   start:at(0),last:at(t),activation:on,closure:a};
+   start:at(0),last:at(t),activation:on,closure:a,upstreamClosing};
 }

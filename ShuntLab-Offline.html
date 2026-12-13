@@ -610,10 +610,17 @@ dialog::backdrop{background:#0e263e61}
     </div>
     <div class="group">
      <label class="asdTitle"><strong>Anti-siphon device</strong><input type="checkbox" role="switch" id="asd"><span aria-hidden="true"></span></label>
-     <p class="hint">Idealised pressure-sensitive diaphragm after the valves.</p>
+     <p class="hint">Ideal diaphragm. Fixed DP and added resistance always precede it.</p>
      <div id="asdControls" hidden>
+      <label class="checkline"><input type="checkbox" id="gravityAfter">Gravity unit after ASD</label>
+      <p class="hint" id="deviceOrder"></p>
       <div id="placement"></div>
       <div class="ends"><span>Inlet</span><span>Outlet</span></div>
+      <label class="checkline"><input type="checkbox" id="independentDrop" aria-controls="dropControls">Set vertical drop separately</label>
+      <div id="dropControls" hidden>
+       <div id="dropFields"></div>
+       <p class="hint">Set how much of the total drop occurs before the ASD. Tube position still sets upstream resistance.</p>
+      </div>
       <p class="settings" id="locationNow"></p>
       <div id="external"></div>
       <button data-plot="3" class="textbtn viewPlot">Plot flow vs ASD position</button>
@@ -683,7 +690,7 @@ dialog::backdrop{background:#0e263e61}
 <section id="evidence" class="page reading" hidden></section>
 <noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
 </main>
-<footer class="wrap"><span>ShuntLab 1.4.2 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<footer class="wrap"><span>ShuntLab 1.4.3 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
@@ -691,7 +698,7 @@ dialog::backdrop{background:#0e263e61}
 const mod_model=(()=>{
 // Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-const release='ShuntLab 1.4.2';
+const release='ShuntLab 1.4.3';
 function display(x,d=2){
  return (Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d)).replaceAll('-','−');
 }
@@ -702,7 +709,7 @@ const vpDefaults={vp:false,pelvis:false,bmiOn:true,vals:false,
  transmission:100,bmi:25,effort:100,icpRise:30,iapRise:40};
 const motionDefaults={pulse:false,pp:4,bpm:75,time:0.2,retro:false,pillow:20,erectFlex:30};
 const base={...motionDefaults,...vpDefaults,prox:10,dist:0,distLinked:false,dist90:20,offset:0,height:0,span:50,linked:true,angle:0,open:5,g0:0,g90:20,
- len:60,dia:1.2,mu:.7,extra:0,asd:false,position:20,tissue:5};
+ len:60,dia:1.2,mu:.7,extra:0,asd:false,position:20,tissue:5,gravityAfter:false,independentDrop:false,dropShare:20};
 const upright={...base,angle:90};
 const vpUpright={...upright,vp:true};
 const cranial={...base,retro:true,offset:10,pillow:20,erectFlex:20};
@@ -742,7 +749,7 @@ const fields = [
  ['dia','Internal diameter','mm',.5,2,.01,'Lumen diameter. Tube resistance varies as the inverse fourth power of this value.'],
  ['mu','Fluid viscosity','mPa·s',.5,2,.01,'Dynamic viscosity. Bloomfield et al. reported 0.7–1.0 mPa·s at 37 °C under their test conditions.'],
  ['extra','Open-valve resistance','R',0,40,.01,'Linear series resistance upstream of the diaphragm, excluding tubing. Zero models a pure threshold valve.'],
- ['position','ASD position','%',0,100,1,'Distance along the tubing from inlet (0%) to outlet (100%). The same fraction of the vertical drop and tube resistance occurs before the diaphragm. The valves are upstream.'],
+ ['position','ASD position','%',0,100,1,'Distance along the tubing from inlet (0%) to outlet (100%). Sets the share of tube resistance before the diaphragm. By default it also sets the share of vertical drop. The fixed valve and extra resistance always precede the diaphragm.'],
  ['tissue','External pressure','P',-5,25,.1,'Pressure outside the diaphragm, relative to the same reference as the tips. The example value is illustrative. This idealised device limits flow to maintain its inlet at or above this pressure.']
 ].map(([id,label,unit,min,max,step,help])=>({id,label,unit,min,max,step,help}));
 const vpFields=[
@@ -766,7 +773,9 @@ const motionFields=[
  ['pillow','Pillow flexion','°',0,90,1,'Neck flexion relative to a neutral head with the trunk supine. This changes head-mounted valve orientation without changing tip heights.'],
  ['erectFlex','Erect flexion','°',0,90,1,'Forward neck flexion relative to neutral with the trunk vertical, for example while reading. The implant angle remains fixed.']
 ].map(([id,label,unit,min,max,step,help])=>({id,label,unit,min,max,step,help}));
-const parameters=[...fields,...vpFields,...motionFields];
+const dropField={id:'dropShare',label:'Drop to ASD',unit:'%',min:0,max:100,step:1,
+ help:'Fraction of the signed inlet-to-outlet height reached at the diaphragm. A higher share than the tubing fraction can represent extra tubing coiled downstream. The share stays fixed with tilt.'};
+const parameters=[...fields,...vpFields,...motionFields,dropField];
 const motionActive=(s,key)=>['pillow','erectFlex'].includes(key)?s.retro:s.pulse;
 const vpActive=(s,key)=>!!s.vp&&(!['depth0','depth90','transmission'].includes(key)||s.pelvis)&&
  (key!=='bmi'||s.bmiOn)&&(!['effort','icpRise','iapRise'].includes(key)||s.vals);
@@ -814,7 +823,8 @@ function validate(s){
   if(!Number.isFinite(v)||v<f.min||v>f.max)throw new RangeError('Invalid '+f.id+' input.');
  }
   if(s.probe&&(!['prox','dist','height'].includes(s.probe.key)||!Number.isFinite(s.probe.x)||Math.abs(s.probe.x)>500))throw new RangeError('Invalid pressure graph probe.');
- for(const key of ['pulse','retro'])if(s[key]!==undefined&&typeof s[key]!=='boolean')throw new TypeError('Invalid '+key+' flag.');
+ if(s.independentDrop&&(!Number.isFinite(s.dropShare)||s.dropShare<0||s.dropShare>100))throw new RangeError('Invalid dropShare input.');
+ for(const key of ['pulse','retro','independentDrop','gravityAfter'])if(s[key]!==undefined&&typeof s[key]!=='boolean')throw new TypeError('Invalid '+key+' flag.');
  if(s.pulse||s.retro)for(const f of motionFields)if(motionActive(s,f.id)&&(!Number.isFinite(s[f.id])||s[f.id]<f.min||s[f.id]>f.max))throw new RangeError('Invalid '+f.id+' input.');
  if(s.vp!==undefined&&typeof s.vp!=='boolean')throw new TypeError('Invalid VP mode.');
  if(s.vp){
@@ -838,10 +848,12 @@ function vpBoundary(s,t){
  const strainICP=strain*s.icpRise,strainIAP=strain*s.iapRise;
  const proximal=restICP+strainICP,distal=refIAP+bmiDelta+siteDelta+strainIAP;
  const height=baseHeight+z;
- const span=s.pelvis?Math.max(Math.abs(s.depth0),Math.hypot(s.refSpan+s.depth90,Math.max(0,s.depth0))):s.refSpan;
+ // h is a signed projection. The rigid chord has the same length for ±depth0,
+ // even if no posture in the 0–90° sweep projects that entire length vertically.
+ const tipSpan=s.pelvis?Math.hypot(s.refSpan+s.depth90,s.depth0):s.refSpan;
  return {baseHeight,siteDrop:z,restICP,refIAP,bmiDelta,siteDelta,strainICP,strainIAP,strain,strainDrive:strainICP-strainIAP,
   proximal:s.probe?.key==='prox'?s.probe.x:proximal,distal:s.probe?.key==='dist'?s.probe.x:distal,
-  height:s.probe?.key==='height'?s.probe.x:height,spanInvalid:s.probe?.key!=='height'&&span>s.len+1e-9};
+  height:s.probe?.key==='height'?s.probe.x:height,tipSpan,spanInvalid:s.probe?.key!=='height'&&tipSpan>s.len+1e-9};
 }
 // Forward sagittal flexion rotates the head-mounted unit, not the trunk.
 // The linear blend between the two chosen positions is a scenario assumption.
@@ -881,11 +893,14 @@ function simulate(s){
  const gradient=proximal-distal,head=gradient+height;
  const net=snap(head-threshold);
  const free=Math.max(0,net)/total;
- // Idealised diaphragm, downstream of the valves. At positive flow the
+ // Idealised diaphragm, downstream of fixed DP and the extra resistance. At positive flow the
  // inlet pressure must be >= external pressure. No fitted device constants.
- const f=s.position/100,drop=f*height, distance=f*s.len;
+ const f=s.position/100,distance=f*s.len;
+ const dropFraction=s.asd&&s.independentDrop?s.dropShare/100:f;
+ const drop=dropFraction*height;
+ const beforeASD=s.asd&&s.gravityAfter?s.open:threshold;
  const upstream=s.extra+f*tube;
- const margin=snap(proximal+drop-threshold-s.tissue);
+ const margin=snap(proximal+drop-beforeASD-s.tissue);
  // At zero upstream resistance the static margin alone determines patency.
  const flow=!s.asd?free:margin<=0?0:upstream===0?free:Math.min(free,margin/upstream);
  // A positive, unused drive at zero flow does not identify the individual
@@ -894,12 +909,25 @@ function simulate(s){
  const unallocated=flow===0?Math.max(net,0):0;
  const singular=s.asd&&upstream===0;
  const spanInvalid=vp?vp.spanInvalid:s.linked&&s.span>s.len+1e-9;
+ // In linked mode the selected drop share projects the same fraction of
+ // the chord at every angle. In manual mode only vertical bounds are known.
+ const extent=s.probe?.key==='height'?Math.abs(height):vp?vp.tipSpan:s.linked?s.span:Math.abs(height);
+ const segmentInvalid=!!(s.asd&&s.independentDrop&&(dropFraction*extent>distance+1e-9||
+   (1-dropFraction)*extent>s.len-distance+1e-9));
  const velocity=flow/6e7/(Math.PI*(diameter/2)**2);
  const re=1000*velocity*diameter/viscosity;
  return {...vp,meanICP,pulsation,flexion,verticalAngle,proximal,tube,total,gradient,head,threshold,net,flow,hour:60*flow,tubeLoss:tube*flow,
- valveLoss:s.extra*flow,re,velocity,height,gravity,free,drop,distance,upstream,margin,asdLoss,
+ valveLoss:s.extra*flow,re,velocity,dropFraction,beforeASD,segmentInvalid,height,gravity,free,drop,distance,upstream,margin,asdLoss,
  valveAngle,weight,distal,unallocated,singular,spanInvalid,
- impossible:spanInvalid||Math.abs(height)>s.len+1e-9};
+ impossible:spanInvalid||segmentInvalid||Math.abs(height)>s.len+1e-9};
+}
+// Scale estimates only. Do not add them to pressure losses or filter the beat.
+function flowScales(s,m){
+ const d=s.dia/1000,mu=s.mu/1000,rho=1000;
+ const omega=2*Math.PI*(s.pulse?s.bpm:0)/60,tau=rho*d*d/(32*mu);
+ return {dynamicHead:.5*rho*m.velocity**2/PA_CM,
+  ...(m.re>0&&m.re<2000?{entryLength:.05*m.re*d*100}:{}),
+  ...(s.pulse?{womersley:d/2*Math.sqrt(omega*rho/mu),inertiaRatio:omega*tau,inertiaMs:1000*tau}:{})};
 }
 // Over a beat the entire varying inlet pressure appears once in D and M.
 // For x = A sin u the through-flow is piecewise affine in x. Split a
@@ -989,8 +1017,9 @@ function sweep(s,p,x){return simulate(sweepState(s,p,x))}
 function sample(s,plot,x){return sweep(s,plot,x)[plot.y]}
 // The sign controls hydrostatic head. Geometry depends on magnitude only.
 function geometryWarning(m){
- if(m.spanInvalid&&m.baseHeight!==undefined)return 'Maximum VP tip separation over 0–90° exceeds tube length';
+ if(m.spanInvalid&&m.baseHeight!==undefined)return 'Straight-line VP tip distance ('+display(m.tipSpan)+' cm) exceeds tube length';
  if(m.spanInvalid)return 'Upright span exceeds tube length. Linked geometry must also fit at 90°';
+ if(m.segmentInvalid)return 'The selected drop to the ASD requires more tubing on one side of the diaphragm';
  if(!m.impossible)return '';
  return 'Absolute vertical tip separation exceeds tube length (outlet '+(m.height<0?'above':'below')+' inlet)';
 }
@@ -1009,7 +1038,7 @@ function flags(s,m){
  return a;
 }
 
-return {PA_CM,release,display,vpDefaults,motionDefaults,base,cases,fields,vpFields,motionFields,parameters,motionActive,vpActive,inputRange,inputValue,inputText,roundingRisk,vpBoundary,neckAngle,simulate,beatSummary,plots,axisValue,sweepState,sweep,sample,geometryWarning,flags,PA_HG,HG};
+return {PA_CM,release,display,vpDefaults,motionDefaults,base,cases,fields,vpFields,motionFields,parameters,motionActive,vpActive,inputRange,inputValue,inputText,roundingRisk,vpBoundary,neckAngle,simulate,flowScales,beatSummary,plots,axisValue,sweepState,sweep,sample,geometryWarning,flags,PA_HG,HG};
 })();
 const mod_icons=(()=>{
 const icons={
@@ -1250,7 +1279,7 @@ function summary(s){
   (s.retro?', retromastoid, neck '+s.pillow+'/'+s.erectFlex+'° (supine/erect), current flexion '+neckAngle(s)+'°':', body fixed')+
   ', signed axis from vertical '+simulate(s).verticalAngle+'°'+
   (s.pulse?', ICP wave '+s.pp+' cmH₂O peak to peak at '+s.bpm+' bpm, time '+s.time+' s':', cardiac pulse off')+', tube '+s.len+' cm × '+s.dia+
-  ' mm, μ '+s.mu+' mPa·s, extra R '+s.extra+' cmH₂O·min/mL, ASD '+(s.asd?s.position+'% at '+s.tissue+' cmH₂O':'off');
+  ' mm, μ '+s.mu+' mPa·s, extra R '+s.extra+' cmH₂O·min/mL, ASD '+(s.asd?s.position+'% at '+s.tissue+' cmH₂O, '+(s.gravityAfter?'DP → ASD → G':'DP → G → ASD')+', drop '+(s.independentDrop?s.dropShare+'%':'linked'):'off');
 }
 
 function draw(states,index,unit,divisor,visible){
@@ -1300,18 +1329,18 @@ function draw(states,index,unit,divisor,visible){
     // The pelvic depth can contribute both terms, even for an aligned valve.
     const delta=bias*Math.PI/180,g=s.g90-s.g0;
     const z=s.vp&&s.pelvis?s.depth90:0,c=s.vp&&s.pelvis?s.depth0:0;
-    const h=s.vp?s.refSpan+z:s.linked?s.span:0, f=s.position/100;
+    const h=s.vp?s.refSpan+z:s.linked?s.span:0;
     const inlet=s.vp?s.icp90-s.icp0:0;
     const grad=s.vp&&s.pelvis?s.transmission/100:0;
     const outlet=s.vp?s.iap90-s.iap0+grad*z:s.distLinked?s.dist90-s.dist:0;
-    const {total,upstream}=simulate(s);
+    const {total,upstream,dropFraction:f}=simulate(s),uG=s.asd&&s.gravityAfter?0:1;
     if(rate!==1){
      // Tilt-dependent neck flexion changes the frequency of the gravity
      // term. Bracket extrema of D, M and M*R-D*U on each smooth branch.
      const d=inlet+h-outlet,dc=(1-grad)*c,m=inlet+h*f,mc=f*c;
      const rad=Math.PI/180;
      const knots=Array.from(coords).sort((x,y)=>x-y);
-     for(const [b,k,scale] of [[d,dc,1],[m,mc,1],[m*total-d*upstream,mc*total-dc*upstream,total-upstream]]){
+     for(const [b,k,scale] of [[d,dc,1],[m,mc,uG],[m*total-d*upstream,mc*total-dc*upstream,total*uG-upstream]]){
       for(let j=1;j<knots.length;j++){
        let l=knots[j-1],r=knots[j];
        const midAxis=bias+rate*(l+r)/2;
@@ -1329,7 +1358,7 @@ function draw(states,index,unit,divisor,visible){
     }else for(const loaded of [false,true]){
      const B=loaded?g*Math.cos(delta):0,C=loaded?g*Math.sin(delta):0;
      const bd=inlet+h-outlet-B,cd=(1-grad)*c-C;
-     const bm=inlet+h*f-B,cm=f*c-C;
+     const bm=inlet+h*f-uG*B,cm=f*c-uG*C;
      for(const [b,k] of [[bd,cd],[bm,cm],[bm*total-bd*upstream,cm*total-cd*upstream]]){
       const a=(Math.atan2(b,k)*180/Math.PI+180)%180;
       if((a+bias>0&&a+bias<180)===loaded)add(a);
@@ -1355,7 +1384,7 @@ function draw(states,index,unit,divisor,visible){
  });
  const seed=Array.from(coords).sort((a,b)=>a-b);
  if(p.y==='flow')states.forEach((s,i)=>transitions(seed,add,at[i],s.asd));
- const inlet=at.map(get=>p.key==='position'&&min===0&&get(0).singular&&get(0).margin===0&&get(0).height>0);
+ const inlet=at.map((get,i)=>!states[i].independentDrop&&p.key==='position'&&min===0&&get(0).singular&&get(0).margin===0&&get(0).height>0);
  const limited=refine(coords,at,p,inlet);
  const grid=Array.from(coords).sort((a,b)=>a-b);
  const series=states.map((s,i)=>grid.map(at[i]));
@@ -1482,13 +1511,13 @@ function draw(states,index,unit,divisor,visible){
  if(['position','tissue'].includes(p.key)){
   const off=states.map((s,i)=>!s.asd&&visible[i]?(i?'B':'A'):'').filter(Boolean);
   if(off.length)notes.push('ASD off in '+off.join(' and ')+'. Enable it to explore its effect.');
-  if(p.key==='position'&&states.some((s,i)=>visible[i]&&s.asd))notes.push('0% is the inlet and 100% is the outlet. The diamond in the angle guide marks the ASD.');
+  if(p.key==='position'&&states.some((s,i)=>visible[i]&&s.asd))notes.push('0% is the inlet and 100% is the outlet. The diamond marks tube position. A separately set drop stays fixed during this sweep.');
  }
  if(p.key==='angle'&&p.y==='flow'&&states.some((s,i)=>visible[i]&&!s.vp&&!s.linked))notes.push('Manual height stays fixed during the tilt sweep.');
 
  if(!high&&!low)notes.push(p.y==='proximal'?'Inlet pressure is zero throughout.':p.y==='head'?'Pressure including height is zero throughout.':p.y==='distal'?'Distal pressure is zero throughout.':p.y==='threshold'?'The opening pressure is zero at every angle.':'No forward flow in this range.');
  if(overlap)notes.push('The curves coincide when '+p.label.toLowerCase()+' is varied. Both calculations use the same horizontal-axis value at each point.');
- if(invalid)notes.push('The absolute vertical tip separation or linked span exceeds tube length in part of this sweep. These points are extrapolations.');
+ if(invalid)notes.push('The tip separation or an ASD segment exceeds its available tubing in part of this sweep. These points are extrapolations.');
  if(turbulent)notes.push('Some flows reach Re ≥ 2,000. The laminar assumption may fail.');
  document.querySelector('#graphNote').hidden=!notes.length;
  document.querySelector('#graphNote').textContent=notes.join(' ');
@@ -1685,7 +1714,7 @@ function buildReading(){
   <div class="math">α = body angle θ + implant angle δ + neck contribution φ<br>Signed tilt from vertical β = α − 90°<br>G(α) = G₀ + (G₉₀ − G₀) max(0, sin α)<br>P<sub>threshold</sub> = P<sub>fixed DP</sub> + G(α)<br>Linked height h = h₉₀ sin θ</div>
   <p>Body angle θ runs from 0° supine to 90° standing. With a neutral head and zero implant offset, the unit follows the body. The implant angle ranges from −90° to +90°. With flexion the simulated unit can pass 180° from horizontal. Beyond 180° the assumption of zero additional load is an extrapolation. The added load is zero below horizontal, peaks at 90° and falls beyond 90°. G₀ and G₉₀ describe the unit at its own horizontal and vertical orientations. Huang et al. [6] describe the theoretical sine response of a gravity accessory with zero supine contribution. We generalise that relation to two user-defined endpoints. A nonzero supine value represents a baseline threshold. A lower upright setting is a hypothetical inverse response. Actual valves can vary with design, implantation angle and head orientation.</p>
   <p>For a 5/25 cmH₂O combined valve, set fixed DP to 0 and enter 5 supine and 25 upright. For a separate 5 cmH₂O valve with a 0/20 accessory, enter 5 fixed, 0 supine and 20 upright. Both give the same combined threshold. To remove gravity, set both gravitational pressures to zero.</p>
-  <p>Linked height assumes the tips are level when supine and move together through the selected angle. Uncheck <strong>Link height to angle</strong> to enter the signed vertical drop independently. The guide shows tilt, with the dark dot at the inlet and the ring at the outlet. The gold diamond marks the diaphragm along this idealised path. Manual height can differ from the projection in the guide.</p>
+  <p>Linked height assumes the tips are level when supine and move together through the selected angle. Uncheck <strong>Link height to angle</strong> to enter the signed vertical drop independently. The guide shows tilt, with the dark dot at the inlet and the ring at the outlet. The gold diamond marks the fraction of tube length before the diaphragm. It does not show the independently set height. Manual height can differ from the projection in the guide.</p>
   <p><strong>Alignment and position.</strong> Allin et al. [2] distinguish the location of the gravity unit from its alignment with the long axis of the body. Following Huang et al. [6, Fig. 6], positive offset means anterior inclination and negative offset means posterior inclination. Measure δ from vertical with the trunk upright and head neutral. It equals the fixed offset from the longitudinal body axis in that posture. Do not enter an already flexed measurement as the implant angle and add the same flexion again.</p>
   <h3>Retromastoid ShuntAssistant orientation</h3>
   <p>Huang et al. [6] describe the difference between head and trunk orientation when reading or resting on a thick pillow. In this single-plane illustration the head-mounted unit follows forward neck flexion. A body-fixed unit ignores neck motion. Both retain their own implant offset.</p>
@@ -1697,13 +1726,17 @@ function buildReading(){
   <div class="math">A = ICP peak-to-peak change / 2<br>ICP(t) = mean ICP + A sin(2π × bpm × t / 60)<br>Q̄ = (1/T) ∫₀ᵀ Q(t) dt, with T = 60 / bpm seconds</div>
   <p>Mean ICP is the bench inlet or the posture-dependent VP inlet including any selected strain. The added wave begins at the mean and rises. It represents a cardiac component of ICP. It does not convert an arterial blood pressure waveform to ICP. The time slider selects the instant used in the main pressure balance, anti-siphon margin and ordinary graphs. A proximal-pressure sweep directly sets instantaneous ICP. The two time plots cover two seconds.</p>
   <p>The cycle mean holds posture, strain, resistance and outlet pressure fixed for one beat. The solver splits the wave at valve opening, diaphragm closure and flow-limiting branch changes, then integrates each linear pressure–flow segment analytically. The mean can differ from flow evaluated at mean ICP. Heart rate changes the period but cannot change the mean at fixed amplitude in this memoryless model. Hourly extrapolations are suppressed.</p>
+  <h4>How much could inertia matter?</h4>
+  <p>The <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6404934/" target="_blank" rel="noopener">Womersley number</a> compares oscillatory and viscous effects in a tube. A simple estimate treats the fluid as an accelerating column with inertance ρL/area. Dividing this by Poiseuille resistance gives a time scale τ. These are tube calculations only.</p>
+  <div class="math">ω = 2π × bpm / 60<br>α<sub>W</sub> = (d/2) √(ωρ/μ)<br>τ = ρd²/(32μ) · ωτ = α<sub>W</sub>²/8</div>
+  <p>At 75 bpm, 1.20 mm and 0.70 mPa·s, α<sub>W</sub> ≈ 2.01, τ ≈ 64 ms and ωτ ≈ 0.50. At 2.00 mm, ωτ ≈ 1.40. A larger ratio suggests that a quasi-steady approximation may miss changes in amplitude and timing. A ratio of 0.50 does not mean a 50% reduction in flow. No inertial correction is applied.</p>
   <p>Real ICP waveforms can have several peaks. This approximation omits the P1–P3 morphology, intracranial compliance, inertia, wave propagation, pressure feedback, distal pulsation and valve response time. It cannot predict the amount drained during a real cardiac cycle or Valsalva manoeuvre.</p>
   <h3>VP pressures, posture and distal site</h3>
   <p>Switch on <strong>VP pressures</strong> for either configuration. This replaces its bench pressures and geometry while preserving its valve, tube and ASD settings. Define θ from supine (0°) to erect (90°). For each resting pressure use P(θ) = P₀ + (P₉₀ − P₀) sin θ. This interpolation is an assumption. The comparison table separates the contributions.</p>
   <p><strong>Reference levels.</strong> Pennacchietti et al. [13, Table 1 and Fig. 2A] studied 11 shunted children and young adults aged 4–35.2 years (median 15.8). Mean ICP was 12.4 ± 4.7 cmH₂O lying flat and −10 ± 5.1 cmH₂O standing. The editable VP values of 12 and −10 cmH₂O illustrate a posture change. They cannot define normal adult ICP. Böse et al. [11] reported hydrostatically corrected mean intraperitoneal pressures of 4.4 cmH₂O supine and 1.6 cmH₂O upright in 25 mobile subjects. They used different anatomical reference levels with posture. Their corrected values cannot be substituted for an uncorrected pelvic measurement.</p>
   <p>Starting ICP values of 12 and −10, and upper reference IAP values of 5 and 2 cmH₂O, form a synthetic example informed by separate studies. They do not describe one measured individual or standard settings. The application imposes these pressures and does not solve feedback between drainage and ICP.</p>
   <div class="math">Upper tip · z = 0<br>Pelvic tip · z = z₀ cos θ + z₉₀ sin θ<br>h = H sin θ + z<br>ICP = resting ICP + e × ΔICP<br>Tip IAP = resting upper IAP + BMI term + k z + e × ΔIAP</div>
-  <p>H is the erect drop to the upper reference. The reference is level with the inlet when flat. Pelvic offsets are the signed vertical separations when flat and erect. The two projections assume rigid rotation. At the initial offsets 0 and 20 cm, the two tips are at the same level supine. A nonzero supine offset allows for a different depth. Total tube length remains independent. The linked geometry check tests the full tilt range, including intermediate maxima.</p>
+  <p>H is the erect drop to the upper reference. The reference is level with the inlet when flat. Pelvic offsets are the signed vertical separations when flat and erect. The two projections assume rigid rotation. At the initial offsets 0 and 20 cm, the two tips are at the same level supine. A nonzero supine offset allows for a different depth. Total tube length remains independent. The straight-line distance is H for the upper tip and √[(H + z₉₀)² + z₀²] for the pelvic tip. Both signs of z₀ require the same tubing. For H = 40 cm, z₉₀ = 20 cm and z₀ = −30 cm, the tips are 67.08 cm apart. A 62 cm tube cannot span them even when the vertical drop is smaller. A manual height sweep overrides the rigid geometry.</p>
   <p>Depth z is positive downwards. In cmH₂O the gradient fraction k = 1 represents a full water column. Moving the tip adds (1 − k)z to total driving pressure. At k = 1 the two terms cancel. Regional pressure transmission is an assumption, not a measured map. Use independent bench inputs for known local tip pressures. Never add a depth correction twice. Changing the geometry also moves the model ASD vertically because it stays at the selected fraction of the total drop. Its external pressure is independently imposed.</p>
   <h3>BMI and the Valsalva manoeuvre</h3>
   <p><strong>BMI sensitivity.</strong> Sahuquillo et al. [12] observed a slope of 0.31 mmHg per kg/m² (r = 0.52) in 60 patients during surgery. We use only the slope, centred at BMI 25. The increment in cmH₂O is 0.31 × 1.35951 × (BMI − 25). The selected resting IAP supplies the baseline. Böse et al. [11] found positive correlations between BMI and intraperitoneal pressure upright (r = 0.51) and supine (r = 0.65). These correlations support an association in both positions. They do not establish equal slopes or validate extrapolation to extreme BMI values. Disable it if the entered pressures already include body habitus. BMI does not directly set ICP.</p>
@@ -1731,12 +1764,14 @@ function buildReading(){
   <p>The signed pressure margin can be negative. The ideal valve blocks reverse flow. With no diaphragm, Q = Q₀. During forward flow the two resistive pressure drops then sum to the net drive. The opening threshold and open-valve resistance enter the calculation separately. This piecewise linear approximation draws on the near-linear static curves reported by Allin et al. [2].</p>
   <h3>Optional anti-siphon device (ASD)</h3>
   <p><strong>Ideal diaphragm approximation.</strong> Pressure-sensitive diaphragms respond to local tissue pressure and can shield the upstream system from distal suction [6]. This simulator represents that behaviour using a pressure floor. We derived this simplifying rule for teaching. The published studies did not supply this equation or validate these numerical predictions.</p>
-  <p>The fixed and gravitational valves precede the diaphragm. The position fraction f is the percentage divided by 100. It runs from the inlet (0) to the outlet (1). We allocate fraction f of both the total tube resistance and the signed drop to the upstream segment. A coiled or nonuniform path can have a different vertical profile. The external pressure is adjustable and stays fixed when the device moves.</p>
-  <div class="math">M = P<sub>proximal</sub> + ρgfh − P<sub>threshold</sub> − P<sub>external</sub><br>R<sub>up</sub> = R<sub>open valve</sub> + f R<sub>tube</sub><br>Q = min(Q₀, max(0, M) / R<sub>up</sub>) &nbsp; for R<sub>up</sub> &gt; 0<br>When Q &gt; 0, ΔP<sub>ASD</sub> = ΔP<sub>net</sub> − Q R<sub>total</sub></div>
+  <p><strong>Device order.</strong> Fixed DP and the added open resistance always precede the diaphragm. By default the gravitational unit also precedes it, so P<sub>up</sub> = fixed DP + G. With <strong>Gravity unit after ASD</strong>, P<sub>up</sub> = fixed DP. Both thresholds still oppose flow through the full shunt. The location of a component matters here because the diaphragm responds to a local pressure.</p>
+  <p><strong>Routing.</strong> The fraction f of tube length before the diaphragm sets its share of resistance. The fraction u of signed drop to the diaphragm equals f by default. Select <strong>Set vertical drop separately</strong> to vary u from 0 to 1. For example, spare tubing coiled downstream could make u greater than f. At a 50 cm drop, f = 20% and u = 35% give a 17.5 cm drop to the diaphragm, with 20% of tubing resistance upstream.</p>
+  <p>For linked geometry, u also specifies the fraction of straight-line distance to the diaphragm at every tilt. For manual height only vertical distances are known. The simulator flags a segment if it needs more tubing than assigned. This simplification omits paths that reverse the direction of the drop. External pressure stays fixed when the device moves.</p>
+  <div class="math">M = P<sub>proximal</sub> + ρguh − P<sub>up</sub> − P<sub>external</sub><br>R<sub>up</sub> = R<sub>open valve</sub> + f R<sub>tube</sub><br>Q = min(Q₀, max(0, M) / R<sub>up</sub>) &nbsp; for R<sub>up</sub> &gt; 0<br>When Q &gt; 0, ΔP<sub>ASD</sub> = ΔP<sub>net</sub> − Q R<sub>total</sub></div>
   <p>M is the pressure margin at the diaphragm before any resistive losses. During forward flow its inlet must remain at or above the external pressure. At M ≤ 0 this idealisation closes. At zero upstream resistance and positive M the flow is Q₀. The open resistance metric excludes the diaphragm. When the diaphragm stops flow, any positive residual drive remains unallocated. The static drop across each closed element cannot be inferred from flow alone.</p>
   <p><strong>Inlet boundary.</strong> With position and extra resistance both zero, the model chooses closure at equality and unrestricted flow immediately above it. A gap separates those branches on a graph. A pressure within 10⁻¹⁰ cmH₂O of zero is treated as zero. Small edits, including typing a rounded converted value, can therefore change the state. This abrupt switch is an idealisation.</p>
   <p><strong>Bench comparison.</strong> At otherwise fixed settings, increasing suction by lowering distal pressure cannot lower the calculated flow. Freimann et al. [10] observed different responses to increased suction in two membrane designs, including a fall in flow in one. The pressure floor cannot reproduce that response.</p>
-  <p>The model omits diaphragm area ratios, membrane preload, encapsulation, intermittent closure, local compression and flow-regulating bypasses. It cannot establish a safe or effective implantation site. Changing the location of a purely gravitational unit at constant alignment has no independent effect in this model.</p>
+  <p>Different effective areas can allow distal suction to increase membrane closing force [6]. The model omits diaphragm area ratios, membrane preload, encapsulation, intermittent closure, local compression and flow-regulating bypasses. It cannot establish a safe or effective implantation site. At fixed alignment, moving a gravity unit without changing the order relative to the ASD has no independent effect.</p>
  </section>
  <section class="panel"><h2>${icon('book')} Published bench measurements</h2>
  <p><strong>UK Shunt Evaluation Laboratory, 1997 [1].</strong> Czosnyka and colleagues tested seven valve models. A long distal catheter increased resistance by 100–200% in their experiments. This motivates including catheter resistance explicitly. The simulator does not apply a fixed percentage increase.</p>
@@ -1756,16 +1791,16 @@ function buildReading(){
  <p>Enter the combined pressures O₀ and O₉₀ for a neutral aligned unit. The simulator stores these as fixed DP plus two gravitational contributions. Editing totals keeps fixed DP if possible and adjusts it only to keep both additions between 0 and 60 cmH₂O. The <a href="https://www.miethke.com/fileadmin/user_upload/user_upload/Downloads/nicht_verstellbare_Ventile/SA_2.0/GBA_34_02_0318_WEB.pdf#page=11" target="_blank" rel="noopener">SHUNTASSISTANT 2.0 instructions (p. 11, Fig. 2)</a> describe a horizontal accessory with no extra opening load. A separate DP valve supplies the horizontal threshold. The generalised two-endpoint law is a teaching assumption [2, 6].</p>
  <div class="math">w = max(0, sin α) · α = body angle + implant offset + neck contribution<br>Opening O = (1 − w) O₀ + w O₉₀<br>Closing K = (1 − w) K₀ + w K₉₀<br>D = ICP + vertical head − distal pressure</div>
  <p>Closing defaults to opening. Enable separate closing to use a lower or equal value. With a shared gap K₉₀ = O₉₀ − (O₀ − K₀). Untick the shared gap to edit both closing endpoints. Every closing value must be non-negative and no greater than its corresponding opening value. The proGAV bench study [2] distinguishes opening from closing. This idealised switching rule and assumed closing-angle law have no calibration to a specific product.</p>
- <p>A closed system opens as D reaches O from below. It remains open until D falls to K. Between thresholds, the initial-state option determines whether it starts open. On the open branch Q = max(0, D − K) / R. This choice permits a jump at opening. Equal thresholds give the original continuous law. A diaphragm adds the same upstream constraint as above using K in place of O. A valve can be open while a diaphragm blocks flow. If the upstream resistance is zero and the two sides of that switch move towards it, the trace holds the boundary and reports the time-averaged balancing flow. This is a numerical idealisation.</p>
+ <p>A closed system opens as D reaches O from below. It remains open until D falls to K. Between thresholds, the prior state determines whether it starts open. With O &gt; K and D = O initially, a previously open valve stays open. A previously closed valve opens at time zero only if the closed-branch pressure is rising. A stationary or falling pressure leaves it closed. On the open branch Q = max(0, D − K) / R. This choice permits a jump at opening. Equal thresholds give the original continuous law. A diaphragm applies the same upstream constraint with the upstream part of K. When both valves precede the ASD this is K. With gravity downstream it is max(0, K − G). This assigns the opening–closing gap to fixed DP first, then to gravity if necessary. Combined settings alone cannot determine the split. This convention is an assumption. A valve can be open while a diaphragm blocks flow. If the upstream resistance is zero and the two sides of that switch move towards it, the trace holds the boundary and reports the time-averaged balancing flow. This is a numerical idealisation.</p>
  <h3>CSF balance and pressure response</h3>
  <div class="math">Native absorption N = max(0, P − P<sub>sinus</sub>) / R<sub>out</sub><br>dV/dt = F − N − Q<br>dP/dt = (F − N − Q) / C<br>V(t) = V(0) + C [P(t) − P(0)]</div>
  <p>P is mean ICP and V is the modelled cranial CSF volume. F is production in mL/min. The editable default of 0.33 mL/min corresponds to 19.8 mL/h [20]. C is the effective volume change per pressure unit. The starting 120 mL, C of 1 mL/cmH₂O, sinus pressure of 5 cmH₂O and native resistance of 15 cmH₂O·min/mL define an illustrative experiment. They are not reference values for an individual. The pressure and volume starting values alone cannot determine C. With a fixed C, changing the starting volume shifts the volume curve but does not alter the pressure trajectory before depletion.</p>
- <p>The model adapts [18, 19] by adding shunt flow and limiting native absorption to forward flow. <a href="https://icm-experimental.springeropen.com/counter/pdf/10.1186/s40635-022-00452-9.pdf#page=8" target="_blank" rel="noopener">Papaioannou et al. [19, p. 8, Eqs. 1–4]</a> describe storage, the Davson equilibrium, the pressure gradient for absorption and the relation between storage and pressure change. Here resistance has units of pressure × time / volume and compliance has units of volume / pressure. The original Marmarou analysis is nonlinear. Constant compliance approximates a small pressure range. Between valve and outflow transitions the rate is affine in P. Each segment uses its exponential or linear solution, with threshold times calculated analytically. Sampling and inspection do not determine the integration step. The calculation stops at zero volume and cannot model collapse. Large or negative shifts may be mathematically possible and physiologically implausible.</p>
+ <p>The model adapts [18, 19] by adding shunt flow and limiting native absorption to forward flow. <a href="https://icm-experimental.springeropen.com/counter/pdf/10.1186/s40635-022-00452-9.pdf#page=8" target="_blank" rel="noopener">Papaioannou et al. [19, p. 8, Eqs. 1–4]</a> describe storage, the Davson equilibrium, the pressure gradient for absorption and the relation between storage and pressure change. Here resistance has units of pressure × time / volume and compliance has units of volume / pressure. The original Marmarou analysis is nonlinear. Constant compliance approximates a small pressure range. In a pressure–volume model with exponential stiffening, compliance can decrease as pressure rises. The straight-line volume law here cannot reproduce that change or determine a pressure at which ventricles collapse. Between valve and outflow transitions the rate is affine in P. Each segment uses its exponential or linear solution, with threshold times calculated analytically. Sampling and inspection do not determine the integration step. The calculation stops at zero volume and cannot model collapse. Large or negative shifts may be mathematically possible and physiologically implausible.</p>
  <h3>Sinus pressure and posture</h3>
  <p>Resting ICP sets a starting point. With absorption on, no shunt and positive production, the model tends towards P<sub>sinus</sub> + F R<sub>out</sub>. At zero production, every pressure at or below sinus pressure is steady. The fixed setting of 5 cmH₂O gives 5 + 0.33 × 15 = 9.95 cmH₂O. Thus a run starting at −10 cmH₂O rises even if the body stays upright. The imposed pressures explain this result.</p>
  <div class="math">Linked sinus pressure = S₀ + (S₉₀ − S₀) sin θ</div>
  <p>Choose <strong>Link sinus pressure to tilt</strong> to vary the boundary with trunk angle θ between runs. For an illustrative balanced comparison, the starting endpoints 7.05 and −14.95 cmH₂O equal the example VP pressures (12 and −10) minus 4.95 cmH₂O. These constructed values keep the original VP example steady with the shunt off. The shunted cohort [13] cannot establish unshunted equilibrium or sinus pressure. Editing production, outflow resistance or ICP leaves the endpoints unchanged.</p>
- <p>Qvarlander et al. [21] evaluated a venous model with jugular collapse at larger tilt angles. Their work motivates studying posture. ShuntLab’s sine interpolation does not simulate that mechanism or reproduce their model III. Neck flexion changes valve orientation only.</p>
+ <p>Qvarlander et al. [21] evaluated a venous model with jugular collapse at larger tilt angles. The effect can be nonlinear. This model assumes no universal angle for venous collapse. ShuntLab’s sine interpolation does not simulate that mechanism or reproduce their model III. Neck flexion changes valve orientation only.</p>
  <h3>Volume accounting</h3>
  <div class="math">Residual (mL) = F t − ∫ N dt − ∫ Q dt − [V(t) − V(0)]</div>
  <p>Each segment integrates native absorption and shunt flow separately along the same pressure curve. For a flow with starting value q and slope g versus pressure, the amount is q Δt + g ∫ [P(t) − P<sub>start</sub>] dt. The CSV reports the signed residual before display rounding. Positive means more input than the model accounts for in outputs and storage. Very small differences arise from floating-point arithmetic. An absolute residual above 10⁻⁷ mL at an exported time triggers a numerical warning. A small residual checks internal consistency only. It cannot validate the physiology or detect every shared modelling error.</p>
@@ -1782,6 +1817,7 @@ function buildReading(){
  <li>In the instantaneous simulator the valve has no hysteresis, opening transient, frequency-dependent response, leak or flow-regulating bypass. Anti-siphon action is optional and idealised. Actual gravitational units depend on alignment and design [1, 2].</li>
  <li>One uniform tube omits side holes, connectors, bends, tissue compression, partial blockage, ageing, air bubbles and separate proximal and distal bores [1, 3]. The absolute vertical separation |h| cannot exceed the tube length L, whether the outlet is above or below the inlet. In linked mode the same tube must span the full upright distance at 90°. The warning can therefore appear at 0° even though the current vertical drop is zero.</li>
  <li>Re = ρvd/μ, using mean speed v = 4Q/(πd²) in SI units. A warning at Re ≥ 2,000 is a conservative prompt to check the laminar approximation, not a transition law. Fully developed flow may be absent even below this value.</li>
+ <li><strong>Entrance and exit effects.</strong> For positive flow below that warning threshold the display uses a rough <a href="https://bpb-us-e1.wpmucdn.com/sites.mit.edu/dist/6/1810/files/2024/04/AHTTv600.pdf#page=371" target="_blank" rel="noopener">laminar entrance length</a> of 0.05 Re d. This estimate depends on the inlet profile and development criterion and is less useful at very low Re or during pulsation. Example 3A gives v ≈ 0.578 m/s, Re ≈ 991, an entrance length of about 5.94 cm and a dynamic pressure ρv²/2 ≈ 1.70 cmH₂O. The pressure scale alone cannot determine the energy loss. Fittings and inlet and outlet geometry matter. These estimates leave the flow law unchanged.</li>
  <li>The worked examples test algebra and unit conversions. They do not validate performance for any device or person. Use this tool for education and research only. It cannot guide valve selection, placement, adjustment or patient care.</li></ul>
  </section>
  <section class="panel" id="bibliography"><div class="row refs-top"><h2>${icon('book')} References</h2><div class="actions"><button id="fallback" class="button small">${icon('copy')}View or copy RIS</button><a class="button small primary download" href="#ris" download="CSF-Shunt-Hydrodynamics.ris">${icon('download')}Download RIS</a></div></div>
@@ -1848,7 +1884,10 @@ function solveCourse(input,duration=30){
  const C=s.compliance,F=s.production,V0=s.volume,P0=s.followICP?m.proximal:s.initial;
  const H=m.height-m.distal,R=m.total,U=m.upstream;
  // a and b are effective ICP intercepts of the open-branch flow lines.
- const a=lim.closing-H,b=lim.closing+s.tissue-m.drop,on=lim.opening-H;
+ // With gravity downstream, assign the opening–closing gap first to DP,
+ // then to gravity. The two component gaps cannot be inferred from totals.
+ const upstreamClosing=s.asd&&s.gravityAfter?Math.max(0,Math.min(s.open,lim.closing-m.gravity)):lim.closing;
+ const a=lim.closing-H,b=upstreamClosing+s.tissue-m.drop,on=lim.opening-H;
  const floor=P0-V0/C;
  const cross=R>U?b+(b-a)*U/(R-U):Infinity;
  const knots=[floor];
@@ -1864,7 +1903,9 @@ function solveCourse(input,duration=30){
  const events=[],segments=[];
  let p=P0,t=0,absorbed=0,shunted=0;
  const hysteresis=on>a+1e-10;
- let open=s.shuntOn&&(p>on||(hysteresis&&(p===on||p>a&&s.priorOpen)));
+ // At opening equality, a previously closed valve requires a rising
+ // closed-branch pressure. The event loop below also handles t = 0.
+ let open=s.shuntOn&&(p>on||(hysteresis&&p>a&&s.priorOpen));
  const absorption=x=>s.nativeOn?Math.max(0,x-sinus)/s.rout:0;
  const through=(x,isOpen)=>{
   if(!isOpen||x<=a||(s.asd&&x<=b))return 0;
@@ -1879,7 +1920,7 @@ function solveCourse(input,duration=30){
  for(let step=0;t<duration&&step<64;step++){
   let q=through(p,open),n=absorption(p),diff=F-n-q;
   if(p===floor&&diff<=0){stopped='The model reached zero CSF volume.';break}
-  if(s.shuntOn&&!open&&p===on&&diff>0){
+  if(s.shuntOn&&!open&&p===on&&diff>=tolerance){
    open=true;events.push({t,kind:'Opened',p});
    q=through(p,true);diff=F-n-q;
   }else if(open&&p===a&&diff<=0){
@@ -1962,7 +2003,7 @@ function solveCourse(input,duration=30){
  const samples=[...times].sort((l,r)=>l-r).map(at);
  const maxResidual=samples.reduce((mx,z)=>Math.max(mx,Math.abs(z.residual)),0);
  return {s,m,lim,duration,P0,V0,sinus,nativeEq,maxResidual,events,samples,at,end:t,stopped,boundary,
-   start:at(0),last:at(t),activation:on,closure:a};
+   start:at(0),last:at(t),activation:on,closure:a,upstreamClosing};
 }
 
 return {courseDefaults,courseBounds,limits,setTotals,resting,venousBoundary,solveCourse};
@@ -2027,8 +2068,8 @@ const markup=`
     ${tick('splitClose','Separate closing pressures')}
     <div id="tc-closing" hidden>
      ${field('close0')}${tick('parallelClose','Same opening–closing gap when erect')}${field('close90')}
-     ${tick('priorOpen','Initially open if between thresholds')}
-     <p class="hint">The closing pressure cannot exceed the opening pressure at either endpoint. Above opening or below closing the pressure determines the initial state.</p>
+     ${tick('priorOpen','Previously open in hysteresis range')}
+     <p class="hint">The closing pressure cannot exceed the opening pressure at either endpoint. At opening equality, a previously closed valve opens only if pressure is rising. At or below closing it stays closed unless pressure rises through opening.</p>
     </div>
    </div>
    <p id="tc-error" role="alert" hidden></p>
@@ -2187,7 +2228,7 @@ function createTrends(host){
   setText('close',s.shuntOn?(v.valid?pressure(v.closing):'Check input'):'Off');
   setText('drop',format(m.height)+' cm');
   setText('distal',pressure(m.distal));
-  setText('mode',letters[active]+' · '+s.angle+'° body tilt · '+(s.vp?'VP '+(s.pelvis?'pelvis':'upper peritoneum'):'Bench outlet')+' · '+(s.asd?'ASD on':'ASD off')+' · Open resistance '+format(m.total/factor,3)+' '+unit+'·min/mL. Pressure thresholds refer to the combined valve.');
+  setText('mode',letters[active]+' · '+s.angle+'° body tilt · '+(s.vp?'VP '+(s.pelvis?'pelvis':'upper peritoneum'):'Bench outlet')+' · '+(s.asd?(s.gravityAfter?'Fixed DP → ASD → gravity':'Fixed DP → gravity → ASD')+' · Drop to ASD '+format(m.drop)+' cm':'ASD off')+' · Open resistance '+format(m.total/factor,3)+' '+unit+'·min/mL. Pressure thresholds refer to the combined valve.');
   const problems=[],warnings=[];
   runs=[];
   for(const i of list){
@@ -2197,6 +2238,8 @@ function createTrends(host){
     if(r.maxResidual>1e-7)warnings.push(label+'Volume balance residual exceeds 10⁻⁷ mL. Check the exported series before interpreting the result.');
     if(r.s.nativeOn&&!r.s.shuntOn&&r.nativeEq!==null&&Math.abs(r.P0-r.nativeEq)>.01)
      warnings.push(label+'Starting ICP '+pressure(r.P0)+' differs from the unshunted equilibrium of '+pressure(r.nativeEq)+'. '+(r.s.sinusLinked?'Sinus pressure follows body tilt.':'Sinus pressure is fixed across postures.'));
+    if(r.s.shuntOn&&r.s.asd&&r.s.gravityAfter&&r.lim.closing<r.lim.opening)
+     warnings.push(label+'Closing threshold before ASD '+pressure(r.upstreamClosing)+'. The model assigns the opening–closing gap to fixed DP first, then gravity.');
     if(z.impossible)warnings.push(label+geometryWarning(z)+'.');
     if(r.s.pulse||r.s.vals&&r.s.vp)warnings.push(label+'Resting trend excludes the cardiac wave and Valsalva increments.');
     if(r.stopped)warnings.push(label+r.stopped+' Stopped at '+format(r.end,4)+' min. The curve beyond this point is undefined.');
@@ -2284,14 +2327,15 @@ function createTrends(host){
  $('export').onclick=()=>{
   if(!runs.length)return;
   const {factor,unit}=host.current();
-  const rows=[['Configuration','Time (min)','ICP ('+unit+')','Cranial CSF (mL)','Production (mL/min)','Shunt (mL/min)','Absorption (mL/min)','Produced (mL)','Shunted (mL)','Absorbed (mL)','Valve state','Opening ('+unit+')','Closing ('+unit+')','Body angle (deg)','Unit angle from horizontal (deg)','Event','Release','Assumptions and flags (first row)','Settings in base units (first row)','Balance residual (mL)','Sinus pressure ('+unit+')','Unshunted equilibrium ICP ('+unit+')']];
+  const rows=[['Configuration','Time (min)','ICP ('+unit+')','Cranial CSF (mL)','Production (mL/min)','Shunt (mL/min)','Absorption (mL/min)','Produced (mL)','Shunted (mL)','Absorbed (mL)','Valve state','Opening ('+unit+')','Closing ('+unit+')','Body angle (deg)','Unit angle from horizontal (deg)','Event','Release','Assumptions and flags (first row)','Settings in base units (first row)','Balance residual (mL)','Sinus pressure ('+unit+')','Unshunted equilibrium ICP ('+unit+')','Closing before ASD ('+unit+')','Drop to ASD (cm)']];
   for(const r of runs){
    r.samples.forEach((z,j)=>rows.push([letters[r.index],z.t,z.p/factor,z.volume,r.s.production,z.flow,z.native,z.produced,z.shunted,z.absorbed,z.status,
     r.s.shuntOn?r.lim.opening/factor:'',r.s.shuntOn?r.lim.closing/factor:'',r.s.angle,r.m.valveAngle,
     r.events.find(e=>e.t===z.t)?.kind||(z.t===r.end&&r.stopped?'Volume depleted':''),release,
     j?'':'Educational trend. Fixed posture, constant compliance, no pulsation or strain. '+$('warnings').textContent,
     j?'':JSON.stringify({...r.s,initial:r.P0,pressureUnit:'cmH2O',complianceUnit:'mL/cmH2O',duration,pulse:false,vals:false,close0:r.lim.c0,close90:r.lim.c90}),
-    z.residual,r.s.nativeOn?r.sinus/factor:'',r.nativeEq===null?'':r.nativeEq/factor]));
+    z.residual,r.s.nativeOn?r.sinus/factor:'',r.nativeEq===null?'':r.nativeEq/factor,
+    r.s.shuntOn&&r.s.asd?r.upstreamClosing/factor:'',r.s.shuntOn&&r.s.asd?r.m.drop:'']));
   }
   const content=rows.map(row=>row.map(v=>typeof v==='number'?String(v):'"'+v.replaceAll('"','""')+'"').join(',')).join('\r\n');
   host.download('\ufeff'+content+'\r\n','text/csv;charset=utf-8','ShuntLab-time-course.csv');
@@ -2303,7 +2347,7 @@ function createTrends(host){
 return {createTrends};
 })();
 const mod_app=(()=>{
-const {HG,cases,fields,parameters,vpFields,vpActive,motionFields,motionActive,beatSummary,simulate,plots,display,flags,geometryWarning,release,inputRange,inputValue,inputText,roundingRisk}=mod_model;
+const {HG,cases,fields,parameters,vpFields,vpActive,motionFields,motionActive,beatSummary,flowScales,simulate,plots,display,flags,geometryWarning,release,inputRange,inputValue,inputText,roundingRisk}=mod_model;
 const {courseDefaults,limits}=mod_course;
 const {createTrends}=mod_trends;
 const {ris,refs}=mod_references;
@@ -2356,7 +2400,7 @@ for(const [container,keys] of Object.entries({
  pulseFields:['pp','bpm','time'],neckFields:['pillow','erectFlex'],
  refGeometry:['refSpan'],pelvicGeometry:['depth0','depth90','transmission'],vpICP:['icp0','icp90'],vpIAP:['iap0','iap90'],
  bodyMass:['bmi'],rises:['icpRise','iapRise','effort'],tilt:['angle'],heightSettings:['span','height'],fixed:['open'],valve:['g0','g90'],axis:['offset'],outletEnd:['dist90'],
- placement:['position'],external:['tissue'],pressures:['prox','dist'],tubing:['len','dia','mu'],valveR:['extra']
+ placement:['position'],dropFields:['dropShare'],external:['tissue'],pressures:['prox','dist'],tubing:['len','dia','mu'],valveR:['extra']
 }))get(container).innerHTML=keys.map(k=>fieldHTML(field(k))).join('');
 for(const id of ['in-offset','sl-offset']){
  const el=get(id);
@@ -2395,6 +2439,13 @@ function toggleASD(on){
  states[active].asd=on;pane('devices');render();
 }
 $('#asd').onchange=e=>toggleASD(e.target.checked);
+$('#gravityAfter').onchange=e=>{states[active].gravityAfter=e.target.checked;render()};
+$('#independentDrop').onchange=e=>{
+ const s=states[active];
+ s.independentDrop=e.target.checked;
+ if(s.independentDrop)s.dropShare=s.position;
+ render();
+};
 $('#quickASD').onclick=()=>{
  toggleASD(!states[active].asd);
  if(states[active].asd)$('#asdControls').scrollIntoView({block:'nearest'});
@@ -2497,7 +2548,7 @@ function card(key,label,value,units,meta){
 }
 function rows(){
  const beats=states.some(s=>s.pulse);
- const vals=states.map(s=>({...simulate(s),...(beats?beatSummary(s):{})}));
+ const vals=states.map(s=>{const m=simulate(s);return {...m,...flowScales(s,m),...(beats?beatSummary(s):{})}});
  const input=[
   ['Combined opening, neutral supine',unit,...states.map(s=>(s.open+s.g0)/factor)],
   ['Combined opening, neutral erect',unit,...states.map(s=>(s.open+s.g90)/factor)],
@@ -2513,6 +2564,11 @@ function rows(){
   ['Height linked to angle','1 = yes',...states.map(s=>+(s.vp||s.linked))],
   ['Distal pressure linked to tilt','1 = yes',...states.map(s=>+(s.vp||s.distLinked))],
   ['Anti-siphon enabled','1 = yes',...states.map(s=>+s.asd)],
+  ...(states.some(s=>s.asd)?[
+   ['Gravity unit after ASD','1 = yes',...states.map(s=>s.asd?+s.gravityAfter:null)],
+   ['Independent drop to ASD','1 = yes',...states.map(s=>s.asd?+s.independentDrop:null)],
+   ['Drop to ASD','% of height',...states.map((s,i)=>s.asd?100*vals[i].dropFraction:null)]
+  ]:[]),
   ...(states.some(s=>s.vp)?vpFields.map(f=>[f.label,unitOf(f),...states.map(s=>vpActive(s,f.id)?s[f.id]/scale(f):null)]):[]),
   ...fields.map(f=>[f.id==='dist'?'Distal pressure (fixed or supine)':f.label,unitOf(f),...states.map(s=>{
    if(s.vp&&['prox','dist','dist90','height','span'].includes(f.id))return null;
@@ -2540,13 +2596,17 @@ function rows(){
  ['Gravitational valve at current angle',unit,'gravity',factor],
  ['Combined opening threshold',unit,'threshold',factor],['Net drive before ASD',unit,'net',factor],
  ['Flow without ASD','mL/min','free',1],['ASD distance from inlet','cm','distance',1],
- ['Vertical drop to ASD','cm','drop',1],['Static margin at ASD',unit,'margin',factor],
+ ['Upstream threshold at ASD',unit,'beforeASD',factor],['Vertical drop to ASD','cm','drop',1],['Static margin at ASD',unit,'margin',factor],
  ['Flowing pressure loss at ASD',unit,'asdLoss',factor],
  ['Unallocated static pressure',unit,'unallocated',factor],
  ['Catheter resistance',resUnit(),'tube',factor],['Total open resistance',resUnit(),'total',factor],
  ['Pressure loss in catheter',unit,'tubeLoss',factor],['Resistive loss in valve',unit,'valveLoss',factor],
- ['Reynolds number','','re',1]
- ].map(([label,units,key,k])=>[label,units,...vals.map((v,i)=>(v[key]===undefined||(key==='hour'&&(v.strain>0||states[i].pulse))||(!states[i].asd&&['distance','drop','margin'].includes(key))||(key==='asdLoss'&&(!states[i].asd||!v.flow)))?null:v[key]/k)]);
+ ['Reynolds number','','re',1],
+ ['Mean tube speed','m/s','velocity',1],['Dynamic pressure scale',unit,'dynamicHead',factor],
+ ['Approx. laminar entrance length','cm','entryLength',1],
+ ...(states.some(s=>s.vp)?[['Straight-line VP distance','cm','tipSpan',1]]:[]),
+ ...(beats?[['Womersley number','','womersley',1],['Inertial time scale','ms','inertiaMs',1],['Inertial ratio ωτ','','inertiaRatio',1]]:[])
+ ].map(([label,units,key,k])=>[label,units,...vals.map((v,i)=>(v[key]===undefined||(key==='hour'&&(v.strain>0||states[i].pulse))||(!states[i].asd&&['distance','beforeASD','drop','margin'].includes(key))||(key==='asdLoss'&&(!states[i].asd||!v.flow)))?null:v[key]/k)]);
  return {input,output}
 }
 function dataTable(data,inputs=false){
@@ -2561,7 +2621,7 @@ function deviceSummary(s,m){
  $('#pulseControls').hidden=$('#pulseSummary').hidden=!s.pulse;
  $('#neckControls').hidden=$('#headKey').hidden=$('#neckPlot').hidden=!s.retro;
  if(s.pulse){
-  const q=beatSummary(s);
+  const q=beatSummary(s),sc=flowScales(s,m);
   const dt=fmt(s.time,3)+' s';
   $('#beatTitle').textContent=letter(active)+' · Cardiac cycle';
   $('#beatTime').textContent=s.bpm+' bpm · '+dt+' · '+(m.strain>0?'strain held fixed':'instantaneous');
@@ -2569,7 +2629,7 @@ function deviceSummary(s,m){
   $('#beatFlow').textContent=fmt(m.flow)+' mL/min';
   $('#beatAvg').textContent=fmt(q.flowMean)+' mL/min';
   $('#beatRange').textContent='ICP '+fmt(q.icpMin/factor)+' to '+fmt(q.icpMax/factor)+' '+unit+
-   ' · Flow '+fmt(q.flowMin)+' to '+fmt(q.flowMax)+' mL/min. At mean ICP alone, flow is '+fmt(q.atMean)+' mL/min. The mean integrates one idealised beat at fixed posture.';
+   ' · Flow '+fmt(q.flowMin)+' to '+fmt(q.flowMax)+' mL/min. At mean ICP alone, flow is '+fmt(q.atMean)+' mL/min. Womersley number '+fmt(sc.womersley)+' · ωτ '+fmt(sc.inertiaRatio)+'. The ideal beat omits fluid inertia and phase lag.';
   $('#pulseNow').textContent='ICP '+fmt(m.proximal/factor)+' '+unit+' · Cycle '+fmt(60/s.bpm,3)+' s';
  }
  $('#vpControls').hidden=$('#vpSummary').hidden=!s.vp;
@@ -2630,6 +2690,10 @@ function deviceSummary(s,m){
  $('#headNow').textContent=s.linked?val(m.height)+' cm':'';
  $('#asd').checked=s.asd;
  $('#asdControls').hidden=!s.asd;
+ $('#gravityAfter').checked=s.gravityAfter;
+ $('#independentDrop').checked=s.independentDrop;
+ $('#dropControls').hidden=!s.independentDrop;
+ $('#deviceOrder').textContent=(s.gravityAfter?'Fixed DP → ASD → gravity':'Fixed DP → gravity → ASD')+' · '+p(m.beforeASD)+' '+unit+' upstream threshold';
  $('#openNow').textContent='Total at '+theta+' · '+p(s.open)+' + '+p(m.gravity)+(Math.abs(p(s.open)+p(m.gravity)-p(m.threshold))>.001?' ≈ ':' = ')+p(m.threshold)+' '+unit;
  $('#locationNow').textContent=val(m.distance)+' cm along tube · '+val(m.drop)+' cm vertical drop from inlet';
  $('#dropNow').textContent=val(m.height)+' cm';
@@ -2639,7 +2703,7 @@ function deviceSummary(s,m){
  $('#asdNow').textContent=state;
  $('#quickASD').setAttribute('aria-controls','asdControls');
  $('#quickASD').textContent=s.asd?'Disable ASD':'Enable ASD';
- $('#asdMeta').textContent=s.asd?val(s.position)+'% · '+val(m.distance)+' cm from inlet':'';
+ $('#asdMeta').textContent=s.asd?val(s.position)+'% · '+val(m.distance)+' cm from inlet · '+(s.gravityAfter?'ASD before gravity':'ASD after gravity'):'';
  $('#asdBalance').hidden=!s.asd;
  $('#asdBalance').textContent='Without ASD, flow would be '+fmt(m.free)+' mL/min. '+
   (m.net<=0?'There is no forward drive.':m.unallocated>0?'No flow. The remaining '+fmt(m.unallocated/factor)+' '+unit+' cannot be apportioned between closed elements.':
@@ -2698,7 +2762,12 @@ function render(){
 $('#units').onchange=e=>{unit=e.target.value;factor=unit==='mmHg'?HG:1;render()};
 $('#showMath').onclick=()=>{
  const s=states[active],m=simulate(s),p=x=>fmt(x/factor),n=x=>Number(x.toPrecision(6));
- const asdMath=!s.asd?'':('<h3>Diaphragm limit</h3><p>At '+fmt(s.position)+'% of the tubing, the projected drop is '+fmt(m.drop)+' cm. The static margin above the external pressure is</p><div class="math">M = '+p(m.proximal)+' + ('+p(m.drop)+') − '+p(m.threshold)+' − ('+p(s.tissue)+') = '+p(m.margin)+' '+unit+'<br>R<sub>up</sub> = '+n(s.extra/factor)+' + '+n(s.position/100)+' × '+n(m.tube/factor)+' = '+n(m.upstream/factor)+' '+resUnit()+'</div><p>'+(m.net<=0?'There is no net forward drive. The local diaphragm margin cannot create flow.':m.margin<=0?'The static margin is zero or negative. This ideal diaphragm closes.':m.upstream===0?'The margin is positive and upstream resistance is zero. Flow is unrestricted.':!Number.isFinite(m.margin/m.upstream)?'The diaphragm cap exceeds unrestricted flow.':'The smaller of the unrestricted flow and M / R<sub>up</sub> = '+n(m.margin/m.upstream)+' mL/min sets the flow.')+'</p><p>'+(m.unallocated?'Unallocated static pressure = '+p(m.unallocated)+' '+unit+'. The model cannot localise the drop at zero flow.':m.flow?'Flowing pressure loss at ASD = '+p(m.asdLoss)+' '+unit+'.':'No flowing ASD loss is defined.')+'</p>');
+ const sc=flowScales(s,m);
+ const scales='<h3>Flow scales</h3><p>Mean tube speed '+fmt(m.velocity,3)+' m/s · Re '+fmt(m.re,1)+' · Dynamic pressure '+p(sc.dynamicHead)+' '+unit+'. '+
+  (sc.entryLength?'Approximate laminar entrance length '+fmt(sc.entryLength)+' cm. ':'')+
+  (s.pulse?'Womersley number '+fmt(sc.womersley)+' · τ '+fmt(sc.inertiaMs)+' ms · ωτ '+fmt(sc.inertiaRatio)+'. ':'')+
+  'These estimates do not change the calculated flow.</p>';
+ const asdMath=!s.asd?'':('<h3>Diaphragm limit</h3><p>At '+fmt(s.position)+'% of the tubing, the projected drop is '+fmt(m.drop)+' cm. The upstream threshold includes '+(s.gravityAfter?'fixed DP only':'fixed DP and gravity')+'. The static margin is</p><div class="math">M = '+p(m.proximal)+' + ('+p(m.drop)+') − '+p(m.beforeASD)+' − ('+p(s.tissue)+') = '+p(m.margin)+' '+unit+'<br>R<sub>up</sub> = '+n(s.extra/factor)+' + '+n(s.position/100)+' × '+n(m.tube/factor)+' = '+n(m.upstream/factor)+' '+resUnit()+'</div><p>'+(m.net<=0?'There is no net forward drive. The local diaphragm margin cannot create flow.':m.margin<=0?'The static margin is zero or negative. This ideal diaphragm closes.':m.upstream===0?'The margin is positive and upstream resistance is zero. Flow is unrestricted.':!Number.isFinite(m.margin/m.upstream)?'The diaphragm cap exceeds unrestricted flow.':'The smaller of the unrestricted flow and M / R<sub>up</sub> = '+n(m.margin/m.upstream)+' mL/min sets the flow.')+'</p><p>'+(m.unallocated?'Unallocated static pressure = '+p(m.unallocated)+' '+unit+'. The model cannot localise the drop at zero flow.':m.flow?'Flowing pressure loss at ASD = '+p(m.asdLoss)+' '+unit+'.':'No flowing ASD loss is defined.')+'</p>');
  show('Calculation · Configuration '+letter(active),
  '<h3>Posture and opening pressure</h3><div class="math">h = '+(s.vp?fmt(m.baseHeight)+' + ('+fmt(m.siteDrop)+')':s.linked?s.span+' × sin('+s.angle+'°)':'manual')+' = '+fmt(m.height)+' cm<br>Valve axis α = '+fmt(s.angle,2)+'° + '+signedTerm(s.offset)+'° + '+fmt(m.flexion)+'° neck = '+fmt(m.valveAngle)+'°<br>Signed tilt from vertical = α − 90° = '+fmt(m.verticalAngle)+'°<br>G = '+p(s.g0)+' + ('+p(s.g90)+' − '+p(s.g0)+') × '+n(m.weight)+' = '+p(m.gravity)+' '+unit+'<br>Combined = '+p(s.open)+' + '+p(m.gravity)+' = '+p(m.threshold)+' '+unit+'</div>'+
  (s.vp?'<h3>VP boundary pressures</h3><p>Resting endpoints are interpolated using sin θ. The local tip pressure includes the site correction once. Values in '+unit+'.</p><div class="math">ICP = resting '+p(m.restICP)+' + strain '+p(m.strainICP)+' = '+p(m.meanICP)+'<br>Tip IAP = upper reference '+p(m.refIAP)+' + BMI ('+p(m.bmiDelta)+') + depth ('+p(m.siteDelta)+') + strain '+p(m.strainIAP)+' = '+p(m.distal)+'</div>':
@@ -2706,7 +2775,7 @@ $('#showMath').onclick=()=>{
  (s.pulse?'<h3>Cardiac variation</h3><div class="math">ICP = '+p(m.meanICP)+' + ('+p(s.pp/2)+') sin(2π × '+s.bpm+' × '+s.time+' / 60) = '+p(m.proximal)+' '+unit+'</div><p>Mean flow over one beat is '+fmt(beatSummary(s).flowMean)+' mL/min. The pressure balance below is for the selected instant.</p>':'')+
  '<h3>Driving pressure before ASD</h3><p>Apply the vertical head once. Subtract the outlet pressure and both opening thresholds.</p><div class="math">'+p(m.proximal)+' + ('+p(m.height)+') − ('+p(m.distal)+') − '+p(s.open)+' − '+p(m.gravity)+' = <b>'+p(m.net)+' '+unit+'</b></div>'+
  '<h3>Resistance in series</h3><p>Convert the inputs to metres and Pa·s before applying the Hagen–Poiseuille equation.</p><div class="math">R<sub>tube</sub> = 128 × '+n(s.mu/1000)+' × '+n(s.len/100)+' / (π × '+n(s.dia/1000)+'⁴)<br>= '+(m.tube*98.0665*6e7).toExponential(5)+' Pa·s/m³<br>= '+n(m.tube/factor)+' '+resUnit()+'<br>R<sub>total</sub> = '+n(m.tube/factor)+' + '+n(s.extra/factor)+' = <b>'+n(m.total/factor)+' '+resUnit()+'</b></div>'+
- '<h3>Unrestricted forward flow</h3><div class="math">Q₀ = max(0, '+n(m.net/factor)+') / '+n(m.total/factor)+' = '+n(m.free)+' mL/min</div>'+asdMath+'<div class="math">Q = <b>'+n(m.flow)+' mL/min</b>'+(s.pulse||m.strain>0?' · snapshot':' ≈ '+fmt(m.hour,1)+' mL/h')+'</div><p>The catheter pressure loss Q × R<sub>tube</sub> is '+p(m.tubeLoss)+' '+unit+'. '+(m.net<=0?'The ideal valve blocks reverse flow.':'The additional resistive loss through the valve is '+p(m.valveLoss)+' '+unit+'.')+'</p><p class="note">Displayed values are rounded. Hourly equivalents require constant pressures and are omitted during strain or pulsation.</p><a href="#evidence">View model assumptions</a>');
+ '<h3>Unrestricted forward flow</h3><div class="math">Q₀ = max(0, '+n(m.net/factor)+') / '+n(m.total/factor)+' = '+n(m.free)+' mL/min</div>'+asdMath+'<div class="math">Q = <b>'+n(m.flow)+' mL/min</b>'+(s.pulse||m.strain>0?' · snapshot':' ≈ '+fmt(m.hour,1)+' mL/h')+'</div><p>The catheter pressure loss Q × R<sub>tube</sub> is '+p(m.tubeLoss)+' '+unit+'. '+(m.net<=0?'The ideal valve blocks reverse flow.':'The additional resistive loss through the valve is '+p(m.valveLoss)+' '+unit+'.')+'</p>'+scales+'<p class="note">Displayed values are rounded. Hourly equivalents require constant pressures and are omitted during strain or pulsation.</p><a href="#evidence">View model assumptions</a>');
 };
 function closeMenus(){all('.menu').forEach(m=>m.hidden=true);all('[data-menu]').forEach(b=>b.setAttribute('aria-expanded',false))}
 function route(){

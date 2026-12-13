@@ -87,7 +87,7 @@ function summary(s){
   (s.retro?', retromastoid, neck '+s.pillow+'/'+s.erectFlex+'° (supine/erect), current flexion '+neckAngle(s)+'°':', body fixed')+
   ', signed axis from vertical '+simulate(s).verticalAngle+'°'+
   (s.pulse?', ICP wave '+s.pp+' cmH₂O peak to peak at '+s.bpm+' bpm, time '+s.time+' s':', cardiac pulse off')+', tube '+s.len+' cm × '+s.dia+
-  ' mm, μ '+s.mu+' mPa·s, extra R '+s.extra+' cmH₂O·min/mL, ASD '+(s.asd?s.position+'% at '+s.tissue+' cmH₂O':'off');
+  ' mm, μ '+s.mu+' mPa·s, extra R '+s.extra+' cmH₂O·min/mL, ASD '+(s.asd?s.position+'% at '+s.tissue+' cmH₂O, '+(s.gravityAfter?'DP → ASD → G':'DP → G → ASD')+', drop '+(s.independentDrop?s.dropShare+'%':'linked'):'off');
 }
 
 export function draw(states,index,unit,divisor,visible){
@@ -137,18 +137,18 @@ export function draw(states,index,unit,divisor,visible){
     // The pelvic depth can contribute both terms, even for an aligned valve.
     const delta=bias*Math.PI/180,g=s.g90-s.g0;
     const z=s.vp&&s.pelvis?s.depth90:0,c=s.vp&&s.pelvis?s.depth0:0;
-    const h=s.vp?s.refSpan+z:s.linked?s.span:0, f=s.position/100;
+    const h=s.vp?s.refSpan+z:s.linked?s.span:0;
     const inlet=s.vp?s.icp90-s.icp0:0;
     const grad=s.vp&&s.pelvis?s.transmission/100:0;
     const outlet=s.vp?s.iap90-s.iap0+grad*z:s.distLinked?s.dist90-s.dist:0;
-    const {total,upstream}=simulate(s);
+    const {total,upstream,dropFraction:f}=simulate(s),uG=s.asd&&s.gravityAfter?0:1;
     if(rate!==1){
      // Tilt-dependent neck flexion changes the frequency of the gravity
      // term. Bracket extrema of D, M and M*R-D*U on each smooth branch.
      const d=inlet+h-outlet,dc=(1-grad)*c,m=inlet+h*f,mc=f*c;
      const rad=Math.PI/180;
      const knots=Array.from(coords).sort((x,y)=>x-y);
-     for(const [b,k,scale] of [[d,dc,1],[m,mc,1],[m*total-d*upstream,mc*total-dc*upstream,total-upstream]]){
+     for(const [b,k,scale] of [[d,dc,1],[m,mc,uG],[m*total-d*upstream,mc*total-dc*upstream,total*uG-upstream]]){
       for(let j=1;j<knots.length;j++){
        let l=knots[j-1],r=knots[j];
        const midAxis=bias+rate*(l+r)/2;
@@ -166,7 +166,7 @@ export function draw(states,index,unit,divisor,visible){
     }else for(const loaded of [false,true]){
      const B=loaded?g*Math.cos(delta):0,C=loaded?g*Math.sin(delta):0;
      const bd=inlet+h-outlet-B,cd=(1-grad)*c-C;
-     const bm=inlet+h*f-B,cm=f*c-C;
+     const bm=inlet+h*f-uG*B,cm=f*c-uG*C;
      for(const [b,k] of [[bd,cd],[bm,cm],[bm*total-bd*upstream,cm*total-cd*upstream]]){
       const a=(Math.atan2(b,k)*180/Math.PI+180)%180;
       if((a+bias>0&&a+bias<180)===loaded)add(a);
@@ -192,7 +192,7 @@ export function draw(states,index,unit,divisor,visible){
  });
  const seed=Array.from(coords).sort((a,b)=>a-b);
  if(p.y==='flow')states.forEach((s,i)=>transitions(seed,add,at[i],s.asd));
- const inlet=at.map(get=>p.key==='position'&&min===0&&get(0).singular&&get(0).margin===0&&get(0).height>0);
+ const inlet=at.map((get,i)=>!states[i].independentDrop&&p.key==='position'&&min===0&&get(0).singular&&get(0).margin===0&&get(0).height>0);
  const limited=refine(coords,at,p,inlet);
  const grid=Array.from(coords).sort((a,b)=>a-b);
  const series=states.map((s,i)=>grid.map(at[i]));
@@ -319,13 +319,13 @@ export function draw(states,index,unit,divisor,visible){
  if(['position','tissue'].includes(p.key)){
   const off=states.map((s,i)=>!s.asd&&visible[i]?(i?'B':'A'):'').filter(Boolean);
   if(off.length)notes.push('ASD off in '+off.join(' and ')+'. Enable it to explore its effect.');
-  if(p.key==='position'&&states.some((s,i)=>visible[i]&&s.asd))notes.push('0% is the inlet and 100% is the outlet. The diamond in the angle guide marks the ASD.');
+  if(p.key==='position'&&states.some((s,i)=>visible[i]&&s.asd))notes.push('0% is the inlet and 100% is the outlet. The diamond marks tube position. A separately set drop stays fixed during this sweep.');
  }
  if(p.key==='angle'&&p.y==='flow'&&states.some((s,i)=>visible[i]&&!s.vp&&!s.linked))notes.push('Manual height stays fixed during the tilt sweep.');
 
  if(!high&&!low)notes.push(p.y==='proximal'?'Inlet pressure is zero throughout.':p.y==='head'?'Pressure including height is zero throughout.':p.y==='distal'?'Distal pressure is zero throughout.':p.y==='threshold'?'The opening pressure is zero at every angle.':'No forward flow in this range.');
  if(overlap)notes.push('The curves coincide when '+p.label.toLowerCase()+' is varied. Both calculations use the same horizontal-axis value at each point.');
- if(invalid)notes.push('The absolute vertical tip separation or linked span exceeds tube length in part of this sweep. These points are extrapolations.');
+ if(invalid)notes.push('The tip separation or an ASD segment exceeds its available tubing in part of this sweep. These points are extrapolations.');
  if(turbulent)notes.push('Some flows reach Re ≥ 2,000. The laminar assumption may fail.');
  document.querySelector('#graphNote').hidden=!notes.length;
  document.querySelector('#graphNote').textContent=notes.join(' ');

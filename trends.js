@@ -57,8 +57,8 @@ const markup=`
     ${tick('splitClose','Separate closing pressures')}
     <div id="tc-closing" hidden>
      ${field('close0')}${tick('parallelClose','Same opening–closing gap when erect')}${field('close90')}
-     ${tick('priorOpen','Initially open if between thresholds')}
-     <p class="hint">The closing pressure cannot exceed the opening pressure at either endpoint. Above opening or below closing the pressure determines the initial state.</p>
+     ${tick('priorOpen','Previously open in hysteresis range')}
+     <p class="hint">The closing pressure cannot exceed the opening pressure at either endpoint. At opening equality, a previously closed valve opens only if pressure is rising. At or below closing it stays closed unless pressure rises through opening.</p>
     </div>
    </div>
    <p id="tc-error" role="alert" hidden></p>
@@ -217,7 +217,7 @@ export function createTrends(host){
   setText('close',s.shuntOn?(v.valid?pressure(v.closing):'Check input'):'Off');
   setText('drop',format(m.height)+' cm');
   setText('distal',pressure(m.distal));
-  setText('mode',letters[active]+' · '+s.angle+'° body tilt · '+(s.vp?'VP '+(s.pelvis?'pelvis':'upper peritoneum'):'Bench outlet')+' · '+(s.asd?'ASD on':'ASD off')+' · Open resistance '+format(m.total/factor,3)+' '+unit+'·min/mL. Pressure thresholds refer to the combined valve.');
+  setText('mode',letters[active]+' · '+s.angle+'° body tilt · '+(s.vp?'VP '+(s.pelvis?'pelvis':'upper peritoneum'):'Bench outlet')+' · '+(s.asd?(s.gravityAfter?'Fixed DP → ASD → gravity':'Fixed DP → gravity → ASD')+' · Drop to ASD '+format(m.drop)+' cm':'ASD off')+' · Open resistance '+format(m.total/factor,3)+' '+unit+'·min/mL. Pressure thresholds refer to the combined valve.');
   const problems=[],warnings=[];
   runs=[];
   for(const i of list){
@@ -227,6 +227,8 @@ export function createTrends(host){
     if(r.maxResidual>1e-7)warnings.push(label+'Volume balance residual exceeds 10⁻⁷ mL. Check the exported series before interpreting the result.');
     if(r.s.nativeOn&&!r.s.shuntOn&&r.nativeEq!==null&&Math.abs(r.P0-r.nativeEq)>.01)
      warnings.push(label+'Starting ICP '+pressure(r.P0)+' differs from the unshunted equilibrium of '+pressure(r.nativeEq)+'. '+(r.s.sinusLinked?'Sinus pressure follows body tilt.':'Sinus pressure is fixed across postures.'));
+    if(r.s.shuntOn&&r.s.asd&&r.s.gravityAfter&&r.lim.closing<r.lim.opening)
+     warnings.push(label+'Closing threshold before ASD '+pressure(r.upstreamClosing)+'. The model assigns the opening–closing gap to fixed DP first, then gravity.');
     if(z.impossible)warnings.push(label+geometryWarning(z)+'.');
     if(r.s.pulse||r.s.vals&&r.s.vp)warnings.push(label+'Resting trend excludes the cardiac wave and Valsalva increments.');
     if(r.stopped)warnings.push(label+r.stopped+' Stopped at '+format(r.end,4)+' min. The curve beyond this point is undefined.');
@@ -314,14 +316,15 @@ export function createTrends(host){
  $('export').onclick=()=>{
   if(!runs.length)return;
   const {factor,unit}=host.current();
-  const rows=[['Configuration','Time (min)','ICP ('+unit+')','Cranial CSF (mL)','Production (mL/min)','Shunt (mL/min)','Absorption (mL/min)','Produced (mL)','Shunted (mL)','Absorbed (mL)','Valve state','Opening ('+unit+')','Closing ('+unit+')','Body angle (deg)','Unit angle from horizontal (deg)','Event','Release','Assumptions and flags (first row)','Settings in base units (first row)','Balance residual (mL)','Sinus pressure ('+unit+')','Unshunted equilibrium ICP ('+unit+')']];
+  const rows=[['Configuration','Time (min)','ICP ('+unit+')','Cranial CSF (mL)','Production (mL/min)','Shunt (mL/min)','Absorption (mL/min)','Produced (mL)','Shunted (mL)','Absorbed (mL)','Valve state','Opening ('+unit+')','Closing ('+unit+')','Body angle (deg)','Unit angle from horizontal (deg)','Event','Release','Assumptions and flags (first row)','Settings in base units (first row)','Balance residual (mL)','Sinus pressure ('+unit+')','Unshunted equilibrium ICP ('+unit+')','Closing before ASD ('+unit+')','Drop to ASD (cm)']];
   for(const r of runs){
    r.samples.forEach((z,j)=>rows.push([letters[r.index],z.t,z.p/factor,z.volume,r.s.production,z.flow,z.native,z.produced,z.shunted,z.absorbed,z.status,
     r.s.shuntOn?r.lim.opening/factor:'',r.s.shuntOn?r.lim.closing/factor:'',r.s.angle,r.m.valveAngle,
     r.events.find(e=>e.t===z.t)?.kind||(z.t===r.end&&r.stopped?'Volume depleted':''),release,
     j?'':'Educational trend. Fixed posture, constant compliance, no pulsation or strain. '+$('warnings').textContent,
     j?'':JSON.stringify({...r.s,initial:r.P0,pressureUnit:'cmH2O',complianceUnit:'mL/cmH2O',duration,pulse:false,vals:false,close0:r.lim.c0,close90:r.lim.c90}),
-    z.residual,r.s.nativeOn?r.sinus/factor:'',r.nativeEq===null?'':r.nativeEq/factor]));
+    z.residual,r.s.nativeOn?r.sinus/factor:'',r.nativeEq===null?'':r.nativeEq/factor,
+    r.s.shuntOn&&r.s.asd?r.upstreamClosing/factor:'',r.s.shuntOn&&r.s.asd?r.m.drop:'']));
   }
   const content=rows.map(row=>row.map(v=>typeof v==='number'?String(v):'"'+v.replaceAll('"','""')+'"').join(',')).join('\r\n');
   host.download('\ufeff'+content+'\r\n','text/csv;charset=utf-8','ShuntLab-time-course.csv');

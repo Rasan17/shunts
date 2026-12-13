@@ -1,6 +1,6 @@
 // Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 export const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-export const release='ShuntLab 1.4.2';
+export const release='ShuntLab 1.4.3';
 export function display(x,d=2){
  return (Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d)).replaceAll('-','−');
 }
@@ -11,7 +11,7 @@ export const vpDefaults={vp:false,pelvis:false,bmiOn:true,vals:false,
  transmission:100,bmi:25,effort:100,icpRise:30,iapRise:40};
 export const motionDefaults={pulse:false,pp:4,bpm:75,time:0.2,retro:false,pillow:20,erectFlex:30};
 export const base={...motionDefaults,...vpDefaults,prox:10,dist:0,distLinked:false,dist90:20,offset:0,height:0,span:50,linked:true,angle:0,open:5,g0:0,g90:20,
- len:60,dia:1.2,mu:.7,extra:0,asd:false,position:20,tissue:5};
+ len:60,dia:1.2,mu:.7,extra:0,asd:false,position:20,tissue:5,gravityAfter:false,independentDrop:false,dropShare:20};
 const upright={...base,angle:90};
 const vpUpright={...upright,vp:true};
 const cranial={...base,retro:true,offset:10,pillow:20,erectFlex:20};
@@ -51,7 +51,7 @@ export const fields = [
  ['dia','Internal diameter','mm',.5,2,.01,'Lumen diameter. Tube resistance varies as the inverse fourth power of this value.'],
  ['mu','Fluid viscosity','mPa·s',.5,2,.01,'Dynamic viscosity. Bloomfield et al. reported 0.7–1.0 mPa·s at 37 °C under their test conditions.'],
  ['extra','Open-valve resistance','R',0,40,.01,'Linear series resistance upstream of the diaphragm, excluding tubing. Zero models a pure threshold valve.'],
- ['position','ASD position','%',0,100,1,'Distance along the tubing from inlet (0%) to outlet (100%). The same fraction of the vertical drop and tube resistance occurs before the diaphragm. The valves are upstream.'],
+ ['position','ASD position','%',0,100,1,'Distance along the tubing from inlet (0%) to outlet (100%). Sets the share of tube resistance before the diaphragm. By default it also sets the share of vertical drop. The fixed valve and extra resistance always precede the diaphragm.'],
  ['tissue','External pressure','P',-5,25,.1,'Pressure outside the diaphragm, relative to the same reference as the tips. The example value is illustrative. This idealised device limits flow to maintain its inlet at or above this pressure.']
 ].map(([id,label,unit,min,max,step,help])=>({id,label,unit,min,max,step,help}));
 export const vpFields=[
@@ -75,7 +75,9 @@ export const motionFields=[
  ['pillow','Pillow flexion','°',0,90,1,'Neck flexion relative to a neutral head with the trunk supine. This changes head-mounted valve orientation without changing tip heights.'],
  ['erectFlex','Erect flexion','°',0,90,1,'Forward neck flexion relative to neutral with the trunk vertical, for example while reading. The implant angle remains fixed.']
 ].map(([id,label,unit,min,max,step,help])=>({id,label,unit,min,max,step,help}));
-export const parameters=[...fields,...vpFields,...motionFields];
+const dropField={id:'dropShare',label:'Drop to ASD',unit:'%',min:0,max:100,step:1,
+ help:'Fraction of the signed inlet-to-outlet height reached at the diaphragm. A higher share than the tubing fraction can represent extra tubing coiled downstream. The share stays fixed with tilt.'};
+export const parameters=[...fields,...vpFields,...motionFields,dropField];
 export const motionActive=(s,key)=>['pillow','erectFlex'].includes(key)?s.retro:s.pulse;
 export const vpActive=(s,key)=>!!s.vp&&(!['depth0','depth90','transmission'].includes(key)||s.pelvis)&&
  (key!=='bmi'||s.bmiOn)&&(!['effort','icpRise','iapRise'].includes(key)||s.vals);
@@ -123,7 +125,8 @@ function validate(s){
   if(!Number.isFinite(v)||v<f.min||v>f.max)throw new RangeError('Invalid '+f.id+' input.');
  }
   if(s.probe&&(!['prox','dist','height'].includes(s.probe.key)||!Number.isFinite(s.probe.x)||Math.abs(s.probe.x)>500))throw new RangeError('Invalid pressure graph probe.');
- for(const key of ['pulse','retro'])if(s[key]!==undefined&&typeof s[key]!=='boolean')throw new TypeError('Invalid '+key+' flag.');
+ if(s.independentDrop&&(!Number.isFinite(s.dropShare)||s.dropShare<0||s.dropShare>100))throw new RangeError('Invalid dropShare input.');
+ for(const key of ['pulse','retro','independentDrop','gravityAfter'])if(s[key]!==undefined&&typeof s[key]!=='boolean')throw new TypeError('Invalid '+key+' flag.');
  if(s.pulse||s.retro)for(const f of motionFields)if(motionActive(s,f.id)&&(!Number.isFinite(s[f.id])||s[f.id]<f.min||s[f.id]>f.max))throw new RangeError('Invalid '+f.id+' input.');
  if(s.vp!==undefined&&typeof s.vp!=='boolean')throw new TypeError('Invalid VP mode.');
  if(s.vp){
@@ -147,10 +150,12 @@ export function vpBoundary(s,t){
  const strainICP=strain*s.icpRise,strainIAP=strain*s.iapRise;
  const proximal=restICP+strainICP,distal=refIAP+bmiDelta+siteDelta+strainIAP;
  const height=baseHeight+z;
- const span=s.pelvis?Math.max(Math.abs(s.depth0),Math.hypot(s.refSpan+s.depth90,Math.max(0,s.depth0))):s.refSpan;
+ // h is a signed projection. The rigid chord has the same length for ±depth0,
+ // even if no posture in the 0–90° sweep projects that entire length vertically.
+ const tipSpan=s.pelvis?Math.hypot(s.refSpan+s.depth90,s.depth0):s.refSpan;
  return {baseHeight,siteDrop:z,restICP,refIAP,bmiDelta,siteDelta,strainICP,strainIAP,strain,strainDrive:strainICP-strainIAP,
   proximal:s.probe?.key==='prox'?s.probe.x:proximal,distal:s.probe?.key==='dist'?s.probe.x:distal,
-  height:s.probe?.key==='height'?s.probe.x:height,spanInvalid:s.probe?.key!=='height'&&span>s.len+1e-9};
+  height:s.probe?.key==='height'?s.probe.x:height,tipSpan,spanInvalid:s.probe?.key!=='height'&&tipSpan>s.len+1e-9};
 }
 // Forward sagittal flexion rotates the head-mounted unit, not the trunk.
 // The linear blend between the two chosen positions is a scenario assumption.
@@ -190,11 +195,14 @@ export function simulate(s){
  const gradient=proximal-distal,head=gradient+height;
  const net=snap(head-threshold);
  const free=Math.max(0,net)/total;
- // Idealised diaphragm, downstream of the valves. At positive flow the
+ // Idealised diaphragm, downstream of fixed DP and the extra resistance. At positive flow the
  // inlet pressure must be >= external pressure. No fitted device constants.
- const f=s.position/100,drop=f*height, distance=f*s.len;
+ const f=s.position/100,distance=f*s.len;
+ const dropFraction=s.asd&&s.independentDrop?s.dropShare/100:f;
+ const drop=dropFraction*height;
+ const beforeASD=s.asd&&s.gravityAfter?s.open:threshold;
  const upstream=s.extra+f*tube;
- const margin=snap(proximal+drop-threshold-s.tissue);
+ const margin=snap(proximal+drop-beforeASD-s.tissue);
  // At zero upstream resistance the static margin alone determines patency.
  const flow=!s.asd?free:margin<=0?0:upstream===0?free:Math.min(free,margin/upstream);
  // A positive, unused drive at zero flow does not identify the individual
@@ -203,12 +211,25 @@ export function simulate(s){
  const unallocated=flow===0?Math.max(net,0):0;
  const singular=s.asd&&upstream===0;
  const spanInvalid=vp?vp.spanInvalid:s.linked&&s.span>s.len+1e-9;
+ // In linked mode the selected drop share projects the same fraction of
+ // the chord at every angle. In manual mode only vertical bounds are known.
+ const extent=s.probe?.key==='height'?Math.abs(height):vp?vp.tipSpan:s.linked?s.span:Math.abs(height);
+ const segmentInvalid=!!(s.asd&&s.independentDrop&&(dropFraction*extent>distance+1e-9||
+   (1-dropFraction)*extent>s.len-distance+1e-9));
  const velocity=flow/6e7/(Math.PI*(diameter/2)**2);
  const re=1000*velocity*diameter/viscosity;
  return {...vp,meanICP,pulsation,flexion,verticalAngle,proximal,tube,total,gradient,head,threshold,net,flow,hour:60*flow,tubeLoss:tube*flow,
- valveLoss:s.extra*flow,re,velocity,height,gravity,free,drop,distance,upstream,margin,asdLoss,
+ valveLoss:s.extra*flow,re,velocity,dropFraction,beforeASD,segmentInvalid,height,gravity,free,drop,distance,upstream,margin,asdLoss,
  valveAngle,weight,distal,unallocated,singular,spanInvalid,
- impossible:spanInvalid||Math.abs(height)>s.len+1e-9};
+ impossible:spanInvalid||segmentInvalid||Math.abs(height)>s.len+1e-9};
+}
+// Scale estimates only. Do not add them to pressure losses or filter the beat.
+export function flowScales(s,m){
+ const d=s.dia/1000,mu=s.mu/1000,rho=1000;
+ const omega=2*Math.PI*(s.pulse?s.bpm:0)/60,tau=rho*d*d/(32*mu);
+ return {dynamicHead:.5*rho*m.velocity**2/PA_CM,
+  ...(m.re>0&&m.re<2000?{entryLength:.05*m.re*d*100}:{}),
+  ...(s.pulse?{womersley:d/2*Math.sqrt(omega*rho/mu),inertiaRatio:omega*tau,inertiaMs:1000*tau}:{})};
 }
 // Over a beat the entire varying inlet pressure appears once in D and M.
 // For x = A sin u the through-flow is piecewise affine in x. Split a
@@ -298,8 +319,9 @@ export function sweep(s,p,x){return simulate(sweepState(s,p,x))}
 export function sample(s,plot,x){return sweep(s,plot,x)[plot.y]}
 // The sign controls hydrostatic head. Geometry depends on magnitude only.
 export function geometryWarning(m){
- if(m.spanInvalid&&m.baseHeight!==undefined)return 'Maximum VP tip separation over 0–90° exceeds tube length';
+ if(m.spanInvalid&&m.baseHeight!==undefined)return 'Straight-line VP tip distance ('+display(m.tipSpan)+' cm) exceeds tube length';
  if(m.spanInvalid)return 'Upright span exceeds tube length. Linked geometry must also fit at 90°';
+ if(m.segmentInvalid)return 'The selected drop to the ASD requires more tubing on one side of the diaphragm';
  if(!m.impossible)return '';
  return 'Absolute vertical tip separation exceeds tube length (outlet '+(m.height<0?'above':'below')+' inlet)';
 }
