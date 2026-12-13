@@ -1,6 +1,6 @@
 // Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 export const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-export const release='ShuntLab 1.2.0';
+export const release='ShuntLab 1.3.0';
 export function display(x,d=2){
  return (Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d)).replaceAll('-','−');
 }
@@ -9,10 +9,13 @@ export function display(x,d=2){
 export const vpDefaults={vp:false,pelvis:false,bmiOn:true,vals:false,
  icp0:12,icp90:-10,iap0:5,iap90:2,refSpan:40,depth0:0,depth90:20,
  transmission:100,bmi:25,effort:100,icpRise:30,iapRise:40};
-export const base={...vpDefaults,prox:10,dist:0,distLinked:false,dist90:20,offset:0,height:0,span:50,linked:true,angle:0,open:5,g0:0,g90:20,
+export const motionDefaults={pulse:false,pp:4,bpm:75,time:0.2,retro:false,pillow:20,erectFlex:30};
+export const base={...motionDefaults,...vpDefaults,prox:10,dist:0,distLinked:false,dist90:20,offset:0,height:0,span:50,linked:true,angle:0,open:5,g0:0,g90:20,
  len:60,dia:1.2,mu:.7,extra:0,asd:false,position:20,tissue:5};
 const upright={...base,angle:90};
 const vpUpright={...upright,vp:true};
+const cranial={...base,retro:true,offset:10,pillow:20,erectFlex:20};
+const straight={...cranial,pillow:0,erectFlex:0};
 export const cases=[
  {title:'Catheter diameter',subtitle:'1.20 mm vs 1.00 mm',plot:'dia:flow',pane:'fluid',states:[base,{...base,dia:1}]},
  {title:'Flat vs upright',subtitle:'0° vs 90° with a 0/20 gravity unit',plot:'angle:flow',pane:'devices',states:[base,upright]},
@@ -28,13 +31,16 @@ export const cases=[
  {title:'Nominal vs effective bore',subtitle:'90 cm tubing, 1.20 vs 1.00 mm',plot:'dia:total',pane:'fluid',states:[{...base,len:90},{...base,len:90,dia:1}]},
  {title:'Upper peritoneum vs pelvis',subtitle:'Same tubing, 20 cm deeper at 90°',plot:'angle:distal',pane:'devices',states:[vpUpright,{...vpUpright,pelvis:true}]},
  {title:'BMI and abdominal pressure',subtitle:'BMI 25 vs 35 with the same openings',plot:'bmi:flow',pane:'devices',states:[vpUpright,{...vpUpright,bmi:35}]},
- {title:'Rest vs Valsalva',subtitle:'Supine with independent ICP and IAP rises',plot:'angle:flow',pane:'devices',states:[{...base,vp:true},{...base,vp:true,vals:true}]}
+ {title:'Rest vs Valsalva',subtitle:'Supine with independent ICP and IAP rises',plot:'angle:flow',pane:'devices',states:[{...base,vp:true},{...base,vp:true,vals:true}]},
+ {title:'Pulse at the opening threshold',subtitle:'Pulsatile ICP vs constant mean pressure',plot:'time:flow',pane:'devices',states:[{...base,prox:5,pulse:true},{...base,prox:5}]},
+ {title:'Pillow and retromastoid unit',subtitle:'20° neck flexion vs neutral at 0°',plot:'angle:threshold',pane:'devices',states:[cranial,straight]},
+ {title:'Reading upright',subtitle:'20° neck flexion vs neutral at 90°',plot:'angle:threshold',pane:'devices',states:[{...cranial,angle:90},{...straight,angle:90}]}
 ];
 export const fields = [
- ['prox','Proximal pressure','P',-20,40,.1,'Inlet pressure at the proximal tip. Use the same pressure reference as the distal tip.'],
+ ['prox','Proximal pressure','P',-20,40,.1,'Inlet pressure at the proximal tip. With pulsation enabled this sets mean ICP. Use the same pressure reference as the distal tip.'],
  ['dist','Distal pressure','P',-15,35,.1,'Outlet compartment pressure at the distal tip. Raising it opposes forward flow. When linked to angle, this field specifies the supine endpoint.'],
  ['dist90','Upright distal','P',-15,35,.1,'Absolute outlet pressure at 90°, using the same reference as the supine value. The starting value of 20 cmH₂O (about 14.7 mmHg) illustrates the seated group mean in Kajimoto et al. [9]. It is adjustable and only used with the distal link. The worked comparison uses 15 cmH₂O.'],
- ['offset','Valve angle offset','°',-90,90,1,'Positive means anterior inclination and negative means posterior inclination, following Huang et al. [6, Fig. 6]. Zero aligns the valve and body. The model adds the signed offset to body tilt in one plane. Only the gravity unit responds to this offset.'],
+ ['offset','Implant angle','°',-90,90,1,'Positive means anterior inclination and negative means posterior inclination, following Huang et al. [6, Fig. 6]. Enter the implant angle from vertical with the trunk upright and neck neutral. This is also the offset from the neutral longitudinal body axis. Add neck flexion separately only for a retromastoid unit.'],
  ['span','Upright height','cm',0,80,1,'Vertical drop between tips at 90°. When linked, the current drop is this height multiplied by the sine of the body angle. The tube must accommodate the full upright span even if the current angle is 0°.'],
  ['height','Manual height','cm',-30,80,1,'Signed vertical drop between tips at the current angle. A lower outlet gives a positive drop. A higher outlet gives a negative drop. The absolute vertical separation cannot exceed tube length. In manual mode body tilt no longer changes this drop.'],
  ['angle','Body angle','°',0,90,1,'Tilt from horizontal. Supine is 0° and standing is 90°. Adjust valve angle offset to tilt the gravity unit relative to the body.'],
@@ -62,7 +68,15 @@ export const vpFields=[
  ['icpRise','ICP rise','P',0,150,1,'Assumed rise above resting ICP at 100% strain. Edit independently of abdominal pressure.'],
  ['iapRise','IAP rise','P',0,200,1,'Assumed rise above resting IAP at 100% strain. No fixed transfer ratio to the cranial compartment is assumed.']
 ].map(([id,label,unit,min,max,step,help])=>({id,label,unit,min,max,step,help}));
-export const parameters=[...fields,...vpFields];
+export const motionFields=[
+ ['pp','ICP peak to peak','P',0,30,.1,'Full trough-to-peak change in intracranial pressure over one heartbeat. The sinusoidal amplitude is half this value. This is not arterial blood pressure.'],
+ ['bpm','Heart rate','bpm',30,200,1,'Sets the period of the imposed wave. This instantaneous model has no frequency-dependent flow resistance.'],
+ ['time','Time','s',0,2,.005,'Instant within the two-second graph. Zero is a rising crossing of the mean. The chosen time also sets the pressure on the other plots.'],
+ ['pillow','Pillow flexion','°',0,90,1,'Neck flexion relative to a neutral head with the trunk supine. This changes head-mounted valve orientation without changing tip heights.'],
+ ['erectFlex','Erect flexion','°',0,90,1,'Forward neck flexion relative to neutral with the trunk vertical, for example while reading. The implant angle remains fixed.']
+].map(([id,label,unit,min,max,step,help])=>({id,label,unit,min,max,step,help}));
+export const parameters=[...fields,...vpFields,...motionFields];
+export const motionActive=(s,key)=>['pillow','erectFlex'].includes(key)?s.retro:s.pulse;
 export const vpActive=(s,key)=>!!s.vp&&(!['depth0','depth90','transmission'].includes(key)||s.pelvis)&&
  (key!=='bmi'||s.bmiOn)&&(!['effort','icpRise','iapRise'].includes(key)||s.vals);
 // Physical bounds are exact in base units. In converted fields accept the
@@ -90,7 +104,8 @@ export function roundingRisk(s,k){
  if(k===1)return false;
  const regime=m=>m.net<=0?'no drive':m.flow===0?'closed':m.asdLoss>0?'limiting':'open';
  const current=regime(simulate(s)),rounded={...s};
- for(const f of s.vp?parameters:fields){
+ for(const f of parameters){
+  if(vpFields.includes(f)&&!s.vp||motionFields.includes(f)&&!motionActive(s,f.id))continue;
   if(!['P','R'].includes(f.unit))continue;
   const v=inputValue(f,k,Number(inputText(f,k,s[f.id]))).value;
   if(v===s[f.id])continue;
@@ -108,6 +123,8 @@ function validate(s){
   if(!Number.isFinite(v)||v<f.min||v>f.max)throw new RangeError('Invalid '+f.id+' input.');
  }
   if(s.probe&&(!['prox','dist','height'].includes(s.probe.key)||!Number.isFinite(s.probe.x)||Math.abs(s.probe.x)>500))throw new RangeError('Invalid pressure graph probe.');
+ for(const key of ['pulse','retro'])if(s[key]!==undefined&&typeof s[key]!=='boolean')throw new TypeError('Invalid '+key+' flag.');
+ if(s.pulse||s.retro)for(const f of motionFields)if(motionActive(s,f.id)&&(!Number.isFinite(s[f.id])||s[f.id]<f.min||s[f.id]>f.max))throw new RangeError('Invalid '+f.id+' input.');
  if(s.vp!==undefined&&typeof s.vp!=='boolean')throw new TypeError('Invalid VP mode.');
  if(s.vp){
   for(const k of ['pelvis','bmiOn','vals'])if(typeof s[k]!=='boolean')throw new TypeError('Invalid '+k+' flag.');
@@ -135,6 +152,19 @@ export function vpBoundary(s,t){
   proximal:s.probe?.key==='prox'?s.probe.x:proximal,distal:s.probe?.key==='dist'?s.probe.x:distal,
   height:s.probe?.key==='height'?s.probe.x:height,spanInvalid:s.probe?.key!=='height'&&span>s.len+1e-9};
 }
+// Forward sagittal flexion rotates the head-mounted unit, not the trunk.
+// The linear blend between the two chosen positions is a scenario assumption.
+export function neckAngle(s){
+ if(!s.retro)return 0;
+ if(s.angle===90)return s.erectFlex;
+ return s.pillow+(s.erectFlex-s.pillow)*(s.angle/90);
+}
+function heartbeat(s){
+ if(!s.pulse)return 0;
+ const cycles=s.time*s.bpm/60;
+ // Preserve the specified baseline at exact half-cycle crossings.
+ return Number.isInteger(2*cycles)?0:s.pp/2*Math.sin(2*Math.PI*cycles);
+}
 export function simulate(s){
  validate(s);
  const length=s.len/100, diameter=s.dia/1000, viscosity=s.mu/1000;
@@ -146,10 +176,13 @@ export function simulate(s){
  const tilt=Math.sin(s.angle*Math.PI/180);
  const vp=s.vp?vpBoundary(s,tilt):null;
  const height=vp?vp.height:s.probe?.key==='height'?s.probe.x:s.linked?s.span*tilt:s.height;
- const proximal=vp?vp.proximal:s.probe?.key==='prox'?s.probe.x:s.prox;
+ const meanICP=vp?vp.restICP+vp.strainICP:s.prox;
+ const pulsation=heartbeat(s);
+ const proximal=s.probe?.key==='prox'?s.probe.x:meanICP+pulsation;
  // Huang et al. [6] give a sine projection on 0..180 degrees, with no
  // incremental load on negative inclinations. Keep the baseline G0 separate.
- const valveAngle=s.angle+s.offset;
+ const flexion=neckAngle(s),valveAngle=s.angle+s.offset+flexion;
+ const verticalAngle=valveAngle-90;
  const weight=Math.sin(Math.max(0,Math.min(valveAngle,180-valveAngle))*Math.PI/180);
  const gravity=s.g0+(s.g90-s.g0)*weight;
  const distal=vp?vp.distal:s.probe?.key==='dist'?s.probe.x:s.distLinked?s.dist+(s.dist90-s.dist)*tilt:s.dist;
@@ -172,10 +205,44 @@ export function simulate(s){
  const spanInvalid=vp?vp.spanInvalid:s.linked&&s.span>s.len+1e-9;
  const velocity=flow/6e7/(Math.PI*(diameter/2)**2);
  const re=1000*velocity*diameter/viscosity;
- return {...vp,proximal,tube,total,gradient,head,threshold,net,flow,hour:60*flow,tubeLoss:tube*flow,
+ return {...vp,meanICP,pulsation,flexion,verticalAngle,proximal,tube,total,gradient,head,threshold,net,flow,hour:60*flow,tubeLoss:tube*flow,
  valveLoss:s.extra*flow,re,velocity,height,gravity,free,drop,distance,upstream,margin,asdLoss,
  valveAngle,weight,distal,unallocated,singular,spanInvalid,
  impossible:spanInvalid||Math.abs(height)>s.len+1e-9};
+}
+// Over a beat the entire varying inlet pressure appears once in D and M.
+// For x = A sin u the through-flow is piecewise affine in x. Split a
+// monotone half-wave at drive, diaphragm and branch crossings, then integrate
+// sin u exactly. Count both halves by dividing the half-wave integral by π.
+export function beatSummary(s){
+ const m=simulate(s);
+ const centre=s.pulse?simulate({...s,pulse:false}):m;
+ const A=s.pulse?s.pp/2:0;
+ const fixed={flowMean:centre.flow,flowMin:centre.flow,flowMax:centre.flow,atMean:centre.flow,
+   icpMin:centre.meanICP-A,icpMax:centre.meanICP+A,peakRe:centre.re};
+ if(A===0)return fixed;
+ const {total:R,upstream:U,net:D,margin:M}=centre;
+ const cuts=[-Math.PI/2,Math.PI/2];
+ const split=x=>{if(x>-A&&x<A)cuts.push(Math.asin(x/A))};
+ split(-D);
+ if(s.asd){
+  split(-M);
+  if(R>U)split((D*U-M*R)/(R-U));
+ }
+ cuts.sort((a,b)=>a-b);
+ let mean=0;
+ for(let j=1;j<cuts.length;j++){
+  const a=cuts[j-1],b=cuts[j],mid=(a+b)/2,half=(b-a)/2;
+  if(half<=0)continue;
+  const x=A*Math.sin(mid);
+  if(D+x<=0||(s.asd&&M+x<=0))continue;
+  const limited=s.asd&&U>0&&(M+x)*R<(D+x)*U;
+  const avg=x*(Math.sin(half)/half);
+  mean+=2*half*Math.max(0,(limited?(M+avg)/U:(D+avg)/R))/Math.PI;
+ }
+ const probe=x=>simulate({...s,probe:{key:'prox',x}});
+ const hi=probe(fixed.icpMax),lo=probe(fixed.icpMin);
+ return {...fixed,flowMin:lo.flow,flowMax:hi.flow,peakRe:hi.re,flowMean:Math.max(lo.flow,Math.min(hi.flow,mean))};
 }
 export const plots=[
  ['angle','Angle','Body angle',0,90],
@@ -194,15 +261,21 @@ export const plots=[
  ['extra','Open-valve resistance','Open-valve resistance',0,10],
  ['dia','Resistance vs diameter','Internal diameter',.6,1.6,'total'],
  ['len','Resistance vs length','Catheter length',20,140,'total'],
- ['offset','Valve offset','Valve angle offset',-90,90],
+ ['offset','Implant angle','Implant angle',-90,90],
  ['angle','Distal pressure vs angle','Body angle',0,90,'distal'],
  ['angle','ICP vs angle','Body angle',0,90,'proximal'],
  ['bmi','BMI','BMI',18,40],
  ['effort','Valsalva strain','Valsalva strain',0,100],
  ['depth90','Pelvic offset','Erect pelvic offset',0,40],
- ['angle','Pressure head vs angle','Body angle',0,90,'head']
-].map(([key,short,label,from,to,y='flow'])=>({id:key+':'+y,key,short,label,from,to,y,field:parameters.find(f=>f.id===key)}));
+ ['angle','Pressure head vs angle','Body angle',0,90,'head'],
+ ['time','ICP vs time','Time',0,2,'proximal'],
+ ['time','Flow vs time','Time',0,2],
+ ['flexion','Opening vs neck flexion','Neck flexion',0,90,'threshold'],
+ ['offset','Opening vs implant angle','Implant angle',-90,90,'threshold']
+].map(([key,short,label,from,to,y='flow'])=>({id:key+':'+y,key,short,label,from,to,y,field:key==='flexion'?{id:key,label,unit:'°',min:0,max:90}:parameters.find(f=>f.id===key)}));
 export function axisValue(s,p){
+ if(p.key==='flexion')return neckAngle(s);
+ if(p.key==='time')return s.pulse?s.time:0;
  if(p.key==='prox')return simulate(s).proximal;
  if(p.key==='effort')return s.vp&&s.vals?s.effort:0;
  if(p.key==='height')return simulate(s).height;
@@ -210,6 +283,8 @@ export function axisValue(s,p){
  return s[p.key]??vpDefaults[p.key]
 }
 export function sweepState(s,p,x){
+ if(p.key==='flexion')return s.retro?{...s,pillow:x,erectFlex:x}:s;
+ if(p.key==='prox'&&s.pulse)return {...s,probe:{key:'prox',x}};
  if(['height','prox','dist'].includes(p.key)&&(s.vp||x<p.field.min-1e-8||x>p.field.max+1e-8)){
   return {...s,linked:p.key==='height'?false:s.linked,probe:{key:p.key,x}};
  }
@@ -230,6 +305,9 @@ export function geometryWarning(m){
 }
 export function flags(s,m){
  const a=[];
+ if(s.pulse)a.push('Imposed cardiac ICP wave. Instantaneous quasi-steady flow');
+ if(s.retro)a.push('Head-mounted unit. Flexion changes orientation only');
+ if(m.valveAngle>180)a.push('Beyond inverted horizontal. Assumed zero added gravity load');
  if(s.vp&&m.strain>0)a.push('Valsalva snapshot only. No sustained volume estimate');
  if(s.vp&&s.bmiOn&&s.bmi!==25)a.push('Illustrative BMI sensitivity, extrapolated across posture');
  if(m.impossible)a.push(geometryWarning(m));

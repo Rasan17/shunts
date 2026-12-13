@@ -74,7 +74,17 @@ export const refs = [
  title:"Intra-abdominal pressures during activity in women using an intra-vaginal pressure transducer",
  authors:["Shaw, Janet M.","Hamad, Nadia M.","Coleman, Tanner J.","Egger, Marlene J.","Hsu, Yvonne","Hitchcock, Robert","Nygaard, Ingrid E."],
  journal:"Journal of Sports Sciences",year:2014,volume:32,issue:12,start:1176,end:1185,
- note:"Pressure rises varied substantially between participants and activities. The transducer measured an abdominal pressure surrogate, not pressure at a shunt tip."}
+ note:"Pressure rises varied substantially between participants and activities. The transducer measured an abdominal pressure surrogate, not pressure at a shunt tip."},
+ {pmid:"20938063",doi:"10.1088/0967-3334/31/11/008",
+ title:"The pulsatility curve-the relationship between mean intracranial pressure and pulsation amplitude",
+ authors:["Qvarlander, Sara","Malm, Jan","Eklund, Anders"],
+ journal:"Physiological Measurement",year:2010,volume:31,issue:11,start:1517,end:1528,
+ note:"The study relates cardiac ICP pulsations to mean intracranial pressure. The simulator lets users impose the two independently."},
+ {pmid:"34528096",doi:"10.1093/neuros/nyab336",
+ title:"Ventriculoperitoneal Shunt Drainage Increases With Gravity and Cerebrospinal Fluid Pressure Pulsations: Benchtop Model",
+ authors:["Koueik, Joyce","Iskandar, Bermans J.","Yang, Zhe","Kraemer, Mark R.","Armstrong, Stephanie","Wakim, Victor","Broman, Aimee Teo","Medow, Joshua","Luzzio, Christopher","Hsu, David A."],
+ journal:"Neurosurgery",year:2021,volume:89,issue:6,start:1141,end:1147,
+ note:"In a pulsatile bench system, pressure pulsation and gravity affected shunt flow. The study varied compliance, which is absent from this model."}
 ];
 export function ris(){
  return refs.map(r=>["TY  - JOUR",...r.authors.map(a=>"AU  - "+a),"TI  - "+r.title,

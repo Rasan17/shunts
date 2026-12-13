@@ -1,4 +1,4 @@
-import {plots,axisValue,sweepState,simulate,display,flags,release} from './model.js';
+import {plots,neckAngle,axisValue,sweepState,simulate,display,flags,release} from './model.js';
 const colors=['#009693','#8055d7'], dark=['#007873','#6b43ba'];
 const graph=document.querySelector('#graph'), svg=document.querySelector('#svg'),tip=document.querySelector('#hover');
 const n=display;
@@ -52,8 +52,8 @@ function jump(a,b,inletJump){
 // The transition finder already split branches and inserted their limits.
 // Bound both recursion and the total size of the exported array.
 function refine(coords,at,p,inlet){
- if(p.y!=='flow'&&p.y!=='total'&&p.key!=='angle')return false;
- if(!['position','extra','len','dia','mu','angle','offset'].includes(p.key))return false;
+ if(!['flow','total','threshold','proximal'].includes(p.y)&&p.key!=='angle')return false;
+ if(!['position','extra','len','dia','mu','angle','offset','time','flexion'].includes(p.key))return false;
  let limited=false;
  function visit(lo,hi,depth){
   const mid=lo+(hi-lo)/2;
@@ -83,7 +83,10 @@ function summary(s){
   'P '+s.prox+' / '+s.dist+(s.distLinked?' to '+s.dist90:' fixed')+' cmH₂O, '+(s.linked?'upright span '+s.span:'manual h '+s.height)+' cm';
  return pressure+', body '+s.angle+'°, DP '+s.open+
   ', G '+s.g0+'/'+s.g90+' cmH₂O, offset '+(s.offset>0?'+':'')+s.offset+'°'+
-  (s.offset>0?' anterior':s.offset<0?' posterior':' aligned')+', tube '+s.len+' cm × '+s.dia+
+  (s.offset>0?' anterior':s.offset<0?' posterior':' aligned')+
+  (s.retro?', retromastoid, neck '+s.pillow+'/'+s.erectFlex+'° (supine/erect), current flexion '+neckAngle(s)+'°':', body fixed')+
+  ', signed axis from vertical '+simulate(s).verticalAngle+'°'+
+  (s.pulse?', ICP wave '+s.pp+' cmH₂O peak to peak at '+s.bpm+' bpm, time '+s.time+' s':', cardiac pulse off')+', tube '+s.len+' cm × '+s.dia+
   ' mm, μ '+s.mu+' mPa·s, extra R '+s.extra+' cmH₂O·min/mL, ASD '+(s.asd?s.position+'% at '+s.tissue+' cmH₂O':'off');
 }
 
@@ -98,7 +101,7 @@ export function draw(states,index,unit,divisor,visible){
  let w=graph.clientWidth,h=graph.clientHeight;
  if(!Number.isFinite(w+h)||w<120||h<100)return unavailable('More space is needed to draw this chart. Expand the chart or widen the window.');
  let small=w<480,tiny=w<360;
- const vpAxis=states.some(s=>s.vp)&&['prox','dist','height'].includes(p.key);
+ const vpAxis=states.some(s=>s.vp||(s.pulse&&p.key==='prox'))&&['prox','dist','height'].includes(p.key);
  const lower=(vpAxis?-120:p.field.min)/factor,upperBound=(vpAxis?400:p.field.max)/factor;
  // Never invent values outside the control limits to pad a collapsed axis.
  if(!usable(lower,upperBound))return unavailable('Chart unavailable. This control has no usable range. Choose another plot.');
@@ -114,33 +117,59 @@ export function draw(states,index,unit,divisor,visible){
  // X, pointer inspection and sampling all require a strictly positive span.
  if(!usable(min,max)){min=lo;max=hi}
  const opposite=p.key==='g0'?'g90':p.key==='g90'?'g0':null;
- const pointActive=states.map(s=>p.key==='bmi'?s.vp&&s.bmiOn:p.key==='effort'?s.vp:p.key==='depth90'?s.vp&&s.pelvis:s.asd||!['position','tissue'].includes(p.key));
+ const pointActive=states.map(s=>p.key==='time'?!!s.pulse:p.key==='flexion'?!!s.retro:p.key==='bmi'?s.vp&&s.bmiOn:p.key==='effort'?s.vp:p.key==='depth90'?s.vp&&s.pelvis:s.asd||!['position','tissue'].includes(p.key));
  const coords=new Set(Array.from({length:241},(_,i)=>i===240?max:min+(max-min)*i/240));
  const add=x=>{if(Number.isFinite(x)&&x>=min&&x<=max)coords.add(x)};
  states.forEach((s,i)=>{
   if(pointActive[i])add(xs[i]);
   if(opposite)add(s[opposite]/factor);
   // Include alignment extrema even when they fall between the regular ticks.
-  if(p.key==='angle'||p.key==='offset'){
-   const bias=p.key==='angle'?s.offset:s.angle;
-   for(const a of [0,90,180])add(a-bias);
-   if(p.key==='angle'&&(s.offset!==0||s.vp)&&p.y==='flow'){
+  if(p.key==='time'&&s.pulse){
+   // Seed every peak, trough and mean crossing before solving branch changes.
+   for(let n=0;n<=Math.ceil(max*s.bpm/15);n++)add(n*15/s.bpm);
+  }
+  if(p.key==='angle'||p.key==='offset'||(p.key==='flexion'&&s.retro)){
+   const bias=p.key==='angle'?s.offset+(s.retro?s.pillow:0):s.angle+(p.key==='offset'?neckAngle(s):s.offset);
+   const rate=p.key==='angle'&&s.retro?1+(s.erectFlex-s.pillow)/90:1;
+   if(rate>0)for(const a of [0,90,180])add((a-bias)/rate);
+   if(p.key==='angle'&&(bias!==0||s.vp||s.retro)&&p.y==='flow'){
     // In each valve branch D, M and the cap test have terms b sin θ + c cos θ.
     // The pelvic depth can contribute both terms, even for an aligned valve.
-    const delta=s.offset*Math.PI/180,g=s.g90-s.g0;
+    const delta=bias*Math.PI/180,g=s.g90-s.g0;
     const z=s.vp&&s.pelvis?s.depth90:0,c=s.vp&&s.pelvis?s.depth0:0;
     const h=s.vp?s.refSpan+z:s.linked?s.span:0, f=s.position/100;
     const inlet=s.vp?s.icp90-s.icp0:0;
     const grad=s.vp&&s.pelvis?s.transmission/100:0;
     const outlet=s.vp?s.iap90-s.iap0+grad*z:s.distLinked?s.dist90-s.dist:0;
     const {total,upstream}=simulate(s);
-    for(const loaded of [false,true]){
+    if(rate!==1){
+     // Tilt-dependent neck flexion changes the frequency of the gravity
+     // term. Bracket extrema of D, M and M*R-D*U on each smooth branch.
+     const d=inlet+h-outlet,dc=(1-grad)*c,m=inlet+h*f,mc=f*c;
+     const rad=Math.PI/180;
+     const knots=Array.from(coords).sort((x,y)=>x-y);
+     for(const [b,k,scale] of [[d,dc,1],[m,mc,1],[m*total-d*upstream,mc*total-dc*upstream,total-upstream]]){
+      for(let j=1;j<knots.length;j++){
+       let l=knots[j-1],r=knots[j];
+       const midAxis=bias+rate*(l+r)/2;
+       const load=midAxis>0&&midAxis<180?scale*g*rate:0;
+       const deriv=x=>b*Math.cos(x*rad)-k*Math.sin(x*rad)-load*Math.cos((bias+rate*x)*rad);
+       const sign=deriv(l)>0;
+       if(sign===(deriv(r)>0))continue;
+       for(let n=0;n<48;n++){
+        const mid=(l+r)/2;
+        if((deriv(mid)>0)===sign)l=mid;else r=mid;
+       }
+       add((l+r)/2);
+      }
+     }
+    }else for(const loaded of [false,true]){
      const B=loaded?g*Math.cos(delta):0,C=loaded?g*Math.sin(delta):0;
      const bd=inlet+h-outlet-B,cd=(1-grad)*c-C;
      const bm=inlet+h*f-B,cm=f*c-C;
      for(const [b,k] of [[bd,cd],[bm,cm],[bm*total-bd*upstream,cm*total-cd*upstream]]){
       const a=(Math.atan2(b,k)*180/Math.PI+180)%180;
-      if((a+s.offset>0)===loaded)add(a);
+      if((a+bias>0&&a+bias<180)===loaded)add(a);
      }
     }
    }
@@ -251,7 +280,7 @@ export function draw(states,index,unit,divisor,visible){
   a+=text(ax+ww/2,ay+16,str,'middle','font-size="13" font-weight="bold" fill="'+dark[i]+'"');
  }
  a+='</g><g id="crosshair" pointer-events="none"></g>';
- const inactive=s=>!['effort','depth90','bmi'].includes(p.key)?' with ASD off':!s.vp?' with VP pressures off':p.key==='depth90'?' with an upper tip':' with BMI adjustment off';
+ const inactive=s=>p.key==='time'?' with pulse off':p.key==='flexion'?' with body-fixed unit':!['effort','depth90','bmi'].includes(p.key)?' with ASD off':!s.vp?' with VP pressures off':p.key==='depth90'?' with an upper tip':' with BMI adjustment off';
  svg.setAttribute('viewBox','0 0 '+w+' '+h);
  svg.setAttribute('aria-label',ylabel+' against '+xlabel+'. '+points.flatMap((v,i)=>visible[i]?[(i?'B':'A')+' '+n(v.v)+(pointActive[i]?' at '+n(xs[i]):inactive(states[i]))]:[]).join('. '));
  svg.innerHTML=a;
@@ -266,7 +295,14 @@ export function draw(states,index,unit,divisor,visible){
  });
  if(fallback)notes.push('The requested range was too narrow. The chart shows the full control range.');
  if(gaps.some((g,i)=>visible[i]&&g.size))notes.push('Gap at the ideal ASD switch. The filled dot marks closure at equality. The hollow dot shows the open limit.');
- if(vpAxis)notes.push('This sweep varies the current '+p.label.toLowerCase()+' alone. Other VP pressure and depth terms stay fixed.');
+ if(vpAxis)notes.push('This sweep varies the current '+p.label.toLowerCase()+' alone. Other pressure and depth terms stay fixed.');
+ if(p.key==='time'){
+  notes.push('Two seconds of imposed ICP oscillation. Flow uses the instantaneous pressure at each time. An inactive pulse gives a flat line.');
+  if(!states.some((s,i)=>visible[i]&&s.pulse))notes.push('Enable Arterial ICP pulse to vary pressure with time.');
+ }else if(states.some((s,i)=>visible[i]&&s.pulse)&&p.key!=='prox'&&['flow','proximal','head'].includes(p.y))notes.push('Pulse held at the selected time for each configuration.');
+ if(p.key==='flexion')notes.push('This sweep varies current neck flexion with body tilt and implant angle fixed. Only a retromastoid unit follows the head.');
+ if(p.key==='angle'&&states.some((s,i)=>visible[i]&&s.retro)&&['threshold','flow'].includes(p.y))notes.push('Neck flexion varies linearly between the pillow and erect settings.');
+ if(states.some((s,i)=>visible[i]&&series[i].some(m=>m.valveAngle>180)))notes.push('Axis beyond 180° from horizontal. Zero added gravity load is an extrapolation.');
  if(p.key==='effort')notes.push('Strain applies the same fraction to the two independent pressure rises in VP mode. These are separate snapshots.');
  if(p.key==='bmi')notes.push('The BMI slope is an illustrative sensitivity relative to 25 kg/m². It is extrapolated to the erect posture.');
  if(p.key==='depth90')notes.push('Erect depth changes both height and local IAP. At 100% gradient the net drive stays constant.');
@@ -383,6 +419,6 @@ export function imageString(){
  colors.map((c,i)=>visible[i]?'<text x="'+(20+i*144)+'" y="53" fill="'+c+'" font-size="14">Configuration '+(i?'B':'A')+'</text>':'').join('')+
  '<g transform="translate('+(width-w)/2+' 65)">'+exportMarkup(svg.innerHTML)+'</g>'+
  lines.map((t,i)=>line(h+89+17*i,t)).join('')+
- line(end,'Idealised steady-state model · Educational use only')+
+ line(end,'Idealised quasi-steady model · Educational use only')+
  line(end+20,'Developed with Dr Ganesalingam Narenthiran','#26506a')+line(end+40,creditLine)+'</svg>';
 }

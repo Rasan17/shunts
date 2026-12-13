@@ -30,8 +30,9 @@ def solve(s):
     rv=s['extra']*pa*60*1e6
     tilt=0.0 if s['angle']==0 else math.cos(math.radians(90-s['angle']))
     h=(s['span']*tilt if s['linked'] else s['height'])/100
-    a=s['angle']+s['offset']
-    scale=0 if a<=0 or a==180 else math.cos(math.radians(90-a))
+    flex=((90-s['angle'])*s['pillow']+s['angle']*s['erectFlex'])/90 if s.get('retro') else 0
+    vertical=(s['angle']-90)+s['offset']+flex
+    scale=max(0,math.cos(math.radians(vertical))) if abs(vertical)<90 else 0
     threshold=s['open']+s['g0']*(1-scale)+s['g90']*scale
     head=1000*9.80665*h
     up=(s['prox']-threshold)*pa
@@ -46,6 +47,8 @@ def solve(s):
         end=((1-tilt)*s['iap0']+tilt*s['iap90']+s['iapRise']*strain)*pa
         end+=1000*9.80665*dz*s['transmission']/100
         if s['bmiOn']:end+=(s['bmi']-25)*0.31*133.322387415
+    ripple=s['pp']/2*math.cos(math.tau*s['time']/(60/s['bpm'])-math.pi/2) if s.get('pulse') else 0
+    up+=pa*ripple
     f=s['position']/100
     free=max(0,up+head-end)/(r+rv)
     wall=s['tissue']*pa
@@ -64,7 +67,7 @@ def solve(s):
     return dict(flow=low*6e7,hour=low*3.6e9,free=free*6e7,tube=r/(6e7*pa),
                 total=(r+rv)/(6e7*pa),net=(up+head-end)/pa,height=h*100,
                 proximal=up/pa+threshold,distal=end/pa,threshold=threshold,margin=(up+f*head-wall)/pa,
-                re=2*radius*1000*speed/viscosity,velocity=speed)
+                re=2*radius*1000*speed/viscosity,velocity=speed,verticalAngle=vertical,flexion=flex,pulsation=ripple)
 
 seed=13122026
 gen=random.Random(seed)
@@ -121,6 +124,15 @@ def vpstate(i):
     return v
 for k in range(50):
     batch([vpstate(k*1000+i) for i in range(1000)])
+# Independent examples with additive cardiac ICP and head-mounted orientation.
+def motionstate(i):
+    v=vpstate(i) if i&1 else state(i)
+    v.update(pulse=bool(i%5),retro=bool(i%7),pp=gen.uniform(0,30),bpm=gen.uniform(30,200),
+        time=gen.uniform(0,2),pillow=gen.uniform(0,90),erectFlex=gen.uniform(0,90))
+    if i%4==0:v.update(asd=True,position=0,extra=0)
+    return v
+for k in range(50):
+    batch([motionstate(k*1000+i) for i in range(1000)])
 # Default upright example, gravity accessory zeroed, independent of trial generator
 edge={**base,'angle':90,'g90':0,'position':0,'asd':True}
 probes={

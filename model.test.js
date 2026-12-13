@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {base,simulate,cases,plots,sample,fields,HG,axisValue,display,flags,release,inputRange,inputValue,inputText,roundingRisk} from './model.js';
+import {base,simulate,beatSummary,motionFields,neckAngle,cases,plots,sample,fields,HG,axisValue,display,flags,release,inputRange,inputValue,inputText,roundingRisk} from './model.js';
 import {refs,ris} from './references.js';
 const near=(a,b,tol=1e-9)=>assert.ok(Math.abs(a-b)<tol,'Expected '+b+', got '+a);
 const check=(x)=>simulate({...base,...x});
@@ -33,19 +33,19 @@ test('One cmH2O min/mL extra valve resistance and dissipative pressure balance',
  let s=check({extra:1});near(s.flow,2.08113857687);near(s.tubeLoss+s.valveLoss,5);
  near(check({extra:1,open:20}).valveLoss,0);
 });
-test('All fifteen worked examples, both configurations',()=>{
- const numbers=[[3.564984,1.719224],[3.564984,24.954885],[39.214819,24.954885],[0,.712997],[3.564984,1.782492],[3.564984,2.081139],[14.259934,22.089181],[0,17.824918],[24.954885,17.824918],[24.954885,14.259934],[3.564984,0],[2.376656,1.146150],[2.138990,2.138990],[2.138990,0],[1.425993,0]];
+test('All eighteen worked examples, both configurations',()=>{
+ const numbers=[[3.564984,1.719224],[3.564984,24.954885],[39.214819,24.954885],[0,.712997],[3.564984,1.782492],[3.564984,2.081139],[14.259934,22.089181],[0,17.824918],[24.954885,17.824918],[24.954885,14.259934],[3.564984,0],[2.376656,1.146150],[2.138990,2.138990],[2.138990,0],[1.425993,0],[1.425993,0],[0,1.088772],[26.865354,25.171525]];
  assert.equal(cases.length,numbers.length);
  cases.forEach((c,i)=>c.states.forEach((s,j)=>near(simulate(s).flow,numbers[i][j],.000001)));
 });
-test('All 23 curves pass through operating points and respond to the correct input',()=>{
- assert.equal(plots.length,23);
+test('All 27 curves pass through operating points and respond to the correct input',()=>{
+ assert.equal(plots.length,27);
  for(let p of plots)for(let c of cases)for(let s of c.states){
   near(sample(s,p,axisValue(s,p)),simulate(s)[p.y]);
   const x=sample(s,p,p.from),y=sample(s,p,p.to);
   assert.ok(Number.isFinite(x+y));
   if(['flow','threshold','total'].includes(p.y))assert.ok(Math.min(x,y)>=0);
-  if(['effort','depth90'].includes(p.key))continue;
+  if(['effort','depth90','time','flexion'].includes(p.key))continue;
   if(['angle','position','offset'].includes(p.key))continue;
   if(p.y==='total'?p.key==='len':['height','prox','dia'].includes(p.key))assert.ok(y>=x);else assert.ok(y<=x);
  }
@@ -112,9 +112,10 @@ test('RIS asset and clipboard have identical tagged content and verified identif
  assert.equal(fs.readFileSync(new URL('./CSF-Shunt-Hydrodynamics.ris',import.meta.url),'utf8'),ris());
  const expected=['9010399 10.1136/jnnp.62.1.43','16808836 10.1186/1743-8454-3-9','22295926 10.3171/2011.11.PEDS11255','33803977 10.3390/jcm10061210','9732257 10.1159/000028659','34411787 10.1016/j.bj.2021.08.001','11305770 10.1007/s003810000415','16140336 10.1016/j.jss.2005.06.015','11014539 10.3171/jns.2000.93.4.0614','25123252 10.1007/s00701-014-2201-y'];
  expected.push('29288392 10.1007/s00701-017-3439-y','18300901 10.1227/01.NEU.0000311071.33615.E1','36098768 10.1007/s00381-022-05659-5','38487358 10.1080/01658107.2023.2281433','24575741 10.1080/02640414.2014.889845');
+ expected.push('20938063 10.1088/0967-3334/31/11/008','34528096 10.1093/neuros/nyab336');
  assert.deepEqual(refs.map(r=>r.pmid+' '+r.doi),expected);
- assert.equal(ris().match(/^TY  - JOUR/gm).length,15);assert.equal(ris().match(/^ER  - /gm).length,15);
- assert.equal(ris().match(/^AU  - /gm).length,80);assert.match(ris(),/Gándara/);
+ assert.equal(ris().match(/^TY  - JOUR/gm).length,17);assert.equal(ris().match(/^ER  - /gm).length,17);
+ assert.equal(ris().match(/^AU  - /gm).length,93);assert.match(ris(),/Gándara/);
 });
 test('Standalone has inline scripts and no external asset dependencies',()=>{
  const s=fs.readFileSync(new URL('./ShuntLab-Offline.html',import.meta.url),'utf8');
@@ -250,7 +251,7 @@ test('Charts guard missing geometry, preserve operating points, split jumps and 
   assert.match(imageString(),/mmHg/);
 }));
 test('Each scenario declares its own unique plot match and control pane',()=>{
- const original=[5,0,0,1,6,1,0,3,0,0,4,14,17,19,0];
+ const original=[5,0,0,1,6,1,0,3,0,0,4,14,17,19,0,24,4,4];
  assert.equal(new Set(plots.map(p=>p.id)).size,plots.length);
  cases.forEach((c,i)=>{
   assert.equal(c.plot,plots[original[i]].id);
@@ -604,4 +605,93 @@ test('Chart accessibility identifies disabled VP settings and omits hidden compa
   assert.ok(run([true,false]));
   assert.ok(!get('#svg')['aria-label'].includes(' with '+description));
  }
+}));
+
+test('Fixed implant plus retromastoid flexion preserves head and trunk references',()=>{
+ const s={...base,offset:10,retro:true,pillow:20,erectFlex:40,vp:true,pelvis:true};
+ for(const [angle,f,b] of [[0,20,-60],[45,30,-5],[90,40,50]]){
+  const m=simulate({...s,angle}),fixed=simulate({...s,angle,retro:false});
+  near(m.flexion,f);near(m.verticalAngle,b);near(m.valveAngle,90+b);
+  near(m.gravity,20*Math.cos(b*Math.PI/180));near(fixed.verticalAngle,angle-80);
+  for(const key of ['proximal','distal','height','total','drop'])near(m[key],fixed[key]);
+ }
+ const m=check({angle:90,retro:true,erectFlex:30,offset:-30});
+ near(m.verticalAngle,0);near(m.threshold,25);
+ near(check({angle:90,retro:true,offset:90,erectFlex:90}).gravity,0);
+ near(check({angle:0,retro:true,offset:-35,pillow:30}).gravity,0);
+});
+test('Wave is superimposed once on mean VP pressure including strain, or on a bench inlet',()=>{
+ for(const vp of [false,true]){
+  const s={...base,vp,vals:true,effort:50,angle:45,pelvis:true,bmi:32,asd:true,position:75,retro:true};
+  const m=simulate(s);
+  for(const [time,x] of [[0,0],[.2,2],[.4,0],[.6,-2],[.8,0],[1,2],[2,0]]){
+   const a=simulate({...s,pulse:true,time});
+   near(a.pulsation,x);near(a.proximal,m.proximal+x);near(a.meanICP,m.proximal);
+   near(a.net,m.net+x);near(a.margin,m.margin+x);
+   for(const key of ['threshold','distal','height','upstream','gravity'])near(a[key],m[key]);
+  }
+ }
+});
+test('Analytic rectification, constant flow branches and frequency invariance',()=>{
+ const R=simulate(base).total;
+ for(const bpm of [30,61.5,75,200])for(const time of [0,.33,1.25,2]){
+  const a={...base,pulse:true,prox:5,pp:4,bpm,time};
+  const stats=beatSummary(a);
+  near(stats.flowMean,2/(Math.PI*R));near(stats.flowMax,2/R);near(stats.flowMin,0);
+  near(stats.atMean,0);near(stats.icpMin,3);near(stats.icpMax,7);
+  near(beatSummary({...a,prox:10}).flowMean,5/R);near(beatSummary({...a,prox:2}).flowMean,0);
+  near(beatSummary({...a,pp:0}).flowMean,0);
+  near(beatSummary({...a,asd:true,prox:10,position:0,tissue:5}).flowMean,(2.5+2/Math.PI)/R);
+ }
+});
+test('Beat averages agree with independent time sampling, including diaphragm branch changes',()=>{
+ const N=65536;
+ for(const change of [{},{asd:true,position:100,tissue:2},{asd:true,position:36,tissue:2,extra:1},
+   {asd:true,position:0,tissue:4.4},{vp:true,pelvis:true,asd:true,position:73,tissue:3,angle:37,retro:true},
+   {vp:true,vals:true,effort:12,asd:true,tissue:1,position:15,angle:90,retro:true,offset:19}]){
+  const s={...base,...change,pulse:true,pp:18.3};
+  const m=simulate({...s,pulse:false}),b=beatSummary(s);
+  let sum=0;
+  for(let j=0;j<N;j++){
+   const d=s.pp/2*Math.cos(2*Math.PI*(j+.5)/N);
+   const q=Math.max(0,(m.net+d)/m.total),p=m.margin+d;
+   sum+=!s.asd?q:p<=0?0:m.upstream===0?q:Math.min(q,p/m.upstream);
+  }
+  near(b.flowMean,sum/N,m.singular?b.flowMax/N+1e-8:1e-7);
+  assert.ok(b.flowMin<=b.flowMean&&b.flowMean<=b.flowMax);
+ }
+});
+test('New controls reject nonfinite and out-of-range entries and ignore inactive controls',()=>{
+ for(const f of motionFields)for(const value of [NaN,undefined,Infinity,f.min-1,f.max+1]){
+  assert.throws(()=>check({pulse:true,retro:true,[f.id]:value}),RangeError);
+  near(check({[f.id]:value}).flow,simulate(base).flow);
+ }
+ for(const k of ['pulse','retro'])assert.throws(()=>check({[k]:1}),TypeError);
+});
+test('Time curves include each extremum and break at singular ASD switches',()=>withChart(({draw,curveRows,imageString})=>{
+ const a={...base,pulse:true,bpm:127,pp:6,time:.17,asd:true,position:0,tissue:5};
+ for(const d of [HG,1])for(const index of [23,24]){
+  assert.ok(draw([a,base],index,d===1?'cmH₂O':'mmHg',d,[true,true]));
+  const rows=curveRows().slice(1);
+  for(let i=0;i<17;i++){
+   const row=rows.find(r=>Math.abs(r[0]-i*15/a.bpm)<1e-12);
+   assert.ok(row);near(row[1],index===23?(10+3*Math.sin(Math.PI*i/2))/d:simulate({...a,time:row[0]}).flow);
+  }
+  if(index===24)assert.ok(new Set(rows.map(r=>r[3])).size>=8);
+  assert.match(rows[0][8],/127 bpm/);assert.doesNotMatch(imageString(),/NaN|undefined|Infinity/);
+ }
+}));
+test('Head, pulse and VP plots retain selected values including arbitrary pressure sweeps',()=>withChart(({draw,curveRows,imageString})=>{
+ const a={...base,pulse:true,bpm:67.2,time:.6,pp:18,vp:true,pelvis:true,angle:65,offset:7.35,retro:true,pillow:15,erectFlex:47,asd:true};
+ for(const d of [HG,1])for(const [i,p] of plots.entries()){
+  assert.ok(draw([a,base],i,d===1?'cmH₂O':'mmHg',d,[true,true]));
+  const rows=curveRows().slice(1),x=axisValue(a,p)/(['P','R'].includes(p.field.unit)?d:1);
+  const row=rows.find(r=>r[0]===x);assert.ok(row,p.id);
+  near(row[1],simulate(a)[p.y]/(p.y==='flow'?1:d));assert.match(rows[0][8],/retromastoid/);
+  if(i===4)near(Math.max(...rows.map(r=>r[1])),25/d);
+  assert.doesNotMatch(imageString(),/NaN|undefined|Infinity/);
+ }
+ const a2={...base,pulse:true,prox:40,time:.2,pp:30};
+ near(sample(a2,plots[1],30),25/simulate(base).total);
+ near(sample(a2,plots[1],55),50/simulate(base).total);
 }));
