@@ -8,7 +8,8 @@
 <meta name="DC.date" content="2026-12-13">
 <meta name="DC.contributor" content="Dr Ganesalingam Narenthiran">
 <link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css">
-<script type="module" src="app.js"></script>
+<script type="importmap">{"imports":{"./model.js":"./model.js?v=1.1.2","./icons.js":"./icons.js?v=1.1.2","./references.js":"./references.js?v=1.1.2","./plot.js":"./plot.js?v=1.1.2","./reading.js":"./reading.js?v=1.1.2"}}</script>
+<script type="module" src="app.js?v=1.1.2"></script>
 </head>
 <body>
 <header class="mast"><div class="wrap top">
@@ -34,7 +35,7 @@
     <div class="menu" id="scenarios" hidden></div></div>
    <div class="pop"><button class="button" data-menu="exports" aria-expanded="false"><i data-icon="export"></i>Export<i data-icon="chev"></i></button>
     <div class="menu" id="exports" hidden>
-     <a class="offline" href="ShuntLab-Offline.html" download="ShuntLab-Offline.html">Offline simulator <small>HTML</small></a>
+     <a class="offline" href="ShuntLab-Offline.html?v=1.1.2" download="ShuntLab-Offline.html">Offline simulator <small>HTML</small></a>
      <button data-export="results">Configurations &amp; results <small>CSV</small></button>
      <button data-export="curves">Curve data <small>CSV</small></button>
      <button data-export="figure">Chart image <small>SVG</small></button>

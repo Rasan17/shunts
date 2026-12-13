@@ -339,12 +339,15 @@ document.addEventListener('click',e=>{
  if(d.menu){const menu=get(d.menu),want=menu.hidden;closeMenus();menu.hidden=!want;el.setAttribute('aria-expanded',want);return}
  if(el.classList.contains('offline')){
   e.preventDefault();closeMenus();
-  fetch(el.href).then(async r=>{
+  fetch(el.href,{cache:'no-cache'}).then(async r=>{
    if(!r.ok)throw Error('Offline copy unavailable');
    const html=await r.text();
    if(!html.includes('const mod_model=')||!html.includes('</html>'))throw Error('Unexpected page');
+   // A stale page must never be handed out as the current release.
+   if(!html.includes("const release='"+release+"';"))
+    return toast('The downloaded version differs from this simulator. Refresh the page and try again.',7000);
    download(html.slice(0,html.indexOf('</html>')+7)+'\n','text/html;charset=utf-8','ShuntLab-Offline.html');
-  }).catch(()=>toast('Unable to download. <a style="color:white;text-decoration:underline" href="ShuntLab-Offline.html" target="_blank" rel="noopener">Open the standalone page</a>'));
+  }).catch(()=>toast('Unable to download. <a style="color:white;text-decoration:underline" href="ShuntLab-Offline.html?v='+encodeURIComponent(release.split(' ')[1])+'" target="_blank" rel="noopener">Open the standalone page</a>'));
   return
  }
  closeMenus();

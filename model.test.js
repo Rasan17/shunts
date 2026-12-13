@@ -382,3 +382,17 @@ test('Two inline SVG exports use disjoint IDs and resolve every fill locally wit
  assert.equal(get('#svg').innerHTML,before);
  assert.ok(before.includes('id="crosshair"'));
 }));
+test('The hosted page, imported modules and standalone download identify the same release',()=>{
+ const read=name=>fs.readFileSync(new URL('./'+name,import.meta.url),'utf8');
+ const page=read('index.html'),version=release.split(' ')[1];
+ assert.ok(page.includes('href="ShuntLab-Offline.html?v='+version+'"'));
+ assert.ok(page.includes('src="app.js?v='+version+'"'));
+ const {imports}=JSON.parse(page.match(/<script type="importmap">(.+?)<\/script>/)[1]);
+ for(const name of ['model','icons','references','plot','reading']){
+  const path='./'+name+'.js';
+  assert.equal(imports[path],path+'?v='+version);
+ }
+ const html=read('ShuntLab-Offline.html');
+ assert.ok(html.includes("const release='"+release+"';"));
+ assert.doesNotMatch(html,/type="importmap"|fetch\(/);
+});
