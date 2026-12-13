@@ -1,4 +1,4 @@
-# ShuntLab 1.4.0
+# ShuntLab 1.4.1
 
 An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrodynamics, developed with **Dr Ganesalingam Narenthiran** · [g_narenthiran@hotmail.com](mailto:g_narenthiran@hotmail.com) · 13 December 2026
 
@@ -6,9 +6,15 @@ An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrody
 
 ## Run the model
 
-For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, 27 simulator graphs, two time-course charts, 21 worked examples and 20 references. No installation or internet connection is required.
+For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, 27 simulator graphs, two time-course charts, 21 worked examples and 21 references. No installation or internet connection is required.
 
 Choose **Load scenario → Flat vs upright** to see how a 50 cm vertical drop and a 20 cmH₂O gravitational threshold change the driving pressure. Edit configurations A and B independently. Select a graph axis to vary one parameter while the others stay fixed. The markers indicate the values selected in the controls. Export the results and curve data as CSV or the chart as SVG.
+
+## Version 1.4.1
+
+In **ICP & volume**, the time cursor and CSV now show a signed balance residual in mL. The solver integrates shunt flow and native absorption separately along each pressure segment. The residual equals produced volume minus absorbed volume, shunted volume and the change in stored volume. The previous release inferred drainage by subtraction. The new check detects discrepancies in volume accounting, but cannot validate a shared pressure law or patient response.
+
+The original sinus pressure remains fixed by default. With no shunt, native absorption and positive production, the equilibrium ICP is sinus pressure + production × outflow resistance. The default is 9.95 cmH₂O. Select **Link sinus pressure to tilt** for separate editable endpoints with sine interpolation using the trunk angle. The illustrative values 7.05 and −14.95 cmH₂O balance the default VP starting ICPs of 12 and −10 at 0.33 mL/min and 15 cmH₂O·min/mL. These assumed values remain fixed when you edit production. [Qvarlander et al. (2013)](https://doi.org/10.1152/japplphysiol.00711.2013) modelled postural venous effects including jugular collapse. This simple interpolation omits that mechanism.
 
 ## Version 1.4.0
 
@@ -53,10 +59,10 @@ The geometry uses sagittal rotation only. Neck flexion affects the gravity eleme
 
 Switch on **VP pressures** separately in A and B, or load **Upper peritoneum vs pelvis**, **BMI and abdominal pressure** or **Rest vs Valsalva**. The new mode replaces the bench pressures and geometry for that configuration. Turning it off restores those inputs. Pressure controls accept cmH₂O or mmHg.
 
-- **Posture.** Set supine and erect intracranial pressure (ICP) and upper reference intra-abdominal pressure (IAP). For each, the resting pressure is P₀ + (P₉₀ − P₀) sin θ, with θ measured from horizontal. The synthetic defaults draw on separate studies by [Pennacchietti et al.](https://doi.org/10.1007/s00381-022-05659-5) and [Böse et al.](https://doi.org/10.1007/s00701-017-3439-y). The latter corrected to different levels by posture. The endpoints and interpolation are illustrative.
+- **Posture.** Set supine and erect intracranial pressure (ICP) and upper reference intra-abdominal pressure (IAP). For each, the resting pressure is P₀ + (P₉₀ − P₀) sin θ, with θ measured from horizontal. The synthetic defaults draw on separate studies by [Pennacchietti et al.](https://doi.org/10.1007/s00381-022-05659-5) and [Böse et al.](https://doi.org/10.1007/s00701-017-3439-y). The former studied 11 shunted participants aged 4–35.2 years (median 15.8). The latter corrected to different levels by posture. The endpoints and interpolation are illustrative.
 - **Distal site.** H is the upright drop to the upper abdominal reference. The additional vertical drop z is zero for an upper tip and z₀ cos θ + z₉₀ sin θ for a pelvic tip. The total drop is H sin θ + z. A depth gradient k adds kz to local IAP in cmH₂O when distances are in cm. At 100% the extra hydrostatic head and local IAP cancel in the overall drive. The chosen ASD position still follows the projected total drop. Keep tube length separate. The regional gradient is adjustable and has no fitted anatomical calibration.
-- **BMI.** The optional IAP offset is 0.31 × (BMI − 25) mmHg, based on the intraoperative association in [Sahuquillo et al.](https://doi.org/10.1227/01.NEU.0000311071.33615.E1). Applying it across postures is an extrapolation. Disable the adjustment if the entered values already include body habitus.
-- **Valsalva.** A fraction e from 0 to 1 scales two independently chosen increments. ICP = resting ICP + e ΔICP. Local IAP = resting upper IAP + BMI offset + kz + e ΔIAP, all in consistent pressure units. The default rises of 30 and 40 cmH₂O are hypothetical. Hourly drainage is omitted during strain. The model gives separate pressure snapshots and cannot estimate the time course or drained volume. See [Yiangou et al.](https://doi.org/10.1080/01658107.2023.2281433) and [Shaw et al.](https://doi.org/10.1080/02640414.2014.889845) for separate observations.
+- **BMI.** The optional IAP offset is 0.31 × (BMI − 25) mmHg, based on the intraoperative association in [Sahuquillo et al.](https://doi.org/10.1227/01.NEU.0000311071.33615.E1). Böse et al. found correlations in both positions (upright r = 0.51, supine r = 0.65). Applying the same slope across postures is an extrapolation. Disable the adjustment if the entered values already include body habitus.
+- **Valsalva.** A fraction e from 0 to 1 scales two independently chosen increments. ICP = resting ICP + e ΔICP. Local IAP = resting upper IAP + BMI offset + kz + e ΔIAP, all in consistent pressure units. The default rises of 30 and 40 cmH₂O are hypothetical. Yiangou et al. reported a mean phase I ICP rise of 29.4 mmHg (approximately 40 cmH₂O). Hourly drainage is omitted during strain. The model gives separate pressure snapshots and cannot estimate the time course or drained volume. See [Yiangou et al.](https://doi.org/10.1080/01658107.2023.2281433) and [Shaw et al.](https://doi.org/10.1080/02640414.2014.889845) for separate observations.
 
 The five additional plots cover ICP and total pressure head against angle, plus flow against BMI, strain fraction and erect pelvic offset. The distal pressure plot shows local tip IAP in VP mode. Assumed inputs remain editable and exported. No patient-specific predictions, coupled ICP feedback or fitted valve performance are provided.
 
@@ -125,7 +131,7 @@ This simplified pressure floor omits membrane geometry, tissue variability, enca
 
 The instantaneous simulator assumes laminar equilibrium and an unlimited fluid supply. The separate time course adds constant compliance, mass balance and optional valve hysteresis. **Use for education and research only.** Calculated flows cannot predict patient drainage or guide treatment.
 
-**Model & evidence** distinguishes the simulated curves from the bench measurements in [Czosnyka et al. (1997)](https://doi.org/10.1136/jnnp.62.1.43) and [Allin et al. (2006)](https://doi.org/10.1186/1743-8454-3-9). Allin’s discussion gives a typical 2.5–3.5 mmHg·min/mL for 90 cm of nominal 1.2 mm tubing, compared with 1.55 calculated for an ideal tube at 0.70 mPa·s. The equivalent-bore comparison is a sensitivity exercise. The RIS download contains these and eighteen supporting references. Zotero users can also copy the RIS records from the simulator.
+**Model & evidence** distinguishes the simulated curves from the bench measurements in [Czosnyka et al. (1997)](https://doi.org/10.1136/jnnp.62.1.43) and [Allin et al. (2006)](https://doi.org/10.1186/1743-8454-3-9). Allin’s discussion gives a typical 2.5–3.5 mmHg·min/mL for 90 cm of nominal 1.2 mm tubing, compared with 1.55 calculated for an ideal tube at 0.70 mPa·s. The equivalent-bore comparison is a sensitivity exercise. The RIS download contains these and nineteen supporting references. Zotero users can also copy the RIS records from the simulator.
 
 The pressure floor cannot reproduce every membrane response to suction. See [Freimann et al.](https://doi.org/10.1007/s00701-014-2201-y). If upstream resistance is exactly zero, equality selects closure and a positive margin allows unrestricted forward flow. The graph leaves a gap at this discontinuity.
 

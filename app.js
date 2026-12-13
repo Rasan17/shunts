@@ -1,7 +1,7 @@
 import {HG,cases,fields,parameters,vpFields,vpActive,motionFields,motionActive,beatSummary,simulate,plots,display,flags,geometryWarning,release,inputRange,inputValue,inputText,roundingRisk} from './model.js';
 import {courseDefaults,limits} from './course.js';
 import {createTrends} from './trends.js';
-import {ris} from './references.js';
+import {ris,refs} from './references.js';
 import {draw,curveRows,imageString} from './plot.js';
 import {icon} from './icons.js';
 import {buildReading} from './reading.js';
@@ -27,13 +27,13 @@ function show(title,html){
 }
 function risFallback(){
  $('#toast').hidden=true;
- show('RIS bibliography','<p>Twenty journal articles for Zotero. Choose <strong>File → Import… → A file</strong> to open the downloaded RIS. Alternatively, copy the records below and use <strong>File → Import from Clipboard</strong>.</p><textarea aria-label="RIS records" spellcheck="false" readonly></textarea><div class="actions"><button class="button primary" id="copyRIS">'+icon('copy')+'Copy RIS</button><a class="button" href="CSF-Shunt-Hydrodynamics.ris" download>'+icon('download')+'Save RIS file</a></div><p id="copied" role="status" class="note"></p>');
+ show('RIS bibliography','<p>'+refs.length+' journal articles for Zotero. Choose <strong>File → Import… → A file</strong> to open the downloaded RIS. Alternatively, copy the records below and use <strong>File → Import from Clipboard</strong>.</p><textarea aria-label="RIS records" spellcheck="false" readonly></textarea><div class="actions"><button class="button primary" id="copyRIS">'+icon('copy')+'Copy RIS</button><a class="button" href="CSF-Shunt-Hydrodynamics.ris" download>'+icon('download')+'Save RIS file</a></div><p id="copied" role="status" class="note"></p>');
  versionRIS();
  const area=$('textarea'); area.value=ris();
  $('#copyRIS').onclick=async()=>{
   area.select();
-  try{await navigator.clipboard.writeText(ris());$('#copied').textContent='Copied all twenty references.'}
-  catch{const ok=document.execCommand('copy');$('#copied').textContent=ok?'Copied all twenty references.':'The records are selected. Press ⌘C or Ctrl+C to copy.'}
+  try{await navigator.clipboard.writeText(ris());$('#copied').textContent='Copied all '+refs.length+' references.'}
+  catch{const ok=document.execCommand('copy');$('#copied').textContent=ok?'Copied all '+refs.length+' references.':'The records are selected. Press ⌘C or Ctrl+C to copy.'}
  }
 }
 $('#close').onclick=()=>modal.close();
@@ -275,7 +275,7 @@ function deviceSummary(s,m){
   $('#strainControls').hidden=!s.vals;
   $('#bmiControls').hidden=!s.bmiOn;
   const signed=x=>(x>0?'+':'')+fmt(x/factor);
-  $('#bmiNote').textContent=signed(m.bmiDelta)+' '+unit+' relative to BMI 25. The same illustrative slope is applied at both postures. Turn off for BMI-adjusted endpoints.';
+  $('#bmiNote').textContent=signed(m.bmiDelta)+' '+unit+' relative to BMI 25. BMI correlates with abdominal pressure in both positions [11]. A common slope is assumed. Turn off for BMI-adjusted endpoints.';
   $('#localPressure').textContent='Tip drop '+fmt(m.height)+' cm · Local IAP '+fmt(m.distal/factor)+' '+unit;
   $('#vpTitle').textContent=letter(active)+' · '+(s.pelvis?'Pelvis':'Upper peritoneum')+' · '+unit;
   $('#vpState').textContent=theta+' · '+(m.strain>0?'Valsalva '+s.effort+'%':'Rest');
@@ -359,7 +359,7 @@ function results(){
   if(i===active&&factor!==1)for(const f of parameters)if(scale(f)!==1)precisionNote(f,risk);
   if(risk)warnings.push(letter(i)+' · Retyping rounded mmHg values can change the flow state. Use the full values shown with the controls or export the configuration CSV.');
   if(v.vp&&o.strain>0)warnings.push(letter(i)+' · Valsalva is a pressure snapshot. The model cannot estimate volume during the manoeuvre.');
-  if(v.vp&&v.bmiOn&&v.bmi!==25)warnings.push(letter(i)+' · BMI is an illustrative pressure adjustment. Its extension to the erect posture is unvalidated.');
+  if(v.vp&&v.bmiOn&&v.bmi!==25)warnings.push(letter(i)+' · BMI is an illustrative pressure adjustment. The same numerical slope in both positions remains unvalidated.');
   if(v.g90<v.g0)warnings.push(letter(i)+' · The upright setting is below the supine setting. This inverse response is hypothetical.');
   if(o.impossible)warnings.push(letter(i)+' · '+geometryWarning(o)+'. This configuration is a mathematical extrapolation.');
   if(o.singular)warnings.push(letter(i)+' · At the inlet with zero upstream resistance, the ideal ASD closes at equality and jumps to unrestricted flow above it. Retyping rounded pressures can switch states.');
@@ -477,7 +477,7 @@ document.addEventListener('click',e=>{
  if(el.tagName==='A'&&el.hasAttribute('download')&&el.getAttribute('href')==='#ris'){
   e.preventDefault();download(ris(),'application/x-research-info-systems;charset=utf-8','CSF-Shunt-Hydrodynamics.ris')
  }
- if(el.classList.contains('download'))return toast('Twenty RIS references for Zotero. <button id="viewRIS">View or copy records</button>',8000);
+ if(el.classList.contains('download'))return toast(refs.length+' RIS references for Zotero. <button id="viewRIS">View or copy records</button>',8000);
  if(['openRIS','viewRIS','fallback'].includes(el.id))return risFallback();
  if(d.scenario!==undefined)return scenario(+d.scenario);
  if(d.export)return exportData(d.export);

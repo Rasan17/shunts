@@ -7,9 +7,9 @@
 <title>CSF shunt hydrodynamics · ShuntLab</title>
 <meta name="DC.date" content="2026-12-13">
 <meta name="DC.contributor" content="Dr Ganesalingam Narenthiran">
-<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=1.4.0">
-<script type="importmap">{"imports":{"./model.js":"./model.js?v=1.4.0","./icons.js":"./icons.js?v=1.4.0","./references.js":"./references.js?v=1.4.0","./plot.js":"./plot.js?v=1.4.0","./reading.js":"./reading.js?v=1.4.0","./course.js":"./course.js?v=1.4.0","./trends.js":"./trends.js?v=1.4.0"}}</script>
-<script type="module" src="app.js?v=1.4.0"></script>
+<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=1.4.1">
+<script type="importmap">{"imports":{"./model.js":"./model.js?v=1.4.1","./icons.js":"./icons.js?v=1.4.1","./references.js":"./references.js?v=1.4.1","./plot.js":"./plot.js?v=1.4.1","./reading.js":"./reading.js?v=1.4.1","./course.js":"./course.js?v=1.4.1","./trends.js":"./trends.js?v=1.4.1"}}</script>
+<script type="module" src="app.js?v=1.4.1"></script>
 </head>
 <body>
 <header class="mast"><div class="wrap top">
@@ -37,7 +37,7 @@
     <div class="menu" id="scenarios" hidden></div></div>
    <div class="pop"><button class="button" data-menu="exports" aria-expanded="false"><i data-icon="export"></i>Export<i data-icon="chev"></i></button>
     <div class="menu" id="exports" hidden>
-     <a class="offline" href="ShuntLab-Offline.html?v=1.4.0" download="ShuntLab-Offline.html">Offline simulator <small>HTML</small></a>
+     <a class="offline" href="ShuntLab-Offline.html?v=1.4.1" download="ShuntLab-Offline.html">Offline simulator <small>HTML</small></a>
      <button data-export="results">Configurations &amp; results <small>CSV</small></button>
      <button data-export="curves">Curve data <small>CSV</small></button>
      <button data-export="figure">Chart image <small>SVG</small></button>
@@ -114,7 +114,7 @@
       <label class="checkline"><input type="checkbox" id="vals">Valsalva manoeuvre</label>
       <div id="strainControls" hidden>
        <div id="rises"></div>
-       <p class="hint">The fraction scales both rises together. Each setting is a snapshot, with no time course or prescribed effort.</p>
+       <p class="hint">Each snapshot scales both illustrative rises together. The default ICP rise is +30 cmH₂O. Yiangou et al. [14] reported +29.4 mmHg (≈ +40 cmH₂O) in phase I.</p>
       </div>
       <button data-plot="0" class="textbtn viewPlot">Plot flow vs body angle</button>
      </div>
@@ -218,7 +218,7 @@
 <section id="evidence" class="page reading" hidden></section>
 <noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
 </main>
-<footer class="wrap"><span>ShuntLab 1.4.0 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<footer class="wrap"><span>ShuntLab 1.4.1 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 </body></html>

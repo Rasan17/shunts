@@ -1,11 +1,12 @@
 import {base,display,release,geometryWarning} from './model.js';
-import {courseDefaults,courseBounds,solveCourse,resting,limits,setTotals} from './course.js';
+import {courseDefaults,courseBounds,solveCourse,resting,limits,setTotals,venousBoundary} from './course.js';
 import {icon} from './icons.js';
 
 const letters=['A','B'],colours=['#007f80','#7342c2'];
 const spec={
  initial:['Initial ICP','P'],volume:['Initial cranial CSF','mL'],production:['CSF production','mL/min'],compliance:['Compliance','C'],
- sinus:['Sinus pressure','P'],rout:['Outflow resistance','R'],angle:['Body angle','°'],o0:['Supine opening','P'],o90:['Erect opening','P'],
+ sinus:['Sinus pressure','P'],sinus0:['Supine sinus','P'],sinus90:['Erect sinus','P'],
+ rout:['Outflow resistance','R'],angle:['Body angle','°'],o0:['Supine opening','P'],o90:['Erect opening','P'],
  close0:['Supine closing','P'],close90:['Erect closing','P'],duration:['Duration','min']
 };
 const bounds={...courseBounds,angle:[0,90],o0:[0,95],o90:[0,95]};
@@ -32,7 +33,16 @@ const markup=`
    ${field('volume')}${field('production')}${field('compliance')}
    <p class="hint">Compliance sets the volume change per pressure unit. The initial volume anchors the curve.</p>
    ${tick('nativeOn','Native CSF absorption')}
-   <div id="tc-native">${field('sinus')}${field('rout')}</div>
+   <div id="tc-native">
+    ${tick('sinusLinked','Link sinus pressure to tilt')}
+    ${field('sinus')}
+    <div id="tc-venous" hidden>
+     ${field('sinus0')}${field('sinus90')}
+     <p class="hint">The starting pair balances the default VP example without a shunt. Both values are hypothetical. Tilt uses the body angle alone.</p>
+    </div>
+    ${field('rout')}
+    <p class="hint" id="tc-equilibrium"></p>
+   </div>
    <h3>Posture and valve</h3>
    ${field('angle')}
    <input class="range" type="range" min="0" max="90" step="1" id="tc-tilt" aria-label="Time course body angle slider">
@@ -67,6 +77,7 @@ const markup=`
     <div class="row"><label for="tc-at">Inspect at <b id="tc-minute"></b></label><button id="tc-end" class="textbtn">Go to end</button></div>
     <input type="range" class="range" id="tc-at" min="0" max="1000" step="1" value="1000">
     <div id="tc-readout"></div>
+    <p class="hint" id="tc-balance"></p>
     <div id="tc-events"></div>
    </section>
    <p class="tc-note">This illustrative single compartment uses constant compliance. The trend excludes cardiac pulsation and Valsalva. It cannot predict an individual’s ICP, ventricular size or shunt output.</p>
@@ -120,7 +131,7 @@ export function createTrends(host){
  const $=k=>document.getElementById('tc-'+k);
  let duration=30,compare=false,cursor=1,runs=[],plots={},undo=null;
  const keys=Object.keys(spec);
- const flags=['followICP','nativeOn','shuntOn','splitClose','parallelClose','priorOpen'];
+ const flags=['followICP','nativeOn','sinusLinked','shuntOn','splitClose','parallelClose','priorOpen'];
  const state=()=>{const {states,active}=host.current();return states[active]};
  function divisor(key){
   const {factor}=host.current();
@@ -154,6 +165,12 @@ export function createTrends(host){
   }
   for(const flag of flags)$(flag).checked=s[flag];
   $('native').hidden=!s.nativeOn;
+  $('wrap-sinus').hidden=s.sinusLinked;
+  $('venous').hidden=!s.sinusLinked;
+  const {sinus,nativeEq}=venousBoundary(s);
+  const pressure=x=>format(x/factor)+' '+unit;
+  setText('equilibrium',(s.sinusLinked?'At this tilt the sinus pressure is '+pressure(sinus)+'. ':'Sinus pressure stays fixed as posture changes. ')+
+   (nativeEq===null?'With no production or shunt, any ICP at or below sinus pressure is steady.':'With the shunt off, ICP tends towards '+pressure(nativeEq)+'.'));
   $('valve').hidden=!s.shuntOn;
   $('closing').hidden=!s.splitClose;
   $('close90').disabled=s.parallelClose;
@@ -164,6 +181,7 @@ export function createTrends(host){
   setText('body','Unit '+format(m.valveAngle,1)+'° from horizontal · '+format(m.verticalAngle,1)+'° from vertical. '+(s.retro?'Neck contribution '+format(m.flexion,1)+'°.':'Body-fixed unit.'));
   setText('split','Fixed DP '+format(s.open/factor)+' + gravity '+format(s.g0/factor)+' / '+format(s.g90/factor)+' '+unit+' at 0° / 90°. Editing totals preserves fixed DP where possible.');
  }
+ const residualText=x=>x===0?'0':x.toExponential(2).replaceAll('-','−');
  function mark(){
   if(!runs.length)return;
   const {unit,factor}=host.current(),time=cursor*duration;
@@ -176,7 +194,7 @@ export function createTrends(host){
    setText('val-'+key,rows.map(([id,v])=>id+' '+(v?format(v[key]/scale):'stopped')).join('   ·   ')+' '+(key==='p'?unit:'mL'));
   }
   $('readout').innerHTML=rows.map(([id,z])=>'<div class="tc-totals"><b>'+id+' · '+(z?z.status:'Stopped')+'</b>'+(z?
-   '<span>Shunt flow <b>'+format(z.flow,3)+' mL/min</b></span><span>Produced <b>'+format(z.produced)+' mL</b></span><span>Absorbed <b>'+format(z.absorbed)+' mL</b></span><span>Shunted <b>'+format(z.shunted)+' mL</b></span>':'')+'</div>').join('');
+   '<span>Shunt flow <b>'+format(z.flow,3)+' mL/min</b></span><span>Produced <b>'+format(z.produced)+' mL</b></span><span>Absorbed <b>'+format(z.absorbed)+' mL</b></span><span>Shunted <b>'+format(z.shunted)+' mL</b></span><span>Residual <b>'+residualText(z.residual)+' mL</b></span>':'')+'</div>').join('');
  }
  function draw(){
   if(page.hidden||!runs.length)return;
@@ -206,6 +224,9 @@ export function createTrends(host){
    try{
     const r=solveCourse(states[i],duration);r.index=i;runs.push(r);
     const label=letters[i]+' · ',z=r.m;
+    if(r.maxResidual>1e-7)warnings.push(label+'Volume balance residual exceeds 10⁻⁷ mL. Check the exported series before interpreting the result.');
+    if(r.s.nativeOn&&!r.s.shuntOn&&r.nativeEq!==null&&Math.abs(r.P0-r.nativeEq)>.01)
+     warnings.push(label+'Starting ICP '+pressure(r.P0)+' differs from the unshunted equilibrium of '+pressure(r.nativeEq)+'. '+(r.s.sinusLinked?'Sinus pressure follows body tilt.':'Sinus pressure is fixed across postures.'));
     if(z.impossible)warnings.push(label+geometryWarning(z)+'.');
     if(r.s.pulse||r.s.vals&&r.s.vp)warnings.push(label+'Resting trend excludes the cardiac wave and Valsalva increments.');
     if(r.stopped)warnings.push(label+r.stopped+' Stopped at '+format(r.end,4)+' min. The curve beyond this point is undefined.');
@@ -222,9 +243,10 @@ export function createTrends(host){
   $('export').disabled=!!problems.length;
   if(problems.length){
    runs=[];for(const k of ['p','volume']){setText('plot-'+k,'');setText('val-'+k,'Check inputs')}
-   for(const k of ['readout','events','minute'])setText(k,'');
+   for(const k of ['readout','events','minute','balance'])setText(k,'');
    return;
   }
+  setText('balance','Residual = produced − absorbed − shunted − change in volume. Largest absolute residual in exported samples · '+runs.map(r=>letters[r.index]+' '+residualText(r.maxResidual)+' mL').join(' · '));
   setText('events',runs.map(r=>letters[r.index]+' · '+(r.events.length?r.events.map(e=>e.kind+' at '+format(e.t,4)+' min, ICP '+pressure(e.p)).join(' · '):r.s.shuntOn?'Valve remains '+r.start.status.toLowerCase()+'.':'Shunt off.')).join('   '));
   draw();
  }
@@ -292,13 +314,14 @@ export function createTrends(host){
  $('export').onclick=()=>{
   if(!runs.length)return;
   const {factor,unit}=host.current();
-  const rows=[['Configuration','Time (min)','ICP ('+unit+')','Cranial CSF (mL)','Production (mL/min)','Shunt (mL/min)','Absorption (mL/min)','Produced (mL)','Shunted (mL)','Absorbed (mL)','Valve state','Opening ('+unit+')','Closing ('+unit+')','Body angle (deg)','Unit angle from horizontal (deg)','Event','Release','Assumptions and flags (first row)','Settings in base units (first row)']];
+  const rows=[['Configuration','Time (min)','ICP ('+unit+')','Cranial CSF (mL)','Production (mL/min)','Shunt (mL/min)','Absorption (mL/min)','Produced (mL)','Shunted (mL)','Absorbed (mL)','Valve state','Opening ('+unit+')','Closing ('+unit+')','Body angle (deg)','Unit angle from horizontal (deg)','Event','Release','Assumptions and flags (first row)','Settings in base units (first row)','Balance residual (mL)','Sinus pressure ('+unit+')','Unshunted equilibrium ICP ('+unit+')']];
   for(const r of runs){
    r.samples.forEach((z,j)=>rows.push([letters[r.index],z.t,z.p/factor,z.volume,r.s.production,z.flow,z.native,z.produced,z.shunted,z.absorbed,z.status,
     r.s.shuntOn?r.lim.opening/factor:'',r.s.shuntOn?r.lim.closing/factor:'',r.s.angle,r.m.valveAngle,
     r.events.find(e=>e.t===z.t)?.kind||(z.t===r.end&&r.stopped?'Volume depleted':''),release,
     j?'':'Educational trend. Fixed posture, constant compliance, no pulsation or strain. '+$('warnings').textContent,
-    j?'':JSON.stringify({...r.s,initial:r.P0,pressureUnit:'cmH2O',complianceUnit:'mL/cmH2O',duration,pulse:false,vals:false,close0:r.lim.c0,close90:r.lim.c90})]));
+    j?'':JSON.stringify({...r.s,initial:r.P0,pressureUnit:'cmH2O',complianceUnit:'mL/cmH2O',duration,pulse:false,vals:false,close0:r.lim.c0,close90:r.lim.c90}),
+    z.residual,r.s.nativeOn?r.sinus/factor:'',r.nativeEq===null?'':r.nativeEq/factor]));
   }
   const content=rows.map(row=>row.map(v=>typeof v==='number'?String(v):'"'+v.replaceAll('"','""')+'"').join(',')).join('\r\n');
   host.download('\ufeff'+content+'\r\n','text/csv;charset=utf-8','ShuntLab-time-course.csv');

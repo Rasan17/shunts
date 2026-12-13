@@ -114,9 +114,10 @@ test('RIS asset and clipboard have identical tagged content and verified identif
  expected.push('29288392 10.1007/s00701-017-3439-y','18300901 10.1227/01.NEU.0000311071.33615.E1','36098768 10.1007/s00381-022-05659-5','38487358 10.1080/01658107.2023.2281433','24575741 10.1080/02640414.2014.889845');
  expected.push('20938063 10.1088/0967-3334/31/11/008','34528096 10.1093/neuros/nyab336');
  expected.push('632857 10.3171/jns.1978.48.3.0332','35618965 10.1186/s40635-022-00452-9','32299464 10.1186/s12987-020-00189-1');
+ expected.push('24052030 10.1152/japplphysiol.00711.2013');
  assert.deepEqual(refs.map(r=>r.pmid+' '+r.doi),expected);
- assert.equal(ris().match(/^TY  - JOUR/gm).length,20);assert.equal(ris().match(/^ER  - /gm).length,20);
- assert.equal(ris().match(/^AU  - /gm).length,104);assert.match(ris(),/Gándara/);
+ assert.equal(ris().match(/^TY  - JOUR/gm).length,expected.length);assert.equal(ris().match(/^ER  - /gm).length,expected.length);
+ assert.equal(ris().match(/^AU  - /gm).length,108);assert.match(ris(),/Gándara/);
 });
 test('Standalone has inline scripts and no external asset dependencies',()=>{
  const s=fs.readFileSync(new URL('./ShuntLab-Offline.html',import.meta.url),'utf8');
@@ -779,5 +780,72 @@ test('Conservation and stability in 5000 seeded time courses with tilt, absorpti
    if(last)assert.ok(z.shunted>=last.shunted-1e-7&&z.absorbed>=last.absorbed-1e-7);
    last=z;
   }
+ }
+});
+
+test('Fixed venous pressure retains the unshunted drift and the piecewise Davson solution',()=>{
+ const r=runTrend({vp:true,angle:90,shuntOn:false},120);
+ near(r.P0,-10);near(r.sinus,5);near(r.nativeEq,9.95);
+ near(r.at(30).p,-.1);near(r.at(30).absorbed,0);
+ near(r.last.p,9.95-4.95*Math.exp(-(120-15/.33)/15));
+ for(const z of r.samples){assert.equal(z.shunted,0);near(z.residual,0)}
+});
+test('Linked venous pressure uses the trunk, independent inputs and optional native outflow',()=>{
+ const s={vp:true,sinusLinked:true,shuntOn:false,retro:true,offset:-32,pillow:70,erectFlex:52};
+ for(let angle=0;angle<=90;angle++){
+  const r=runTrend({...s,angle},240);
+  near(r.sinus,7.05-22*Math.sin(angle*Math.PI/180));
+  near(r.nativeEq,r.P0);near(r.last.p,r.P0);near(r.last.volume,r.V0);
+  near(r.last.absorbed,79.2);near(r.last.shunted,0);near(r.maxResidual,0);
+ }
+ const m=runTrend({...s,sinus0:4,sinus90:-12,angle:30,production:.5,rout:8});
+ near(m.sinus,-4);near(m.nativeEq,0);near(m.P0,1);near(m.last.p,Math.exp(-30/8));
+ const zero=runTrend({...s,production:0,angle:90,initial:-20,followICP:false});
+ assert.equal(zero.nativeEq,null);near(zero.last.p,-20);
+ const off=runTrend({...s,nativeOn:false,angle:90});
+ assert.equal(off.nativeEq,null);near(off.last.p,-.1);near(off.last.absorbed,0);
+ for(const bad of [{sinus0:NaN},{sinus90:60.1},{sinusLinked:1}])assert.throws(()=>runTrend(bad));
+});
+test('Analytic cumulative flow for an open shunt and a valve opening after a delay',()=>{
+ for(const delay of [false,true]){
+  const r=runTrend({nativeOn:false,splitClose:true,prox:delay?4:10},240);
+  const R=r.m.total,q0=(delay?2:7)/R;
+  for(const z of r.samples){
+   const h=Math.max(0,z.t-(delay?1/.33:0));
+   const expected=.33*h+(q0-.33)*R*(-Math.expm1(-h/R));
+   near(z.shunted,expected);near(z.absorbed,0);near(z.residual,0);
+  }
+ }
+});
+test('Independent numerical quadrature checks both integrated rates across branch switches',()=>{
+ // Gauss integration uses only instantaneous outputs inside each sample interval.
+ const nodes=[-.8611363115940526,-.3399810435848563,.3399810435848563,.8611363115940526];
+ const w=[.3478548451374539,.6521451548625461,.6521451548625461,.3478548451374539];
+ for(const s of [{},{splitClose:true,sinus:0,rout:5},{splitClose:true,prox:4,nativeOn:false},
+  {prox:22,asd:true,position:0,tissue:5,angle:90,extra:0,nativeOn:false},
+  {angle:90,position:15,tissue:0,extra:1,asd:true},{angle:90,volume:.2},
+  {vp:true,sinusLinked:true,angle:45,splitClose:true,asd:true,position:80},
+  {angle:90,shuntOn:false,splitClose:true,close0:10}]){
+  const r=runTrend(s,30);
+  let q=0,n=0,last=0;
+  for(const z of r.samples){
+   const half=(z.t-last)/2;
+   for(let i=0;i<4;i++){
+    const sample=r.at(last+half*(1+nodes[i]));
+    q+=half*w[i]*sample.flow;n+=half*w[i]*sample.native;
+   }
+   near(z.shunted,q,2e-9);near(z.absorbed,n,2e-9);near(z.residual,0,1e-9);
+   last=z.t;
+  }
+ }
+});
+test('Slow uptake, rapid transients and long runs retain a bounded residual',()=>{
+ for(const s of [{compliance:50,rout:500,shuntOn:false,prox:18},
+  {compliance:.01,production:5,rout:.1,initial:100,followICP:false,sinus:-40,mu:.5,dia:2,len:10},
+  {vp:true,sinusLinked:true,angle:90,initial:50,followICP:false,volume:1},
+  {vp:true,angle:40,asd:true,position:15,tissue:4,sinusLinked:true}]){
+  const r=runTrend(s,240);
+  near(r.maxResidual,0,1e-7);near(r.maxResidual,Math.max(...r.samples.map(z=>Math.abs(z.residual))));
+  for(const z of r.samples)assert.equal(z.residual,z.produced-z.absorbed-z.shunted-(z.volume-r.V0));
  }
 });

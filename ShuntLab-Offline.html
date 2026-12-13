@@ -568,7 +568,7 @@ dialog::backdrop{background:#0e263e61}
       <label class="checkline"><input type="checkbox" id="vals">Valsalva manoeuvre</label>
       <div id="strainControls" hidden>
        <div id="rises"></div>
-       <p class="hint">The fraction scales both rises together. Each setting is a snapshot, with no time course or prescribed effort.</p>
+       <p class="hint">Each snapshot scales both illustrative rises together. The default ICP rise is +30 cmH₂O. Yiangou et al. [14] reported +29.4 mmHg (≈ +40 cmH₂O) in phase I.</p>
       </div>
       <button data-plot="0" class="textbtn viewPlot">Plot flow vs body angle</button>
      </div>
@@ -672,7 +672,7 @@ dialog::backdrop{background:#0e263e61}
 <section id="evidence" class="page reading" hidden></section>
 <noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
 </main>
-<footer class="wrap"><span>ShuntLab 1.4.0 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<footer class="wrap"><span>ShuntLab 1.4.1 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
@@ -680,7 +680,7 @@ dialog::backdrop{background:#0e263e61}
 const mod_model=(()=>{
 // Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-const release='ShuntLab 1.4.0';
+const release='ShuntLab 1.4.1';
 function display(x,d=2){
  return (Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d)).replaceAll('-','−');
 }
@@ -745,7 +745,7 @@ const vpFields=[
  ['transmission','IAP gradient','%',0,120,1,'Percentage of a water column added to local abdominal pressure per centimetre of depth. 100% means 1 cmH₂O/cm. Explore other values as hypotheses.'],
  ['bmi','BMI','kg/m²',15,55,.5,'Illustrative adult BMI. Relative to BMI 25 the model applies 0.31 mmHg per kg/m² to reference IAP at both angles. Disable if the endpoints already incorporate body habitus.'],
  ['effort','Strain fraction','%',0,100,1,'Fraction of the two entered pressure increments applied together. It represents a snapshot, not elapsed time or measured effort.'],
- ['icpRise','ICP rise','P',0,150,1,'Assumed rise above resting ICP at 100% strain. Edit independently of abdominal pressure.'],
+ ['icpRise','ICP rise','P',0,150,1,'Assumed rise above resting ICP at 100% strain. The default +30 cmH₂O is illustrative. Yiangou et al. [14] measured a mean phase I rise of +29.4 mmHg (about +40 cmH₂O).'],
  ['iapRise','IAP rise','P',0,200,1,'Assumed rise above resting IAP at 100% strain. No fixed transfer ratio to the cranial compartment is assumed.']
 ].map(([id,label,unit,min,max,step,help])=>({id,label,unit,min,max,step,help}));
 const motionFields=[
@@ -1088,7 +1088,7 @@ const refs = [
  title:"A counterforce to diversion of cerebrospinal fluid during ventriculoperitoneal shunting: the intraperitoneal pressure. An observational study",
  authors:["Böse, Brit","Rohde, Veit","Fiss, Ingo","Freimann, Florian Baptist"],
  journal:"Acta Neurochirurgica",year:2018,volume:160,issue:3,start:519,end:524,
- note:"Bladder measurements in 25 mobile subjects were adjusted for intraperitoneal hydrostatic pressure. Reference level and posture are essential to interpretation."},
+ note:"Bladder measurements in 25 mobile subjects were adjusted for intraperitoneal hydrostatic pressure. BMI correlated with pressure both upright (r = 0.51) and supine (r = 0.65). Correlation does not establish a common slope."},
  {pmid:"18300901",doi:"10.1227/01.NEU.0000311071.33615.E1",
  title:"Intra-abdominal pressure: the neglected variable in selecting the ventriculoperitoneal shunt for treating hydrocephalus",
  authors:["Sahuquillo, Juan","Arikan, Fuat","Poca, Maria A.","Noguer, Montserrat","Martinez-Ricarte, Francisco"],
@@ -1098,12 +1098,12 @@ const refs = [
  title:"Maneuver protocol for outpatient telemetric intracranial pressure monitoring in hydrocephalus patients",
  authors:["Pennacchietti, Valentina","Schaumann, Andreas","Thomale, Ulrich-Wilhelm"],
  journal:"Child’s Nervous System",year:2023,volume:39,issue:1,start:185,end:195,
- note:"The shunted group had different mean ICP when lying flat and standing. The posture endpoints in the simulator remain adjustable."},
+ note:"The 11 shunted participants ranged from 4 to 35.2 years old (median 15.8). Their mean ICP changed with posture. These values cannot define adult reference pressures."},
  {pmid:"38487358",doi:"10.1080/01658107.2023.2281433",
  title:"The Impact of Valsalva Manoeuvres and Exercise on Intracranial Pressure and Cerebrovascular Dynamics in Idiopathic Intracranial Hypertension",
  authors:["Yiangou, Andreas","Weaver, Samuel R. C.","Thaller, Mark","Mitchell, James L.","Lyons, Hannah S.","Tsermoulas, Georgios","Mollan, Susan P.","Lucas, Samuel J. E.","Sinclair, Alexandra J."],
  journal:"Neuro-Ophthalmology",year:2024,volume:48,issue:2,start:122,end:133,
- note:"Telemetric ICP changed across phases of Valsalva in three participants with idiopathic intracranial hypertension."},
+ note:"In three participants with idiopathic intracranial hypertension, mean ICP rose 29.4 mmHg (≈ 40 cmH₂O) in phase I relative to sitting baseline."},
  {pmid:"24575741",doi:"10.1080/02640414.2014.889845",
  title:"Intra-abdominal pressures during activity in women using an intra-vaginal pressure transducer",
  authors:["Shaw, Janet M.","Hamad, Nadia M.","Coleman, Tanner J.","Egger, Marlene J.","Hsu, Yvonne","Hitchcock, Robert","Nygaard, Ingrid E."],
@@ -1128,12 +1128,17 @@ const refs = [
  title:"Hydrocephalus and the neuro-intensivist: CSF hydrodynamics at the bedside",
  authors:["Papaioannou, Vasilios","Czosnyka, Zofia","Czosnyka, Marek"],
  journal:"Intensive Care Medicine Experimental",year:2022,volume:10,issue:1,start:20,
- note:"Equations 1–4 describe CSF production, storage, pressure-dependent absorption and compliance. The shunt adds a separate outflow here."},
+ note:"Equations 1–4 on page 8 describe CSF production, storage, pressure-dependent absorption and compliance. The shunt adds a separate outflow here."},
  {pmid:"32299464",doi:"10.1186/s12987-020-00189-1",
  title:"Intracranial pressure elevation alters CSF clearance pathways",
  authors:["Vinje, Vegard","Eklund, Anders","Mardal, Kent-Andre","Rognes, Marie E.","Støverud, Karen-Helene"],
  journal:"Fluids and Barriers of the CNS",year:2020,volume:17,issue:1,start:29,
- note:"The authors use 0.33 mL/min as a CSF production parameter. ShuntLab makes this illustrative rate editable."}
+ note:"The authors use 0.33 mL/min as a CSF production parameter. ShuntLab makes this illustrative rate editable."},
+ {pmid:"24052030",doi:"10.1152/japplphysiol.00711.2013",
+ title:"Postural effects on intracranial pressure: modeling and clinical evaluation",
+ authors:["Qvarlander, Sara","Sundström, Nina","Malm, Jan","Eklund, Anders"],
+ journal:"Journal of Applied Physiology (1985)",year:2013,volume:115,issue:10,start:1474,end:1480,
+ note:"Model III considers jugular collapse at higher inclinations. The authors compared predicted ICP with measurements in 27 patients with normal pressure hydrocephalus at 0–71°. The simulator uses a simpler sinus pressure assumption."}
 ];
 function ris(){
  return refs.map(r=>["TY  - JOUR",...r.authors.map(a=>"AU  - "+a),"TI  - "+r.title,
@@ -1633,7 +1638,7 @@ function buildReading(){
  ['What does a BMI sensitivity adjustment change?',
  'Keep the same upright upper tip. In A the BMI is 25 kg/m² and in B it is 35. Both use the same upper abdominal reference endpoints.',
  'B · IAP increment = (35 − 25) × 0.31 = 3.10 mmHg ≈ 4.214 cmH₂O.<br>A · net drive = 3 cmH₂O, flow ≈ 2.139 mL/min.<br>B · net drive ≈ −1.214 cmH₂O, flow = 0.',
- 'This uses a cross-sectional association as a sensitivity test. The assumed effect at 90° is an extrapolation. The example cannot predict a response to weight change.'],
+ 'This uses a cross-sectional association as a sensitivity test. BMI correlated with pressure upright and supine [11]. Applying the same numerical slope at both angles is an extrapolation. The example cannot predict a response to weight change.'],
  ['How do independent Valsalva pressure rises affect flow?',
  'Use VP mode supine with resting ICP 12 and IAP 5 cmH₂O. B adds an illustrative +30 to ICP and +40 to IAP at full strain. The opening threshold is 5 cmH₂O.',
  'A · 12 − 5 − 5 = 2 cmH₂O, Q ≈ 1.426 mL/min.<br>B · 42 − 45 − 5 = −8 cmH₂O, Q = 0.<br>Equal rises would cancel in the overall pressure difference.',
@@ -1684,14 +1689,14 @@ function buildReading(){
   <p>Real ICP waveforms can have several peaks. This approximation omits the P1–P3 morphology, intracranial compliance, inertia, wave propagation, pressure feedback, distal pulsation and valve response time. It cannot predict the amount drained during a real cardiac cycle or Valsalva manoeuvre.</p>
   <h3>VP pressures, posture and distal site</h3>
   <p>Switch on <strong>VP pressures</strong> for either configuration. This replaces its bench pressures and geometry while preserving its valve, tube and ASD settings. Define θ from supine (0°) to erect (90°). For each resting pressure use P(θ) = P₀ + (P₉₀ − P₀) sin θ. This interpolation is an assumption. The comparison table separates the contributions.</p>
-  <p><strong>Reference levels.</strong> In the shunted group studied by Pennacchietti et al. [13], mean ICP was 12.4 cmH₂O flat and −10 cmH₂O standing. Böse et al. [11] reported hydrostatically corrected mean intraperitoneal pressures of 4.4 cmH₂O supine and 1.6 cmH₂O upright in 25 mobile subjects. They used different anatomical reference levels with posture. Their corrected values cannot be substituted for an uncorrected pelvic measurement.</p>
+  <p><strong>Reference levels.</strong> Pennacchietti et al. [13, Table 1 and Fig. 2A] studied 11 shunted children and young adults aged 4–35.2 years (median 15.8). Mean ICP was 12.4 ± 4.7 cmH₂O lying flat and −10 ± 5.1 cmH₂O standing. The editable VP values of 12 and −10 cmH₂O illustrate a posture change. They cannot define normal adult ICP. Böse et al. [11] reported hydrostatically corrected mean intraperitoneal pressures of 4.4 cmH₂O supine and 1.6 cmH₂O upright in 25 mobile subjects. They used different anatomical reference levels with posture. Their corrected values cannot be substituted for an uncorrected pelvic measurement.</p>
   <p>Starting ICP values of 12 and −10, and upper reference IAP values of 5 and 2 cmH₂O, form a synthetic example informed by separate studies. They do not describe one measured individual or standard settings. The application imposes these pressures and does not solve feedback between drainage and ICP.</p>
   <div class="math">Upper tip · z = 0<br>Pelvic tip · z = z₀ cos θ + z₉₀ sin θ<br>h = H sin θ + z<br>ICP = resting ICP + e × ΔICP<br>Tip IAP = resting upper IAP + BMI term + k z + e × ΔIAP</div>
   <p>H is the erect drop to the upper reference. The reference is level with the inlet when flat. Pelvic offsets are the signed vertical separations when flat and erect. The two projections assume rigid rotation. At the initial offsets 0 and 20 cm, the two tips are at the same level supine. A nonzero supine offset allows for a different depth. Total tube length remains independent. The linked geometry check tests the full tilt range, including intermediate maxima.</p>
   <p>Depth z is positive downwards. In cmH₂O the gradient fraction k = 1 represents a full water column. Moving the tip adds (1 − k)z to total driving pressure. At k = 1 the two terms cancel. Regional pressure transmission is an assumption, not a measured map. Use independent bench inputs for known local tip pressures. Never add a depth correction twice. Changing the geometry also moves the model ASD vertically because it stays at the selected fraction of the total drop. Its external pressure is independently imposed.</p>
   <h3>BMI and the Valsalva manoeuvre</h3>
-  <p><strong>BMI sensitivity.</strong> Sahuquillo et al. [12] observed a slope of 0.31 mmHg per kg/m² (r = 0.52) in 60 patients during surgery. We use only the slope, centred at BMI 25. The increment in cmH₂O is 0.31 × 1.35951 × (BMI − 25). The selected resting IAP supplies the baseline. Extending this association to other postures and extreme BMI values is hypothetical. Disable it if the entered pressures already include body habitus. BMI does not directly set ICP.</p>
-  <p><strong>Valsalva.</strong> e is the strain fraction from 0 to 1, or zero with the switch off. Fixed increments at 100% are assumed at the selected posture. The illustrative +30 ICP and +40 IAP are in cmH₂O and are independently editable. They are not a measured pair. Yiangou et al. [14] reported a transient phase I ICP rise averaging 29.4 mmHg in three participants with idiopathic intracranial hypertension. Shaw et al. [15] found variable abdominal responses using an intravaginal pressure sensor. These studies do not establish a transfer ratio or a paired VP response.</p>
+  <p><strong>BMI sensitivity.</strong> Sahuquillo et al. [12] observed a slope of 0.31 mmHg per kg/m² (r = 0.52) in 60 patients during surgery. We use only the slope, centred at BMI 25. The increment in cmH₂O is 0.31 × 1.35951 × (BMI − 25). The selected resting IAP supplies the baseline. Böse et al. [11] found positive correlations between BMI and intraperitoneal pressure upright (r = 0.51) and supine (r = 0.65). These correlations support an association in both positions. They do not establish equal slopes or validate extrapolation to extreme BMI values. Disable it if the entered pressures already include body habitus. BMI does not directly set ICP.</p>
+  <p><strong>Valsalva.</strong> e is the strain fraction from 0 to 1, or zero with the switch off. Fixed increments at 100% are assumed at the selected posture. Yiangou et al. [14, Table 2] measured a phase I ICP rise from sitting baseline of 29.4 ± 13.5 mmHg (about 40.0 ± 18.4 cmH₂O) in three participants with idiopathic intracranial hypertension. The simulator’s +30 cmH₂O ICP and +40 cmH₂O IAP defaults are independent examples. Neither value was derived from that study. Shaw et al. [15] found variable abdominal responses using an intravaginal pressure sensor. These studies do not establish a transfer ratio or a paired VP response.</p>
   <p>A strain setting represents a hypothetical instantaneous pressure state. It omits time, respiration, release, rebound, valve transients and feedback. No hourly volume is reported during strain. The graph varies both rises together as a fraction, independently of body angle. It does not model an actual manoeuvre.</p>
   <h3>Bench mode · distal pressure and posture</h3>
   <div class="math">Linked outlet P(θ) = P₀ + (P₉₀ − P₀) sin θ</div>
@@ -1734,15 +1739,23 @@ function buildReading(){
  <h2>ICP and volume over time</h2>
  <p><a href="#course">Open the time course</a> to track a finite compartment. The instantaneous simulator answers a different question. It holds pressures fixed for each calculation and always uses the opening threshold. It does not infer the previous valve state.</p>
  <h3>Opening and closing at the actual unit angle</h3>
- <p>Enter the combined pressures O₀ and O₉₀ for a neutral aligned unit. The simulator stores these as fixed DP plus two gravitational contributions. Editing totals keeps fixed DP if possible and adjusts it only to keep both additions between 0 and 60 cmH₂O. The <a href="https://www.miethke.com/fileadmin/user_upload/user_upload/Downloads/nicht_verstellbare_Ventile/SA_2.0/GBA_34_02_0318_WEB.pdf#page=11" target="_blank" rel="noopener">SHUNTASSISTANT 2.0 instructions</a> describe a horizontal accessory with no extra opening load. A separate DP valve supplies the horizontal threshold. The generalised two-endpoint law is a teaching assumption [2, 6].</p>
+ <p>Enter the combined pressures O₀ and O₉₀ for a neutral aligned unit. The simulator stores these as fixed DP plus two gravitational contributions. Editing totals keeps fixed DP if possible and adjusts it only to keep both additions between 0 and 60 cmH₂O. The <a href="https://www.miethke.com/fileadmin/user_upload/user_upload/Downloads/nicht_verstellbare_Ventile/SA_2.0/GBA_34_02_0318_WEB.pdf#page=11" target="_blank" rel="noopener">SHUNTASSISTANT 2.0 instructions (p. 11, Fig. 2)</a> describe a horizontal accessory with no extra opening load. A separate DP valve supplies the horizontal threshold. The generalised two-endpoint law is a teaching assumption [2, 6].</p>
  <div class="math">w = max(0, sin α) · α = body angle + implant offset + neck contribution<br>Opening O = (1 − w) O₀ + w O₉₀<br>Closing K = (1 − w) K₀ + w K₉₀<br>D = ICP + vertical head − distal pressure</div>
  <p>Closing defaults to opening. Enable separate closing to use a lower or equal value. With a shared gap K₉₀ = O₉₀ − (O₀ − K₀). Untick the shared gap to edit both closing endpoints. Every closing value must be non-negative and no greater than its corresponding opening value. The proGAV bench study [2] distinguishes opening from closing. This idealised switching rule and assumed closing-angle law have no calibration to a specific product.</p>
  <p>A closed system opens as D reaches O from below. It remains open until D falls to K. Between thresholds, the initial-state option determines whether it starts open. On the open branch Q = max(0, D − K) / R. This choice permits a jump at opening. Equal thresholds give the original continuous law. A diaphragm adds the same upstream constraint as above using K in place of O. A valve can be open while a diaphragm blocks flow. If the upstream resistance is zero and the two sides of that switch move towards it, the trace holds the boundary and reports the time-averaged balancing flow. This is a numerical idealisation.</p>
  <h3>CSF balance and pressure response</h3>
  <div class="math">Native absorption N = max(0, P − P<sub>sinus</sub>) / R<sub>out</sub><br>dV/dt = F − N − Q<br>dP/dt = (F − N − Q) / C<br>V(t) = V(0) + C [P(t) − P(0)]</div>
  <p>P is mean ICP and V is the modelled cranial CSF volume. F is production in mL/min. The editable default of 0.33 mL/min corresponds to 19.8 mL/h [20]. C is the effective volume change per pressure unit. The starting 120 mL, C of 1 mL/cmH₂O, sinus pressure of 5 cmH₂O and native resistance of 15 cmH₂O·min/mL define an illustrative experiment. They are not reference values for an individual. The pressure and volume starting values alone cannot determine C. With a fixed C, changing the starting volume shifts the volume curve but does not alter the pressure trajectory before depletion.</p>
- <p>These equations adapt the volume balance in [18, 19] with a separate shunt outlet and a one-way native outflow. The original Marmarou analysis is nonlinear. Constant compliance approximates a small pressure range. Between valve and outflow transitions the rate is affine in P. Each segment uses its exponential or linear solution, with threshold times calculated analytically. Sampling and inspection do not determine the integration step. The calculation stops at zero volume and cannot model collapse. Large or negative shifts may be mathematically possible and physiologically implausible.</p>
- <p>Each run keeps posture, orientation, distal and venous pressures and all resistances fixed. The starting pressure follows resting simulator ICP unless edited. Switching posture starts a new run. This trend excludes arterial pulsations, Valsalva, fluid redistribution to the spine, time-varying compliance, venous feedback and changing production. No ventricular size or clinical outcome can be inferred. The CSV retains cumulative production, absorption and drainage for checking conservation.</p>
+ <p>The model adapts [18, 19] by adding shunt flow and limiting native absorption to forward flow. <a href="https://icm-experimental.springeropen.com/counter/pdf/10.1186/s40635-022-00452-9.pdf#page=8" target="_blank" rel="noopener">Papaioannou et al. [19, p. 8, Eqs. 1–4]</a> describe storage, the Davson equilibrium, the pressure gradient for absorption and the relation between storage and pressure change. Here resistance has units of pressure × time / volume and compliance has units of volume / pressure. The original Marmarou analysis is nonlinear. Constant compliance approximates a small pressure range. Between valve and outflow transitions the rate is affine in P. Each segment uses its exponential or linear solution, with threshold times calculated analytically. Sampling and inspection do not determine the integration step. The calculation stops at zero volume and cannot model collapse. Large or negative shifts may be mathematically possible and physiologically implausible.</p>
+ <h3>Sinus pressure and posture</h3>
+ <p>Resting ICP sets a starting point. With absorption on, no shunt and positive production, the model tends towards P<sub>sinus</sub> + F R<sub>out</sub>. At zero production, every pressure at or below sinus pressure is steady. The fixed setting of 5 cmH₂O gives 5 + 0.33 × 15 = 9.95 cmH₂O. Thus a run starting at −10 cmH₂O rises even if the body stays upright. The imposed pressures explain this result.</p>
+ <div class="math">Linked sinus pressure = S₀ + (S₉₀ − S₀) sin θ</div>
+ <p>Choose <strong>Link sinus pressure to tilt</strong> to vary the boundary with trunk angle θ between runs. For an illustrative balanced comparison, the starting endpoints 7.05 and −14.95 cmH₂O equal the example VP pressures (12 and −10) minus 4.95 cmH₂O. These constructed values keep the original VP example steady with the shunt off. The shunted cohort [13] cannot establish unshunted equilibrium or sinus pressure. Editing production, outflow resistance or ICP leaves the endpoints unchanged.</p>
+ <p>Qvarlander et al. [21] evaluated a venous model with jugular collapse at larger tilt angles. Their work motivates studying posture. ShuntLab’s sine interpolation does not simulate that mechanism or reproduce their model III. Neck flexion changes valve orientation only.</p>
+ <h3>Volume accounting</h3>
+ <div class="math">Residual (mL) = F t − ∫ N dt − ∫ Q dt − [V(t) − V(0)]</div>
+ <p>Each segment integrates native absorption and shunt flow separately along the same pressure curve. For a flow with starting value q and slope g versus pressure, the amount is q Δt + g ∫ [P(t) − P<sub>start</sub>] dt. The CSV reports the signed residual before display rounding. Positive means more input than the model accounts for in outputs and storage. Very small differences arise from floating-point arithmetic. An absolute residual above 10⁻⁷ mL at an exported time triggers a numerical warning. A small residual checks internal consistency only. It cannot validate the physiology or detect every shared modelling error.</p>
+ <p>Each run keeps posture, orientation, distal and venous pressures and all resistances fixed. The starting pressure follows resting simulator ICP unless edited. Switching posture starts a new run. This trend excludes arterial pulsations, Valsalva, fluid redistribution to the spine, time-varying compliance, venous feedback and changing production. No ventricular size or clinical outcome can be inferred.</p>
  <h3>Checks you can load</h3>
  <p>With no outlets and F = 0.33 mL/min, 30 minutes adds 9.90 mL. At C = 1 mL/cmH₂O, ICP rises from 10 to 19.90 cmH₂O and volume rises from 120 to 129.90 mL. In the valve-opening check, native absorption is off. Starting at 4 cmH₂O, the 5 cmH₂O threshold is reached after 1 / 0.33 ≈ 3.03 min. With K = 3 cmH₂O the pressure then approaches 3 + 0.33 × 1.40253 ≈ 3.463 cmH₂O. In the closure check, native outflow continues after the valve closes at 3 cmH₂O about 3.51 minutes into the run.</p>
  </section>
@@ -1758,7 +1771,7 @@ function buildReading(){
  <li>The worked examples test algebra and unit conversions. They do not validate performance for any device or person. Use this tool for education and research only. It cannot guide valve selection, placement, adjustment or patient care.</li></ul>
  </section>
  <section class="panel" id="bibliography"><div class="row refs-top"><h2>${icon('book')} References</h2><div class="actions"><button id="fallback" class="button small">${icon('copy')}View or copy RIS</button><a class="button small primary download" href="#ris" download="CSF-Shunt-Hydrodynamics.ris">${icon('download')}Download RIS</a></div></div>
- <p>Twenty records checked against PubMed. To import into Zotero, choose <strong>File → Import… → A file</strong>. If the download is unavailable, use <strong>View or copy RIS</strong>, then import from the clipboard.</p>
+ <p>${refs.length} records checked against PubMed. To import into Zotero, choose <strong>File → Import… → A file</strong>. If the download is unavailable, use <strong>View or copy RIS</strong>, then import from the clipboard.</p>
  ${refs.map((r,i)=>`<div class="ref"><h4>[${i+1}] ${r.title}</h4><p class="note">${r.authors.map(a=>{const [family,given]=a.split(', ');return family+' '+given.split(/[ -]/).map(s=>s[0]).join('')}).join(', ')}. <em>${r.journal}</em>. ${r.year}, ${r.volume}${r.issue?'('+r.issue+')':''}, ${r.start}${r.end?'–'+r.end:''}.</p><p>${r.note}</p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/${r.doi}">DOI ${r.doi}</a> <a target="_blank" rel="noopener noreferrer" href="https://pubmed.ncbi.nlm.nih.gov/${r.pmid}/">PubMed ${r.pmid}</a></div>`).join('')}
  </section>`;
 }
@@ -1770,11 +1783,14 @@ const mod_course=(()=>{
 // in mL and time in min. This model describes a trend at fixed posture.
 const {simulate}=mod_model;
 const courseDefaults={initial:10,followICP:true,volume:120,production:.33,
- compliance:1,nativeOn:true,sinus:5,rout:15,shuntOn:true,
+ compliance:1,nativeOn:true,sinus:5,rout:15,
+ // Constructed so the unshunted, illustrative VP starting pressures balance
+ // at F=.33 and Rout=15. These are independent controls, not observations.
+ sinusLinked:false,sinus0:7.05,sinus90:-14.95,shuntOn:true,
  splitClose:false,close0:3,close90:23,parallelClose:true,priorOpen:false};
 const courseBounds={
  initial:[-60,100],volume:[.1,2000],production:[0,5],compliance:[.01,50],
- sinus:[-40,60],rout:[.1,500],close0:[0,95],close90:[0,95],duration:[.1,240]
+ sinus:[-40,60],sinus0:[-40,60],sinus90:[-40,60],rout:[.1,500],close0:[0,95],close90:[0,95],duration:[.1,240]
 };
 function limits(s,m){
  const o0=s.open+s.g0,o90=s.open+s.g90;
@@ -1802,10 +1818,18 @@ function validateCourse(s,duration){
 function resting(s){
  return simulate({...s,vals:false,pulse:false,probe:undefined});
 }
+// Only the trunk angle affects the imposed venous boundary. Each run has
+// constant posture. Do not fit sinus pressure to the initial ICP or F.
+function venousBoundary(s){
+ const sinus=s.sinusLinked?s.sinus0+(s.sinus90-s.sinus0)*Math.sin(s.angle*Math.PI/180):s.sinus;
+ // At zero formation every P <= sinus is stationary without a shunt.
+ return {sinus,nativeEq:s.nativeOn&&s.production>0?sinus+s.production*s.rout:null};
+}
 function solveCourse(input,duration=30){
  const s={...courseDefaults,...input};
  validateCourse(s,duration);
- const m=resting(s),lim=limits(s,m);
+ const {sinus,nativeEq}=venousBoundary(s);
+ const m=resting(s),lim=limits(s.shuntOn?s:{...s,splitClose:false},m);
  if(!lim.valid)throw RangeError('Each closing pressure must lie between zero and its opening pressure. Check both endpoints or unlink the closing gaps.');
  const C=s.compliance,F=s.production,V0=s.volume,P0=s.followICP?m.proximal:s.initial;
  const H=m.height-m.distal,R=m.total,U=m.upstream;
@@ -1821,13 +1845,13 @@ function solveCourse(input,duration=30){
    if(U>0&&cross>Math.max(a,b)&&Number.isFinite(cross))knots.push(cross);
   }
  }
- if(s.nativeOn)knots.push(s.sinus);
+ if(s.nativeOn)knots.push(sinus);
  const ordered=[...new Set(knots)].sort((x,y)=>x-y);
  const events=[],segments=[];
- let p=P0,t=0,absorbed=0;
+ let p=P0,t=0,absorbed=0,shunted=0;
  const hysteresis=on>a+1e-10;
  let open=s.shuntOn&&(p>on||(hysteresis&&(p===on||p>a&&s.priorOpen)));
- const absorption=x=>s.nativeOn?Math.max(0,x-s.sinus)/s.rout:0;
+ const absorption=x=>s.nativeOn?Math.max(0,x-sinus)/s.rout:0;
  const through=(x,isOpen)=>{
   if(!isOpen||x<=a||(s.asd&&x<=b))return 0;
   const free=(x-a)/R;
@@ -1858,7 +1882,7 @@ function solveCourse(input,duration=30){
   const direction=Math.abs(diff)<tolerance?0:Math.sign(diff);
   const next=direction>0?ordered.find(x=>x>p):direction<0?ordered.filter(x=>x<p).at(-1):undefined;
   const probe=next===undefined?p+direction:(next+p)/2;
-  const gn=s.nativeOn&&probe>s.sinus?1/s.rout:0;
+  const gn=s.nativeOn&&probe>sinus?1/s.rout:0;
   let gq=0;
   if(open&&probe>a&&(!s.asd||probe>b)){
    const cap=s.asd&&U>0&&(probe-b)*R<(probe-a)*U;
@@ -1874,11 +1898,11 @@ function solveCourse(input,duration=30){
   const rem=duration-t,atKnot=hit<=rem;
   const dt=atKnot?hit:rem,end=atKnot?nextTime(t,dt,duration):duration;
   if(!(end>t)&&!atKnot)throw Error('Integration made no progress.');
-  const seg={start:t,end,p,open,n,q,gn,rate,k,absorbed,sliding};
+  const seg={start:t,end,p,open,n,q,gn,gq,rate,k,absorbed,shunted,sliding};
   const last=stateIn(seg,dt);
   p=atKnot?next:last.p;
-  if(!Number.isFinite(p+last.absorbed))throw Error('Non-finite integration result.');
-  absorbed=last.absorbed;t=end;
+  if(!Number.isFinite(p+last.absorbed+last.shunted))throw Error('Non-finite integration result.');
+  absorbed=last.absorbed;shunted=last.shunted;t=end;
   segments.push(seg);
   if(!atKnot)break;
   if(p===floor){stopped='The model reached zero CSF volume.';break}
@@ -1890,18 +1914,23 @@ function solveCourse(input,duration=30){
  function stateIn(z,h){
   const x=z.k*h;
   const change=x===0?z.rate*h:z.rate*(-Math.expm1(-x))/z.k;
+  // Integrate N(P) and Q(P) separately from their branch intercepts and
+  // slopes. Never infer either total from production or a volume difference.
+  // On a sliding ASD boundary change=0 and z.q is the balancing mean.
   const integral=x<1e-4?z.rate*h*h*(.5-x/6+x*x/24-x*x*x/120):(z.rate*h-change)/z.k;
-  return {p:z.p+change,absorbed:z.absorbed+Math.max(0,z.n*h+z.gn*integral)};
+  const drain=Math.max(0,z.q*h+z.gq*integral);
+  const uptake=Math.max(0,z.n*h+z.gn*integral);
+  return {p:z.p+change,absorbed:z.absorbed+uptake,shunted:z.shunted+drain};
  }
  function at(time){
   if(!Number.isFinite(time))throw RangeError('Invalid time.');
   const u=Math.max(0,Math.min(time,t));
   const seg=segments.find(z=>u<z.end)||segments.at(-1);
-  const v=u===t?{p,absorbed}:stateIn(seg,u-seg.start);
+  const v=u===t?{p,absorbed,shunted}:stateIn(seg,u-seg.start);
   const isOpen=u===t?open:seg.open;
   const volume=Math.max(0,V0+C*(v.p-P0));
-  const shunted=s.shuntOn?Math.max(0,F*u-(volume-V0)-v.absorbed):0;
-  return {t:u,p:v.p,volume,produced:F*u,absorbed:v.absorbed,shunted,
+  const residual=F*u-v.absorbed-v.shunted-(volume-V0);
+  return {t:u,p:v.p,volume,produced:F*u,absorbed:v.absorbed,shunted:v.shunted,residual,
    flow:seg.sliding?seg.q:through(v.p,isOpen),native:absorption(v.p),
    status:!s.shuntOn?'Off':seg.sliding?'ASD balance':isOpen?'Open':'Closed'};
  }
@@ -1917,21 +1946,23 @@ function solveCourse(input,duration=30){
   }
  }
  const samples=[...times].sort((l,r)=>l-r).map(at);
- return {s,m,lim,duration,P0,V0,events,samples,at,end:t,stopped,boundary,
+ const maxResidual=samples.reduce((mx,z)=>Math.max(mx,Math.abs(z.residual)),0);
+ return {s,m,lim,duration,P0,V0,sinus,nativeEq,maxResidual,events,samples,at,end:t,stopped,boundary,
    start:at(0),last:at(t),activation:on,closure:a};
 }
 
-return {courseDefaults,courseBounds,limits,setTotals,resting,solveCourse};
+return {courseDefaults,courseBounds,limits,setTotals,resting,venousBoundary,solveCourse};
 })();
 const mod_trends=(()=>{
 const {base,display,release,geometryWarning}=mod_model;
-const {courseDefaults,courseBounds,solveCourse,resting,limits,setTotals}=mod_course;
+const {courseDefaults,courseBounds,solveCourse,resting,limits,setTotals,venousBoundary}=mod_course;
 const {icon}=mod_icons;
 
 const letters=['A','B'],colours=['#007f80','#7342c2'];
 const spec={
  initial:['Initial ICP','P'],volume:['Initial cranial CSF','mL'],production:['CSF production','mL/min'],compliance:['Compliance','C'],
- sinus:['Sinus pressure','P'],rout:['Outflow resistance','R'],angle:['Body angle','°'],o0:['Supine opening','P'],o90:['Erect opening','P'],
+ sinus:['Sinus pressure','P'],sinus0:['Supine sinus','P'],sinus90:['Erect sinus','P'],
+ rout:['Outflow resistance','R'],angle:['Body angle','°'],o0:['Supine opening','P'],o90:['Erect opening','P'],
  close0:['Supine closing','P'],close90:['Erect closing','P'],duration:['Duration','min']
 };
 const bounds={...courseBounds,angle:[0,90],o0:[0,95],o90:[0,95]};
@@ -1958,7 +1989,16 @@ const markup=`
    ${field('volume')}${field('production')}${field('compliance')}
    <p class="hint">Compliance sets the volume change per pressure unit. The initial volume anchors the curve.</p>
    ${tick('nativeOn','Native CSF absorption')}
-   <div id="tc-native">${field('sinus')}${field('rout')}</div>
+   <div id="tc-native">
+    ${tick('sinusLinked','Link sinus pressure to tilt')}
+    ${field('sinus')}
+    <div id="tc-venous" hidden>
+     ${field('sinus0')}${field('sinus90')}
+     <p class="hint">The starting pair balances the default VP example without a shunt. Both values are hypothetical. Tilt uses the body angle alone.</p>
+    </div>
+    ${field('rout')}
+    <p class="hint" id="tc-equilibrium"></p>
+   </div>
    <h3>Posture and valve</h3>
    ${field('angle')}
    <input class="range" type="range" min="0" max="90" step="1" id="tc-tilt" aria-label="Time course body angle slider">
@@ -1993,6 +2033,7 @@ const markup=`
     <div class="row"><label for="tc-at">Inspect at <b id="tc-minute"></b></label><button id="tc-end" class="textbtn">Go to end</button></div>
     <input type="range" class="range" id="tc-at" min="0" max="1000" step="1" value="1000">
     <div id="tc-readout"></div>
+    <p class="hint" id="tc-balance"></p>
     <div id="tc-events"></div>
    </section>
    <p class="tc-note">This illustrative single compartment uses constant compliance. The trend excludes cardiac pulsation and Valsalva. It cannot predict an individual’s ICP, ventricular size or shunt output.</p>
@@ -2046,7 +2087,7 @@ function createTrends(host){
  const $=k=>document.getElementById('tc-'+k);
  let duration=30,compare=false,cursor=1,runs=[],plots={},undo=null;
  const keys=Object.keys(spec);
- const flags=['followICP','nativeOn','shuntOn','splitClose','parallelClose','priorOpen'];
+ const flags=['followICP','nativeOn','sinusLinked','shuntOn','splitClose','parallelClose','priorOpen'];
  const state=()=>{const {states,active}=host.current();return states[active]};
  function divisor(key){
   const {factor}=host.current();
@@ -2080,6 +2121,12 @@ function createTrends(host){
   }
   for(const flag of flags)$(flag).checked=s[flag];
   $('native').hidden=!s.nativeOn;
+  $('wrap-sinus').hidden=s.sinusLinked;
+  $('venous').hidden=!s.sinusLinked;
+  const {sinus,nativeEq}=venousBoundary(s);
+  const pressure=x=>format(x/factor)+' '+unit;
+  setText('equilibrium',(s.sinusLinked?'At this tilt the sinus pressure is '+pressure(sinus)+'. ':'Sinus pressure stays fixed as posture changes. ')+
+   (nativeEq===null?'With no production or shunt, any ICP at or below sinus pressure is steady.':'With the shunt off, ICP tends towards '+pressure(nativeEq)+'.'));
   $('valve').hidden=!s.shuntOn;
   $('closing').hidden=!s.splitClose;
   $('close90').disabled=s.parallelClose;
@@ -2090,6 +2137,7 @@ function createTrends(host){
   setText('body','Unit '+format(m.valveAngle,1)+'° from horizontal · '+format(m.verticalAngle,1)+'° from vertical. '+(s.retro?'Neck contribution '+format(m.flexion,1)+'°.':'Body-fixed unit.'));
   setText('split','Fixed DP '+format(s.open/factor)+' + gravity '+format(s.g0/factor)+' / '+format(s.g90/factor)+' '+unit+' at 0° / 90°. Editing totals preserves fixed DP where possible.');
  }
+ const residualText=x=>x===0?'0':x.toExponential(2).replaceAll('-','−');
  function mark(){
   if(!runs.length)return;
   const {unit,factor}=host.current(),time=cursor*duration;
@@ -2102,7 +2150,7 @@ function createTrends(host){
    setText('val-'+key,rows.map(([id,v])=>id+' '+(v?format(v[key]/scale):'stopped')).join('   ·   ')+' '+(key==='p'?unit:'mL'));
   }
   $('readout').innerHTML=rows.map(([id,z])=>'<div class="tc-totals"><b>'+id+' · '+(z?z.status:'Stopped')+'</b>'+(z?
-   '<span>Shunt flow <b>'+format(z.flow,3)+' mL/min</b></span><span>Produced <b>'+format(z.produced)+' mL</b></span><span>Absorbed <b>'+format(z.absorbed)+' mL</b></span><span>Shunted <b>'+format(z.shunted)+' mL</b></span>':'')+'</div>').join('');
+   '<span>Shunt flow <b>'+format(z.flow,3)+' mL/min</b></span><span>Produced <b>'+format(z.produced)+' mL</b></span><span>Absorbed <b>'+format(z.absorbed)+' mL</b></span><span>Shunted <b>'+format(z.shunted)+' mL</b></span><span>Residual <b>'+residualText(z.residual)+' mL</b></span>':'')+'</div>').join('');
  }
  function draw(){
   if(page.hidden||!runs.length)return;
@@ -2132,6 +2180,9 @@ function createTrends(host){
    try{
     const r=solveCourse(states[i],duration);r.index=i;runs.push(r);
     const label=letters[i]+' · ',z=r.m;
+    if(r.maxResidual>1e-7)warnings.push(label+'Volume balance residual exceeds 10⁻⁷ mL. Check the exported series before interpreting the result.');
+    if(r.s.nativeOn&&!r.s.shuntOn&&r.nativeEq!==null&&Math.abs(r.P0-r.nativeEq)>.01)
+     warnings.push(label+'Starting ICP '+pressure(r.P0)+' differs from the unshunted equilibrium of '+pressure(r.nativeEq)+'. '+(r.s.sinusLinked?'Sinus pressure follows body tilt.':'Sinus pressure is fixed across postures.'));
     if(z.impossible)warnings.push(label+geometryWarning(z)+'.');
     if(r.s.pulse||r.s.vals&&r.s.vp)warnings.push(label+'Resting trend excludes the cardiac wave and Valsalva increments.');
     if(r.stopped)warnings.push(label+r.stopped+' Stopped at '+format(r.end,4)+' min. The curve beyond this point is undefined.');
@@ -2148,9 +2199,10 @@ function createTrends(host){
   $('export').disabled=!!problems.length;
   if(problems.length){
    runs=[];for(const k of ['p','volume']){setText('plot-'+k,'');setText('val-'+k,'Check inputs')}
-   for(const k of ['readout','events','minute'])setText(k,'');
+   for(const k of ['readout','events','minute','balance'])setText(k,'');
    return;
   }
+  setText('balance','Residual = produced − absorbed − shunted − change in volume. Largest absolute residual in exported samples · '+runs.map(r=>letters[r.index]+' '+residualText(r.maxResidual)+' mL').join(' · '));
   setText('events',runs.map(r=>letters[r.index]+' · '+(r.events.length?r.events.map(e=>e.kind+' at '+format(e.t,4)+' min, ICP '+pressure(e.p)).join(' · '):r.s.shuntOn?'Valve remains '+r.start.status.toLowerCase()+'.':'Shunt off.')).join('   '));
   draw();
  }
@@ -2218,13 +2270,14 @@ function createTrends(host){
  $('export').onclick=()=>{
   if(!runs.length)return;
   const {factor,unit}=host.current();
-  const rows=[['Configuration','Time (min)','ICP ('+unit+')','Cranial CSF (mL)','Production (mL/min)','Shunt (mL/min)','Absorption (mL/min)','Produced (mL)','Shunted (mL)','Absorbed (mL)','Valve state','Opening ('+unit+')','Closing ('+unit+')','Body angle (deg)','Unit angle from horizontal (deg)','Event','Release','Assumptions and flags (first row)','Settings in base units (first row)']];
+  const rows=[['Configuration','Time (min)','ICP ('+unit+')','Cranial CSF (mL)','Production (mL/min)','Shunt (mL/min)','Absorption (mL/min)','Produced (mL)','Shunted (mL)','Absorbed (mL)','Valve state','Opening ('+unit+')','Closing ('+unit+')','Body angle (deg)','Unit angle from horizontal (deg)','Event','Release','Assumptions and flags (first row)','Settings in base units (first row)','Balance residual (mL)','Sinus pressure ('+unit+')','Unshunted equilibrium ICP ('+unit+')']];
   for(const r of runs){
    r.samples.forEach((z,j)=>rows.push([letters[r.index],z.t,z.p/factor,z.volume,r.s.production,z.flow,z.native,z.produced,z.shunted,z.absorbed,z.status,
     r.s.shuntOn?r.lim.opening/factor:'',r.s.shuntOn?r.lim.closing/factor:'',r.s.angle,r.m.valveAngle,
     r.events.find(e=>e.t===z.t)?.kind||(z.t===r.end&&r.stopped?'Volume depleted':''),release,
     j?'':'Educational trend. Fixed posture, constant compliance, no pulsation or strain. '+$('warnings').textContent,
-    j?'':JSON.stringify({...r.s,initial:r.P0,pressureUnit:'cmH2O',complianceUnit:'mL/cmH2O',duration,pulse:false,vals:false,close0:r.lim.c0,close90:r.lim.c90})]));
+    j?'':JSON.stringify({...r.s,initial:r.P0,pressureUnit:'cmH2O',complianceUnit:'mL/cmH2O',duration,pulse:false,vals:false,close0:r.lim.c0,close90:r.lim.c90}),
+    z.residual,r.s.nativeOn?r.sinus/factor:'',r.nativeEq===null?'':r.nativeEq/factor]));
   }
   const content=rows.map(row=>row.map(v=>typeof v==='number'?String(v):'"'+v.replaceAll('"','""')+'"').join(',')).join('\r\n');
   host.download('\ufeff'+content+'\r\n','text/csv;charset=utf-8','ShuntLab-time-course.csv');
@@ -2239,7 +2292,7 @@ const mod_app=(()=>{
 const {HG,cases,fields,parameters,vpFields,vpActive,motionFields,motionActive,beatSummary,simulate,plots,display,flags,geometryWarning,release,inputRange,inputValue,inputText,roundingRisk}=mod_model;
 const {courseDefaults,limits}=mod_course;
 const {createTrends}=mod_trends;
-const {ris}=mod_references;
+const {ris,refs}=mod_references;
 const {draw,curveRows,imageString}=mod_plot;
 const {icon}=mod_icons;
 const {buildReading}=mod_reading;
@@ -2265,13 +2318,13 @@ function show(title,html){
 }
 function risFallback(){
  $('#toast').hidden=true;
- show('RIS bibliography','<p>Twenty journal articles for Zotero. Choose <strong>File → Import… → A file</strong> to open the downloaded RIS. Alternatively, copy the records below and use <strong>File → Import from Clipboard</strong>.</p><textarea aria-label="RIS records" spellcheck="false" readonly></textarea><div class="actions"><button class="button primary" id="copyRIS">'+icon('copy')+'Copy RIS</button><a class="button" href="#ris" download="CSF-Shunt-Hydrodynamics.ris">'+icon('download')+'Save RIS file</a></div><p id="copied" role="status" class="note"></p>');
+ show('RIS bibliography','<p>'+refs.length+' journal articles for Zotero. Choose <strong>File → Import… → A file</strong> to open the downloaded RIS. Alternatively, copy the records below and use <strong>File → Import from Clipboard</strong>.</p><textarea aria-label="RIS records" spellcheck="false" readonly></textarea><div class="actions"><button class="button primary" id="copyRIS">'+icon('copy')+'Copy RIS</button><a class="button" href="#ris" download="CSF-Shunt-Hydrodynamics.ris">'+icon('download')+'Save RIS file</a></div><p id="copied" role="status" class="note"></p>');
  versionRIS();
  const area=$('textarea'); area.value=ris();
  $('#copyRIS').onclick=async()=>{
   area.select();
-  try{await navigator.clipboard.writeText(ris());$('#copied').textContent='Copied all twenty references.'}
-  catch{const ok=document.execCommand('copy');$('#copied').textContent=ok?'Copied all twenty references.':'The records are selected. Press ⌘C or Ctrl+C to copy.'}
+  try{await navigator.clipboard.writeText(ris());$('#copied').textContent='Copied all '+refs.length+' references.'}
+  catch{const ok=document.execCommand('copy');$('#copied').textContent=ok?'Copied all '+refs.length+' references.':'The records are selected. Press ⌘C or Ctrl+C to copy.'}
  }
 }
 $('#close').onclick=()=>modal.close();
@@ -2513,7 +2566,7 @@ function deviceSummary(s,m){
   $('#strainControls').hidden=!s.vals;
   $('#bmiControls').hidden=!s.bmiOn;
   const signed=x=>(x>0?'+':'')+fmt(x/factor);
-  $('#bmiNote').textContent=signed(m.bmiDelta)+' '+unit+' relative to BMI 25. The same illustrative slope is applied at both postures. Turn off for BMI-adjusted endpoints.';
+  $('#bmiNote').textContent=signed(m.bmiDelta)+' '+unit+' relative to BMI 25. BMI correlates with abdominal pressure in both positions [11]. A common slope is assumed. Turn off for BMI-adjusted endpoints.';
   $('#localPressure').textContent='Tip drop '+fmt(m.height)+' cm · Local IAP '+fmt(m.distal/factor)+' '+unit;
   $('#vpTitle').textContent=letter(active)+' · '+(s.pelvis?'Pelvis':'Upper peritoneum')+' · '+unit;
   $('#vpState').textContent=theta+' · '+(m.strain>0?'Valsalva '+s.effort+'%':'Rest');
@@ -2597,7 +2650,7 @@ function results(){
   if(i===active&&factor!==1)for(const f of parameters)if(scale(f)!==1)precisionNote(f,risk);
   if(risk)warnings.push(letter(i)+' · Retyping rounded mmHg values can change the flow state. Use the full values shown with the controls or export the configuration CSV.');
   if(v.vp&&o.strain>0)warnings.push(letter(i)+' · Valsalva is a pressure snapshot. The model cannot estimate volume during the manoeuvre.');
-  if(v.vp&&v.bmiOn&&v.bmi!==25)warnings.push(letter(i)+' · BMI is an illustrative pressure adjustment. Its extension to the erect posture is unvalidated.');
+  if(v.vp&&v.bmiOn&&v.bmi!==25)warnings.push(letter(i)+' · BMI is an illustrative pressure adjustment. The same numerical slope in both positions remains unvalidated.');
   if(v.g90<v.g0)warnings.push(letter(i)+' · The upright setting is below the supine setting. This inverse response is hypothetical.');
   if(o.impossible)warnings.push(letter(i)+' · '+geometryWarning(o)+'. This configuration is a mathematical extrapolation.');
   if(o.singular)warnings.push(letter(i)+' · At the inlet with zero upstream resistance, the ideal ASD closes at equality and jumps to unrestricted flow above it. Retyping rounded pressures can switch states.');
@@ -2702,7 +2755,7 @@ document.addEventListener('click',e=>{
  if(el.tagName==='A'&&el.hasAttribute('download')&&el.getAttribute('href')==='#ris'){
   e.preventDefault();download(ris(),'application/x-research-info-systems;charset=utf-8','CSF-Shunt-Hydrodynamics.ris')
  }
- if(el.classList.contains('download'))return toast('Twenty RIS references for Zotero. <button id="viewRIS">View or copy records</button>',8000);
+ if(el.classList.contains('download'))return toast(refs.length+' RIS references for Zotero. <button id="viewRIS">View or copy records</button>',8000);
  if(['openRIS','viewRIS','fallback'].includes(el.id))return risFallback();
  if(d.scenario!==undefined)return scenario(+d.scenario);
  if(d.export)return exportData(d.export);

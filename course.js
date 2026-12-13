@@ -2,11 +2,14 @@
 // in mL and time in min. This model describes a trend at fixed posture.
 import {simulate} from './model.js';
 export const courseDefaults={initial:10,followICP:true,volume:120,production:.33,
- compliance:1,nativeOn:true,sinus:5,rout:15,shuntOn:true,
+ compliance:1,nativeOn:true,sinus:5,rout:15,
+ // Constructed so the unshunted, illustrative VP starting pressures balance
+ // at F=.33 and Rout=15. These are independent controls, not observations.
+ sinusLinked:false,sinus0:7.05,sinus90:-14.95,shuntOn:true,
  splitClose:false,close0:3,close90:23,parallelClose:true,priorOpen:false};
 export const courseBounds={
  initial:[-60,100],volume:[.1,2000],production:[0,5],compliance:[.01,50],
- sinus:[-40,60],rout:[.1,500],close0:[0,95],close90:[0,95],duration:[.1,240]
+ sinus:[-40,60],sinus0:[-40,60],sinus90:[-40,60],rout:[.1,500],close0:[0,95],close90:[0,95],duration:[.1,240]
 };
 export function limits(s,m){
  const o0=s.open+s.g0,o90=s.open+s.g90;
@@ -34,10 +37,18 @@ function validateCourse(s,duration){
 export function resting(s){
  return simulate({...s,vals:false,pulse:false,probe:undefined});
 }
+// Only the trunk angle affects the imposed venous boundary. Each run has
+// constant posture. Do not fit sinus pressure to the initial ICP or F.
+export function venousBoundary(s){
+ const sinus=s.sinusLinked?s.sinus0+(s.sinus90-s.sinus0)*Math.sin(s.angle*Math.PI/180):s.sinus;
+ // At zero formation every P <= sinus is stationary without a shunt.
+ return {sinus,nativeEq:s.nativeOn&&s.production>0?sinus+s.production*s.rout:null};
+}
 export function solveCourse(input,duration=30){
  const s={...courseDefaults,...input};
  validateCourse(s,duration);
- const m=resting(s),lim=limits(s,m);
+ const {sinus,nativeEq}=venousBoundary(s);
+ const m=resting(s),lim=limits(s.shuntOn?s:{...s,splitClose:false},m);
  if(!lim.valid)throw RangeError('Each closing pressure must lie between zero and its opening pressure. Check both endpoints or unlink the closing gaps.');
  const C=s.compliance,F=s.production,V0=s.volume,P0=s.followICP?m.proximal:s.initial;
  const H=m.height-m.distal,R=m.total,U=m.upstream;
@@ -53,13 +64,13 @@ export function solveCourse(input,duration=30){
    if(U>0&&cross>Math.max(a,b)&&Number.isFinite(cross))knots.push(cross);
   }
  }
- if(s.nativeOn)knots.push(s.sinus);
+ if(s.nativeOn)knots.push(sinus);
  const ordered=[...new Set(knots)].sort((x,y)=>x-y);
  const events=[],segments=[];
- let p=P0,t=0,absorbed=0;
+ let p=P0,t=0,absorbed=0,shunted=0;
  const hysteresis=on>a+1e-10;
  let open=s.shuntOn&&(p>on||(hysteresis&&(p===on||p>a&&s.priorOpen)));
- const absorption=x=>s.nativeOn?Math.max(0,x-s.sinus)/s.rout:0;
+ const absorption=x=>s.nativeOn?Math.max(0,x-sinus)/s.rout:0;
  const through=(x,isOpen)=>{
   if(!isOpen||x<=a||(s.asd&&x<=b))return 0;
   const free=(x-a)/R;
@@ -90,7 +101,7 @@ export function solveCourse(input,duration=30){
   const direction=Math.abs(diff)<tolerance?0:Math.sign(diff);
   const next=direction>0?ordered.find(x=>x>p):direction<0?ordered.filter(x=>x<p).at(-1):undefined;
   const probe=next===undefined?p+direction:(next+p)/2;
-  const gn=s.nativeOn&&probe>s.sinus?1/s.rout:0;
+  const gn=s.nativeOn&&probe>sinus?1/s.rout:0;
   let gq=0;
   if(open&&probe>a&&(!s.asd||probe>b)){
    const cap=s.asd&&U>0&&(probe-b)*R<(probe-a)*U;
@@ -106,11 +117,11 @@ export function solveCourse(input,duration=30){
   const rem=duration-t,atKnot=hit<=rem;
   const dt=atKnot?hit:rem,end=atKnot?nextTime(t,dt,duration):duration;
   if(!(end>t)&&!atKnot)throw Error('Integration made no progress.');
-  const seg={start:t,end,p,open,n,q,gn,rate,k,absorbed,sliding};
+  const seg={start:t,end,p,open,n,q,gn,gq,rate,k,absorbed,shunted,sliding};
   const last=stateIn(seg,dt);
   p=atKnot?next:last.p;
-  if(!Number.isFinite(p+last.absorbed))throw Error('Non-finite integration result.');
-  absorbed=last.absorbed;t=end;
+  if(!Number.isFinite(p+last.absorbed+last.shunted))throw Error('Non-finite integration result.');
+  absorbed=last.absorbed;shunted=last.shunted;t=end;
   segments.push(seg);
   if(!atKnot)break;
   if(p===floor){stopped='The model reached zero CSF volume.';break}
@@ -122,18 +133,23 @@ export function solveCourse(input,duration=30){
  function stateIn(z,h){
   const x=z.k*h;
   const change=x===0?z.rate*h:z.rate*(-Math.expm1(-x))/z.k;
+  // Integrate N(P) and Q(P) separately from their branch intercepts and
+  // slopes. Never infer either total from production or a volume difference.
+  // On a sliding ASD boundary change=0 and z.q is the balancing mean.
   const integral=x<1e-4?z.rate*h*h*(.5-x/6+x*x/24-x*x*x/120):(z.rate*h-change)/z.k;
-  return {p:z.p+change,absorbed:z.absorbed+Math.max(0,z.n*h+z.gn*integral)};
+  const drain=Math.max(0,z.q*h+z.gq*integral);
+  const uptake=Math.max(0,z.n*h+z.gn*integral);
+  return {p:z.p+change,absorbed:z.absorbed+uptake,shunted:z.shunted+drain};
  }
  function at(time){
   if(!Number.isFinite(time))throw RangeError('Invalid time.');
   const u=Math.max(0,Math.min(time,t));
   const seg=segments.find(z=>u<z.end)||segments.at(-1);
-  const v=u===t?{p,absorbed}:stateIn(seg,u-seg.start);
+  const v=u===t?{p,absorbed,shunted}:stateIn(seg,u-seg.start);
   const isOpen=u===t?open:seg.open;
   const volume=Math.max(0,V0+C*(v.p-P0));
-  const shunted=s.shuntOn?Math.max(0,F*u-(volume-V0)-v.absorbed):0;
-  return {t:u,p:v.p,volume,produced:F*u,absorbed:v.absorbed,shunted,
+  const residual=F*u-v.absorbed-v.shunted-(volume-V0);
+  return {t:u,p:v.p,volume,produced:F*u,absorbed:v.absorbed,shunted:v.shunted,residual,
    flow:seg.sliding?seg.q:through(v.p,isOpen),native:absorption(v.p),
    status:!s.shuntOn?'Off':seg.sliding?'ASD balance':isOpen?'Open':'Closed'};
  }
@@ -149,6 +165,7 @@ export function solveCourse(input,duration=30){
   }
  }
  const samples=[...times].sort((l,r)=>l-r).map(at);
- return {s,m,lim,duration,P0,V0,events,samples,at,end:t,stopped,boundary,
+ const maxResidual=samples.reduce((mx,z)=>Math.max(mx,Math.abs(z.residual)),0);
+ return {s,m,lim,duration,P0,V0,sinus,nativeEq,maxResidual,events,samples,at,end:t,stopped,boundary,
    start:at(0),last:at(t),activation:on,closure:a};
 }
