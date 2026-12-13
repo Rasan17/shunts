@@ -1,0 +1,949 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4f7fa"><meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>CSF shunt hydrodynamics · ShuntLab</title>
+<meta name="DC.date" content="2026-12-13">
+<meta name="DC.contributor" content="Dr Ganesalingam Narenthiran">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0NCI+CiA8cGF0aCBmaWxsPSIjMGM5NTk4IiBkPSJNMjAgMUMxNSA3IDIgMTkgMiAyNmMwIDkuNCA3LjYgMTcgMTggMTcgOS45IDAgMTgtNy42IDE4LTE3QzM4IDE4IDI1IDYgMjAgMVoiLz4KIDxwYXRoIGZpbGw9IiMwNjVlNzkiIGQ9Ik0yLjIgMjUuMmM3LTggMTMtNC43IDE5LjEtLjggNS45IDMuOSAxMC43IDQuNCAxNi40LS44QzM5LjUgMzUuMSAzMCA0MyAyMCA0M1MuOCAzNS44IDIuMiAyNS4yWiIvPgogPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyLjciIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZD0iTTUgMjZoNy41bDQtOS40IDUuOSAxNi4yIDMuNi04IDIgMS4yaDYiLz4KPC9zdmc+Cg==" type="image/svg+xml"><style>
+:root{
+ --ink:#132740;--muted:#5b6e84;--line:#dce4ed;--soft:#edf2f7;--paper:#f5f8fb;
+ --teal:#007d80;--a:#009594;--b:#8055d7;--active:var(--a);
+ font:100%/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--ink);
+ background:var(--paper);-webkit-font-smoothing:antialiased
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,button,input,select,textarea,p,h1,h2,h3,h4{margin:0}
+body{min-width:320px}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,a,summary,input[type=range]{cursor:pointer;touch-action:manipulation}
+button{background:none;padding:0;border:0}
+button,a,summary,select,input{outline-offset:3px}
+:focus-visible{outline:3px solid #5bbecb}
+a{text-decoration:none;color:var(--teal)}a:hover{text-decoration:underline}
+b,strong,h2,h3,h4{font-weight:650}
+.ico{width:1.16rem;height:1.16rem;flex:none;vertical-align:middle}
+.i-chev{width:.95rem;height:.95rem;stroke-width:2}
+.wrap{width:min(1340px,92%);margin-inline:auto}
+.mast{background:white;border-bottom:1px solid var(--line)}
+.top,.row,.actions,.curve-tools,.legend,.config,nav,.brand,nav a,.button,.textbtn,.iconbtn,h2,summary,.labelfield,.metric-head,.primary-val,.unitbox,.key,footer,.plotTabs{display:flex;align-items:center}
+.top,.row,summary,footer{justify-content:space-between}
+.top{min-height:4.4rem;gap:1.2rem}
+.brand,.brand:hover{font-size:1.49rem;font-weight:750;letter-spacing:-.06em;color:#102842;text-decoration:none}
+.brand img{margin-right:.58rem;width:2.05rem}.brand span{color:var(--teal)}
+nav{align-self:stretch;gap:clamp(1.5rem,3vw,3rem)}
+nav a{position:relative;gap:.55rem;color:#54657b;font-weight:550;font-size:.95rem;height:100%}
+nav a:hover,nav a[aria-current]{color:var(--teal);text-decoration:none}
+nav a[aria-current]:after{content:"";position:absolute;bottom:-1px;height:3px;width:100%;background:var(--a);border-radius:4px 4px 0 0}
+.button,.textbtn,.iconbtn{gap:.5rem;justify-content:center;font-size:.9rem;font-weight:600;line-height:1.3;white-space:nowrap}
+.button{border:1px solid #d5dee8;background:#fff;padding:0 .95rem;color:#34475c;border-radius:9px;min-height:2.55rem;box-shadow:0 1px 2px #15345206}
+.button .i-chev{margin-left:.17rem}.button:hover,.iconbtn:hover{background:#eff4f9;text-decoration:none}
+.button.primary{color:white;border:1px solid var(--teal);background:var(--teal);box-shadow:0 2px 4px #075e6715}
+.button.primary:hover{background:#006a70}
+.button.small{min-height:2.17rem;padding-inline:.8rem;font-size:.875rem}
+.textbtn{color:var(--teal);min-height:1.75rem;gap:.36rem;font-size:.875rem}
+.textbtn:hover{text-decoration:underline}.muted{color:var(--muted)}
+.iconbtn{color:var(--muted);width:2rem;height:2rem;border-radius:7px}
+.intro{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1.72rem 0 1.55rem}
+h1{font-size:clamp(1.8rem,2.35vw,2.18rem);letter-spacing:-.04em;line-height:1.18;font-weight:700}
+.intro p{color:var(--muted);margin-top:.38rem}
+.contributor{color:#26506a;font-weight:600;white-space:nowrap}
+.credit-details{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem 1.24rem;margin-top:.44rem;font-size:.9rem;color:var(--muted)}
+.credit-details a,.credit-details time{display:inline-flex;align-items:center;gap:.38rem}
+.credit-details a{font-weight:550;overflow-wrap:anywhere}
+.credit-details .ico{width:1rem;height:1rem}
+#evidence .credit-details{margin:.7rem 0 1rem}
+@media(max-width:480px){.credit-details{gap:.27rem .85rem;font-size:.875rem}.credit-details time{white-space:nowrap}}
+h2{font-size:1.1rem;line-height:1.3;gap:.55rem;letter-spacing:-.02em}
+h2>.ico{color:var(--teal);width:1.28rem;height:1.28rem}
+.actions{gap:.7rem}.pop{position:relative}.menu{position:absolute;right:0;top:calc(100% + .5rem);border-radius:12px;background:white;box-shadow:0 9px 32px #10284020;border:1px solid var(--line);z-index:10;padding:.35rem;width:max-content;max-width:90vw}
+.menu .offline{border-bottom:1px solid var(--line);font-weight:600}.menu .offline:hover{background:#ecf7f7;text-decoration:none}.menu .offline,.menu button{display:flex;align-items:center;justify-content:space-between;gap:1.7rem;white-space:normal;text-align:left;width:100%;font-size:.925rem;padding:.65rem .85rem;border-radius:8px}
+.menu button:hover,.menu button[aria-pressed=true]{background:#ecf7f7;color:#006b70}
+.menu small{display:block;font-size:.81rem;font-weight:450;color:var(--muted)}
+#scenarios button{display:block;font-weight:600}#scenarios .menu-label{padding:.6rem .8rem;border-bottom:1px solid var(--line);font-size:.81rem;color:var(--muted)}
+.lab{display:grid;grid-template-columns:clamp(326px,28.5%,376px) minmax(0,1fr);gap:1.25rem;align-items:start}
+.panel,.metric{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 2px 5px rgba(28,58,90,.035)}
+.controlpanel{padding:1.16rem 1.35rem 0}
+.config{margin:1.05rem 0 1.22rem;gap:.28rem;padding:4px;background:#eef3f7;border-radius:10px}
+.config button{flex:1;display:flex;align-items:center;justify-content:center;font-size:.875rem;gap:.45rem;min-height:2.16rem;border:1px solid transparent;border-radius:7px;font-weight:600;color:#58677c}
+.config button[aria-pressed=true],.plotTabs>button[aria-pressed=true],#more[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px #20375b14;border-color:#dae3ea;color:var(--ink)}
+.config button[aria-pressed=true]{color:var(--ink)}
+.dot{display:inline-block;background:var(--a);height:.57rem;width:.57rem;border-radius:50%;flex:none}.dot.b{background:var(--b)}
+.group{padding:1.25rem 0 .95rem;border-top:1px solid var(--line)}
+.topgroup{border-top:none;padding-top:0}.topgroup .row{height:1.45rem}
+h3{color:#607187;font-size:.765rem;line-height:1.4;text-transform:uppercase;font-weight:700;letter-spacing:.087em}
+.unitbox{position:relative}
+.unitbox select{appearance:none;background:#f7f9fc;border:1px solid var(--line);font-size:.815rem;font-weight:550;border-radius:6px;padding:.2rem 1.6rem .2rem .5rem;color:#425771}
+.unitbox .ico{position:absolute;right:.32rem;pointer-events:none;color:#526379}
+.field{margin-top:.74rem}
+.labelfield{gap:.35rem;line-height:1.25;font-weight:500;font-size:.92rem;color:#273951}
+.help{width:1.05rem;display:flex;justify-content:center;align-items:center;color:#8595a7;min-height:1.45rem}
+.help:hover{color:var(--teal)}.help .ico{width:.97rem;height:.97rem}
+.field input[type=number]{appearance:textfield;-moz-appearance:textfield;width:3.8rem;border-radius:7px;border:1px solid #d5dfea;background:#fcfdff;font-size:.915rem;font-weight:600;color:var(--ink);height:1.92rem;padding:0 .28rem;text-align:center;margin-left:auto;font-variant-numeric:tabular-nums}
+.field input::-webkit-inner-spin-button,.field input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.field input:focus{border-color:var(--active)}
+.field input[aria-invalid=true]{border-color:#b65423;background:#ffefe4}
+.field .u{font-size:.805rem;font-weight:450;color:var(--muted);width:3.13rem;text-align:right;flex:none}
+.field .u.long{width:4.5rem;font-size:.75rem}
+.range{display:block;width:100%;appearance:none;height:1.24rem;margin:.17rem 0 0;background:linear-gradient(to right,var(--active) var(--pos),#e1e9ef var(--pos)) no-repeat center / 100% 5px;outline-offset:0;border-radius:8px;clip-path:inset(-5px -6px);touch-action:pan-y}
+.range::-webkit-slider-thumb{appearance:none;width:1.025rem;height:1.025rem;background:var(--active);border:2px solid white;border-radius:50%;box-shadow:0 1px 4px #103b5140,0 0 1px #0b626940}
+.range::-moz-range-thumb{width:.8rem;height:.8rem;border-radius:50%;background:var(--active);border:2px solid white;box-shadow:0 1px 4px #103b5140}
+.range:hover::-webkit-slider-thumb{box-shadow:0 0 0 5px color-mix(in srgb,var(--active) 12%,transparent),0 1px 3px #103b5130}
+details.group{padding:1rem 0 1.08rem}summary{list-style:none;font-size:.93rem;font-weight:600}
+summary::-webkit-details-marker{display:none}details[open]>summary .i-chev{transform:rotate(180deg)}
+#advTag,.tag{font-size:.77rem;font-weight:600;padding:.2rem .55rem;border-radius:6px;background:#e6f7f4;color:#067572;margin-left:auto;margin-right:.65rem}
+.output{min-width:0;display:grid;gap:1.12rem}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.metric{min-width:0;padding:1.02rem 1.25rem 1rem}
+.metric-head{gap:.6rem;font-size:.93rem;letter-spacing:-.012em;font-weight:600;color:#344860}
+.metric-head>span:first-child{display:grid;place-items:center;width:2rem;height:2rem;border-radius:9px;background:#def6f2;color:#008784}
+.metric-head .ico{width:1.25rem;height:1.25rem;stroke-width:2}
+.metric:nth-child(2) .metric-head>span{background:#e7f1ff;color:#3975d6}
+.metric:nth-child(3) .metric-head>span{background:#f0eafe;color:#7c54d5}
+.primary-val{align-items:baseline;gap:.44rem;font-size:clamp(1.95rem,2.6vw,2.28rem);font-weight:650;letter-spacing:-.045em;line-height:1.1;margin:.6rem 0 .48rem;font-variant-numeric:tabular-nums}
+.primary-val small{font-size:.91rem;color:#5b6e84;letter-spacing:0;font-weight:500}
+.metric:first-child .primary-val{color:var(--teal)}
+.metric-meta{display:flex;gap:.46rem;font-size:.86rem;color:var(--muted);align-items:center;min-height:1.38rem;line-height:1.4}
+.status{display:inline-flex;align-items:center;gap:.35rem;padding:.14rem .52rem;border-radius:12px;font-size:.79rem;font-weight:600;background:#e7f7ee;color:#15734f}
+.status:before{content:"";width:6px;height:6px;background:#28a171;border-radius:50%}
+.status.closed{background:#f0f3f7;color:#536579}.status.closed:before{background:#74889d}
+.chart,.balance,.compare{padding:1.26rem 1.42rem;min-width:0}
+.chart{padding-bottom:1rem}
+.curve-tools{gap:.75rem}.plotTabs{background:#eff3f8;padding:3px;border-radius:9px}
+.plotTabs>button,#more{padding:.35rem .78rem;border-radius:7px;color:#516378;border:1px solid transparent;font-weight:550;font-size:.875rem;line-height:1.4}
+#more{padding:.35rem .45rem}
+.plotTabs>button[aria-pressed=true],#more[aria-pressed=true],.plotTabs button:hover{color:var(--teal)}
+.legend{gap:1.3rem;margin:1rem 0 .42rem;line-height:1.7;flex-wrap:wrap}
+.legend button,.key{display:flex;align-items:center;gap:.5rem;font-size:.875rem;color:#43566d;font-weight:500}
+.legend button span{width:1.6rem;border-top:3px solid var(--a);border-radius:3px}
+.legend button:nth-child(2) span{border-top:3px dashed var(--b)}
+.legend button[aria-pressed=false]{opacity:.5;text-decoration:line-through}
+.key{margin-left:auto;color:var(--muted);font-size:.81rem}
+.key b{height:.61rem;width:.61rem;border-radius:50%;background:#5a6d84;box-shadow:0 0 0 3px #ebf0f6}
+#graph{position:relative;height:clamp(272px,31vh,360px);touch-action:pan-y;user-select:none;cursor:crosshair}
+#svg{display:block;width:100%;height:100%;overflow:visible}
+#hover{position:absolute;background:#112941f5;color:white;border-radius:10px;padding:.68rem .86rem;line-height:1.65;pointer-events:none;box-shadow:0 4px 10px #0d334120;font-size:.84rem;font-variant-numeric:tabular-nums}
+#hover b{display:block}#hover .dot{margin-right:.4rem}#hover .dot.a{background:#46e1d1}#hover .dot.b{background:#ba9bff}
+#graphNote{color:var(--muted);font-size:.85rem;margin:.42rem 0 0}
+.chart.big{position:fixed;inset:4vh 4vw;z-index:25;display:flex;flex-direction:column;box-shadow:0 0 0 100vmax #0f243952}
+.big #graph{height:auto;flex:1}body:has(.big),body:has(dialog[open]){overflow:hidden}
+.balance{padding-top:1.12rem}
+#balanceTag{font-size:.78rem;color:var(--teal);border-radius:5px;padding:.16rem .4rem;background:#e4f7f4;letter-spacing:0}
+body.editB #balanceTag{color:#6845b0;background:#f2ecff}
+#equation{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:1rem}
+.term{flex:1;text-align:center;min-width:0}
+.term span,.term small{display:block;color:var(--muted);font-size:.85rem}
+.term b{display:block;font-size:1.38rem;letter-spacing:-.035em;line-height:1.4;font-variant-numeric:tabular-nums}
+.term small{font-size:.76rem}
+.term:last-child{background:#ecf9f7;padding:.45rem .22rem;border-radius:10px;flex:1.16}
+.term:last-child>*{color:#027d7a}
+.op{font-weight:400;font-size:1.48rem;color:#8496ab}
+.compare{margin-top:1.25rem}
+.compare details{border-top:1px solid var(--line);padding-top:1rem}
+table{width:100%;border-collapse:collapse;font-size:.91rem;line-height:1.35;margin:1rem 0;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:.72rem 1rem;border-bottom:1px solid #e6edf3}
+th:first-child,td:first-child{text-align:left}th{color:#415772;background:#f3f7fa;font-weight:600}
+th .dot{margin-right:.45rem}td:first-child span{color:var(--muted);margin-left:.35rem;font-size:.83rem}
+tr:last-child td{border:none}
+td:not(:first-child){width:20%}
+.notice,#warnings{display:flex;align-items:start;gap:.7rem;background:#eaf2f8;border-radius:10px;color:#425d74;margin:1.25rem 0;padding:1rem 1.25rem;font-size:.92rem;line-height:1.55}
+.notice .ico,#warnings .ico{margin-top:.15rem}.notice a{font-weight:550}
+#warnings{background:#fff5df;color:#82511c;margin:0;border:1px solid #f3dfb8}#warnings p+p{margin-top:.25rem}
+footer{font-size:.875rem;color:var(--muted);padding:1.35rem .15rem 1.8rem;border-top:1px solid var(--line);margin-top:1.65rem}
+#toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);padding:.85rem 1.2rem;color:white;background:#142e45;z-index:40;font-size:.925rem;border-radius:10px;box-shadow:0 4px 18px #233d5626;width:max-content;max-width:93vw}
+#toast button{color:#8ff3e6;margin-left:.6rem;text-decoration:underline;font-weight:600}
+dialog{padding:1.45rem;border:none;color:var(--ink);border-radius:16px;box-shadow:0 12px 50px #0e233639;width:min(92vw,570px);max-height:88vh}
+dialog::backdrop{background:#0e263e61}
+#modalBody p,.reading p,.reading li{margin:.75rem 0;line-height:1.6;color:#41556a}
+#modalBody p:last-child,.reading p:last-child{margin-bottom:0}
+#modalBody textarea{border:1px solid var(--line);background:var(--paper);padding:.8rem;border-radius:8px;width:100%;height:32vh;font: .84rem/1.4 ui-monospace,monospace;margin:.6rem 0}
+.reading{max-width:1030px;margin:auto}
+.reading .intro{padding-bottom:1.1rem}.reading .intro p{margin:.45rem 0 0}
+.reading h2{font-size:1.22rem}.reading h3{margin:1.35rem 0 .3rem}
+.reading h4{font-size:1.03rem;margin-top:1.2rem}
+.reading article,.reading section{padding:1.6rem;margin-bottom:1rem}
+.reading strong{color:var(--ink)}
+.math{background:#f0f6f8;margin:.9rem 0;padding:.8rem 1.12rem;color:#115768;font:500 1.08rem/1.7 Georgia,serif;border-left:3px solid var(--a);border-radius:0 9px 9px 0;overflow-wrap:anywhere}
+.note,.reading p.note,#modalBody .note{font-size:.89rem;color:var(--muted);margin:.8rem 0}
+.reading .note:last-child{margin-bottom:0}
+.ref{border-top:1px solid var(--line);padding:1rem 0}
+.ref:last-child{padding-bottom:0}.ref h4{margin:0}.ref p{margin:.45rem 0}
+.ref a{font-size:.88rem;font-weight:600;overflow-wrap:anywhere}
+.ref a+a{margin-left:1rem}.reading ul{padding-left:1.2rem}
+.refs-top{margin-bottom:1rem}
+@media(min-width:1550px){.wrap{width:min(90%,1440px)}.field{margin-top:.98rem}}
+@media(max-width:1200px){
+ .wrap{width:94%}.lab{gap:1rem}.output{gap:1rem}.metrics{gap:.7rem}.metric{padding:.92rem .95rem}
+ .chart,.balance{padding:1rem}.metric-head{font-size:.895rem;gap:.44rem}
+ .primary-val small{font-size:.83rem}.primary-val{font-size:1.85rem}.metric-meta{font-size:.81rem}
+ .controlpanel{padding-inline:1.08rem}.plotTabs>button{padding-inline:.58rem}
+ .curve-tools{gap:.45rem}#graph{height:290px}
+ .field{margin-top:.67rem}.top{min-height:4.15rem}
+}
+@media(max-width:1050px){
+ .wrap{width:95%}.lab{grid-template-columns:304px minmax(0,1fr);gap:.8rem}
+ .controlpanel{padding-inline:.92rem}.metric{padding:.8rem}
+ .metric-head>span:first-child{width:1.62rem;height:1.62rem;border-radius:7px}
+ .metric-head .ico{width:1rem;height:1rem}.metric-head{font-size:.86rem}
+ .primary-val{flex-wrap:wrap;gap:.35rem}.primary-val small{font-size:.79rem}.key{display:none}
+ nav{gap:1.36rem}nav a{font-size:.9rem}
+ .plotTabs>button{padding-inline:.42rem}.chartTop h2 .ico{display:none}.chartTop{flex-wrap:wrap;gap:.6rem}
+ .term span{font-size:.8rem}#equation{gap:.25rem}.intro p{font-size:.93rem}.actions{gap:.5rem}
+ .actions .button{padding:0 .65rem}.config button{font-size:.83rem}
+}
+@media(max-width:920px){
+ .top{flex-wrap:wrap;gap:0;padding-top:.65rem}.brand{font-size:1.33rem}
+ .brand img{width:1.82rem}.top .button{min-height:2.2rem}
+ nav{order:3;width:100%;height:3rem;gap:1.6rem;justify-content:center;margin-top:.2rem}
+ .intro{align-items:start;flex-direction:column;gap:.85rem;padding:1.25rem 0}.actions .button{min-height:2.32rem}
+ #scenarios,#exports{left:0;right:auto}#exports{left:auto;right:0}
+ .metrics{gap:.42rem}.metric{padding:.66rem}.metric-head>span:first-child{display:none}
+ .metric-head{font-size:.86rem;line-height:1.25}.metric-meta{font-size:.79rem}
+ .primary-val{flex-direction:column;font-size:1.6rem}.primary-val small{font-size:.76rem}
+ #graph{height:260px}.metric{border-radius:10px}
+ .lab{grid-template-columns:290px minmax(0,1fr)}
+ .labelfield{font-size:.87rem;gap:.2rem}.config button{font-size:.8rem}.controlpanel{padding-inline:.78rem}
+ .chartTop h2 .ico{display:block}.curve-tools{width:100%;justify-content:space-between}
+ .plotTabs{flex:1}.plotTabs>button{flex:1}.key{display:none}
+ .term b{font-size:1.12rem}.term span{font-size:.73rem}.op{font-size:1.1rem}
+ .balance h2{font-size:1rem}.balance .textbtn{font-size:.81rem}
+}
+@media(max-width:760px){
+ .wrap{width:92%}.lab{display:flex;flex-direction:column;gap:1rem}.lab>*{width:100%}
+ .controlpanel{padding:1rem 1.08rem 0}.config button{font-size:.91rem}
+ .metrics{gap:.65rem}.metric-head>span:first-child{display:grid}
+ .metric{padding:.78rem}.primary-val{flex-direction:row;align-items:baseline;font-size:1.75rem}
+ .labelfield{font-size:.93rem;gap:.44rem}
+ .field{margin-top:.65rem}.group{padding-bottom:.75rem}.topgroup{padding-top:0}
+ .chartTop h2 .ico{display:block}#graph{height:285px}
+ .term b{font-size:1.27rem}.term span{font-size:.82rem}
+ .compare,.reading section,.reading article{padding:1.15rem}
+ .row{gap:.5rem}.compare .row,.reading .row{flex-wrap:wrap}
+ .compare table{font-size:.85rem}th,td{padding:.66rem .45rem}
+ td:first-child span{display:block;margin-left:0}.reading .actions{flex-wrap:wrap}
+ .notice{padding:.91rem;font-size:.9rem}footer{flex-wrap:wrap;gap:.6rem}.intro p{font-size:1rem}
+}
+@media(max-width:550px){
+ .wrap{width:93%}nav{gap:.7rem;justify-content:space-between}nav a{font-size:clamp(.76rem,3.5vw,.905rem)}nav .ico{display:none}
+ .intro h1{font-size:1.62rem}.intro p{font-size:.94rem}.button{font-size:.865rem}
+ .metric-head>span:first-child{display:none}.metric{padding:.7rem .52rem}
+ .metrics{gap:.4rem}.primary-val{font-size:1.55rem;flex-direction:column;margin:.43rem 0}
+ .primary-val small{font-size:.73rem}.metric-head{font-size:.8rem;min-height:2.05rem}
+ .metric-meta{font-size:.75rem}.status{font-size:.72rem;padding:.13rem .34rem}
+ .legend{gap:.75rem}.legend button{font-size:.8rem;gap:.35rem}.legend button span{width:1.14rem}
+ .plotTabs>button{font-size:.8rem;padding-inline:.28rem}#more{padding-inline:.24rem}
+ .curve-tools{gap:.15rem}.chart,.balance{padding:.95rem .75rem}
+ .chartTop{position:relative}.chartTop #expand{position:absolute;right:0;top:-.25rem}
+ #graph{height:258px}.chart.big{inset:2vh 2vw}
+ .term span,.term small{font-size:.72rem}.term b{font-size:1rem}
+ #equation{gap:.13rem}.op{font-size:.95rem}.term:last-child{flex:1.05}.term:last-child span{white-space:nowrap}
+ .compare{padding:1rem .75rem}th,td{padding:.6rem .22rem}.compare h2{font-size:1rem}
+ .compare table{font-size:.795rem}th .dot{margin-right:.16rem}td:first-child span{font-size:.76rem}
+ #modalBody .actions{flex-wrap:wrap}dialog{padding:1rem}.math{padding:.72rem;font-size:1rem}
+ .balance h2{gap:.35rem}.balance h2 .ico{display:none}
+}
+@media(max-width:380px){
+ .metric-head{font-size:.76rem}.primary-val{font-size:1.24rem}.primary-val small{font-size:.71rem}
+ .term span,.term small{font-size:.68rem}.term b{font-size:.92rem}
+ .config button{font-size:.79rem}.labelfield{font-size:.82rem;gap:.18rem}
+ .chart,.balance{padding-inline:.56rem}.controlpanel{padding-inline:.75rem}
+ .plotTabs>button{font-size:.74rem}.button{padding-inline:.68rem}
+}
+
+#mobileResult{display:none}
+@media(max-width:760px){
+ #mobileResult{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);padding:.72rem .9rem;position:sticky;top:0;z-index:6;box-shadow:0 2px 8px #1643640d;border-radius:10px;color:#3c5269;font-size:.85rem}
+ #mobileResult strong{font-size:1.03rem;color:var(--ink)}
+ #mobileResult div:first-child strong{color:var(--teal)}
+ .controlpanel .field{scroll-margin-top:4.5rem}
+}
+@media(max-width:380px){#mobileResult{font-size:.77rem;padding:.58rem .48rem}#mobileResult strong{font-size:.925rem}}
+
+</style>
+
+</head>
+<body>
+<header class="mast"><div class="wrap top">
+ <a href="#simulator" class="brand" aria-label="ShuntLab home"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0NCI+CiA8cGF0aCBmaWxsPSIjMGM5NTk4IiBkPSJNMjAgMUMxNSA3IDIgMTkgMiAyNmMwIDkuNCA3LjYgMTcgMTggMTcgOS45IDAgMTgtNy42IDE4LTE3QzM4IDE4IDI1IDYgMjAgMVoiLz4KIDxwYXRoIGZpbGw9IiMwNjVlNzkiIGQ9Ik0yLjIgMjUuMmM3LTggMTMtNC43IDE5LjEtLjggNS45IDMuOSAxMC43IDQuNCAxNi40LS44QzM5LjUgMzUuMSAzMCA0MyAyMCA0M1MuOCAzNS44IDIuMiAyNS4yWiIvPgogPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyLjciIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZD0iTTUgMjZoNy41bDQtOS40IDUuOSAxNi4yIDMuNi04IDIgMS4yaDYiLz4KPC9zdmc+Cg==" width="35" height="39" alt="">Shunt<span>Lab</span></a>
+ <nav aria-label="Main">
+  <a href="#simulator"><i data-icon="sliders"></i>Simulator</a>
+  <a href="#examples"><i data-icon="calculator"></i>Worked examples</a>
+  <a href="#evidence"><i data-icon="book"></i>Model &amp; evidence</a>
+ </nav>
+ <a class="button primary download" href="#ris" download="CSF-Shunt-Hydrodynamics.ris"><i data-icon="download"></i>Download RIS</a>
+</div></header>
+<main class="wrap">
+<section id="simulator" class="page">
+ <div class="intro">
+  <div><h1>CSF shunt hydrodynamics</h1><p>Steady-state educational model developed with <strong class="contributor">Dr Ganesalingam Narenthiran</strong></p>
+   <div class="credit-details">
+    <a href="mailto:g_narenthiran@hotmail.com"><i data-icon="mail"></i>g_narenthiran@hotmail.com</a>
+    <time datetime="2026-12-13"><i data-icon="calendar"></i>13 December 2026</time>
+   </div>
+  </div>
+  <div class="actions">
+   <div class="pop"><button class="button" id="scenario" data-menu="scenarios" aria-expanded="false"><i data-icon="layers"></i>Load scenario<i data-icon="chev"></i></button>
+    <div class="menu" id="scenarios" hidden></div></div>
+   <div class="pop"><button class="button" data-menu="exports" aria-expanded="false"><i data-icon="export"></i>Export<i data-icon="chev"></i></button>
+    <div class="menu" id="exports" hidden>
+     
+     <button data-export="results">Configurations &amp; results <small>CSV</small></button>
+     <button data-export="curves">Curve data <small>CSV</small></button>
+     <button data-export="figure">Chart image <small>SVG</small></button>
+    </div></div>
+  </div>
+ </div>
+ <div class="lab">
+  <div id="mobileResult" aria-hidden="true"></div>
+  <aside class="panel controlpanel">
+   <div class="row"><h2><i data-icon="sliders"></i>Parameters</h2><button class="textbtn muted" id="reset" title="Reset the active configuration"><i data-icon="reset"></i>Reset</button></div>
+   <div class="config" role="group" aria-label="Edit configuration">
+    <button data-edit="0"><b class="dot a"></b>Configuration A</button><button data-edit="1"><b class="dot b"></b>Configuration B</button>
+   </div>
+   <div class="group topgroup"><div class="row">
+    <h3>Pressure &amp; height</h3>
+    <div class="unitbox"><select id="units" aria-label="Pressure units"><option>cmH₂O</option><option>mmHg</option></select><i data-icon="chev"></i></div>
+   </div><div id="pressures"></div></div>
+   <div class="group"><h3>Catheter &amp; fluid</h3><div id="tubing"></div></div>
+   <details id="advanced" class="group">
+    <summary>Valve options<span id="advTag" hidden>Active</span><i data-icon="chev"></i></summary>
+    <div id="valve"></div>
+    <p class="note">The gravitational threshold is set independently of height. Open-valve resistance adds to tube resistance.</p>
+   </details>
+  </aside>
+  <div class="output">
+   <div class="metrics" aria-live="polite" aria-atomic="true" id="metrics"></div>
+   <div id="warnings" hidden role="status"></div>
+   <section class="panel chart" id="chartPanel">
+    <div class="chartTop row">
+     <h2><i data-icon="chart"></i><span id="chartTitle">Flow curves</span></h2>
+     <div class="curve-tools">
+      <div class="plotTabs" role="group" aria-label="Horizontal axis">
+       <button data-plot="0">Pressure</button><button data-plot="1">Height</button><button data-plot="2">Diameter</button><button data-plot="3">Length</button>
+       <div class="pop"><button data-menu="morePlots" id="more" aria-label="More graphs" aria-expanded="false"><i data-icon="more"></i></button><div class="menu" id="morePlots" hidden></div></div>
+      </div>
+      <button id="expand" class="iconbtn" aria-label="Expand chart" title="Expand chart"><i data-icon="expand"></i></button>
+     </div>
+    </div>
+    <div class="legend"><button data-line="0" aria-pressed="true"><span></span>Configuration A</button><button data-line="1" aria-pressed="true"><span></span>Configuration B</button><div class="key"><b></b>Current values</div></div>
+    <div id="graph" tabindex="0" role="group" aria-label="Comparison plot. Use left or right arrow keys to inspect points, Escape to clear.">
+     <svg id="svg" xmlns="http://www.w3.org/2000/svg" role="img"></svg><div id="hover" hidden></div>
+    </div>
+    <div id="graphNote" hidden></div>
+   </section>
+   <section class="panel balance">
+    <div class="row"><h2><i data-icon="scale"></i>Pressure balance <span id="balanceTag"></span></h2><button class="textbtn" id="showMath"><i data-icon="fx"></i>Calculation</button></div>
+    <div id="equation"></div>
+   </section>
+  </div>
+ </div>
+ <section class="panel compare">
+  <div class="row"><h2><i data-icon="compare"></i>Configuration comparison</h2><button class="button small" id="duplicate"><i data-icon="copy"></i><span>Copy A to B</span></button></div>
+  <div id="table"></div>
+  <details><summary>All inputs<i data-icon="chev"></i></summary><div id="inputsTable"></div></details>
+ </section>
+ <div class="notice"><i data-icon="flask"></i><div><strong>Educational use only.</strong> These calculated flows assume constant pressures and unlimited fluid. They cannot predict in vivo drainage or guide treatment. <a href="#evidence">Read the assumptions and limitations</a></div></div>
+</section>
+<section id="examples" class="page reading" hidden></section>
+<section id="evidence" class="page reading" hidden></section>
+<noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
+</main>
+<footer class="wrap"><span>ShuntLab &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+"use strict";
+const mod_model=(()=>{
+// Canonical pressure unit: conventional cmH2O. Flow unit: mL/min.
+// Geometry: cm of uniform tubing and mm of internal diameter. Viscosity in mPa s.
+const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
+const base={prox:10,dist:0,height:0,open:5,len:60,dia:1.2,mu:.7,extra:0,grav:0};
+const cases=[
+ {title:'Catheter diameter',subtitle:'1.20 mm vs 1.00 mm',states:[base,{...base,dia:1}]},
+ {title:'Flat vs upright',subtitle:'0 vs 50 cm height, with a 0/20 unit',states:[base,{...base,height:50,grav:20}]},
+ {title:'Gravitational compensation',subtitle:'50 cm height, with and without 20 cmH₂O',states:[{...base,height:50},{...base,height:50,grav:20}]},
+ {title:'Opening threshold',subtitle:'At the threshold vs 1 cmH₂O above',states:[{...base,prox:5},{...base,prox:6}]},
+ {title:'Catheter length',subtitle:'60 cm vs 120 cm of tubing',states:[base,{...base,len:120}]},
+ {title:'Added valve resistance',subtitle:'Ideal valve vs an extra 1 cmH₂O·min/mL',states:[base,{...base,extra:1}]}
+];
+const fields = [
+ ['prox','Proximal pressure','P',-20,40,.1,'Inlet pressure at the proximal tip. Use the same pressure reference as the distal tip.'],
+ ['dist','Distal pressure','P',-15,35,.1,'Outlet compartment pressure at the distal tip. Raising it opposes forward flow.'],
+ ['height','Hydrostatic height','cm',-30,80,1,'Vertical drop from inlet to outlet. Positive when the distal tip is lower. Enter the actual vertical separation, not the tube length.'],
+ ['open','Valve opening pressure','P',0,35,.1,'Fixed differential-pressure threshold. An optional gravitational contribution can be added separately below.'],
+ ['len','Catheter length','cm',10,160,1,'Total length of the uniform tube. Doubling the length doubles tube resistance.'],
+ ['dia','Internal diameter','mm',.5,2,.01,'The lumen diameter, not the outer diameter. Tube resistance varies as the inverse fourth power of this value.'],
+ ['mu','Fluid viscosity','mPa·s',.5,2,.01,'Dynamic viscosity. Bloomfield et al. reported 0.7–1.0 mPa·s at 37 °C under their test conditions.'],
+ ['grav','Gravitational threshold','P',0,50,.1,'Additional pressure opposing flow at the chosen orientation. Set manually and independently of height. Enter zero for an inactive unit.'],
+ ['extra','Open-valve resistance','R',0,40,.01,'Additional linear resistance in series, excluding the tubing. Zero models a pure threshold valve. No device measurement is assumed.']
+].map(([id,label,unit,min,max,step,help])=>({id,label,unit,min,max,step,help}));
+function simulate(s){
+ const length=s.len/100, diameter=s.dia/1000, viscosity=s.mu/1000;
+ const rSI=128*viscosity*length/(Math.PI*diameter**4);
+ const tube=rSI*1e-6/(60*PA_CM);
+ const total=tube+s.extra;
+ const gradient=s.prox-s.dist;
+ const head=gradient+s.height;
+ const threshold=s.open+s.grav;
+ const net=Math.abs(head-threshold)<1e-10 ? 0 : head-threshold;
+ const flow=Math.max(0,net)/total;
+ const velocity=flow/6e7/(Math.PI*(diameter/2)**2);
+ const re=1000*velocity*diameter/viscosity;
+ return {tube,total,gradient,head,threshold,net,flow,hour:60*flow,tubeLoss:tube*flow,
+ valveLoss:s.extra*flow,re,velocity, impossible:Math.abs(s.height)>s.len+1e-9};
+}
+const plots=[
+ ['prox','Pressure','Proximal pressure',0,20],
+ ['height','Height','Hydrostatic height',-10,60],
+ ['dia','Diameter','Internal diameter',.6,1.6],
+ ['len','Length','Catheter length',20,140],
+ ['dist','Distal pressure','Distal pressure',-5,20],
+ ['open','Opening pressure','Valve opening pressure',0,20],
+ ['mu','Viscosity','Fluid viscosity',.5,1.5],
+ ['grav','Gravitational threshold','Gravitational threshold',0,30],
+ ['extra','Open-valve resistance','Open-valve resistance',0,10],
+ ['dia','Resistance vs diameter','Internal diameter',.6,1.6,'total'],
+ ['len','Resistance vs length','Catheter length',20,140,'total']
+].map(([key,short,label,from,to,y='flow'])=>({key,short,label,from,to,y,field:fields.find(f=>f.id===key)}));
+function sample(s,plot,x) { return simulate({...s,[plot.key]:x})[plot.y]; }
+
+return {PA_CM,base,cases,fields,simulate,plots,sample,PA_HG,HG};
+})();
+const mod_icons=(()=>{
+const icons={
+mail:'<rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 6 9 7 9-7"/>',
+calendar:'<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M7 3v4m10-4v4M3 10h18M8 14h.25M12 14h.25M16 14h.25M8 17.5h.25M12 17.5h.25"/>',
+sliders:'<path d="M3 6h3m5 0h10M3 12h11m5 0h2M3 18h5m5 0h8"/><circle cx="8.5" cy="6" r="2.2"/><circle cx="16.5" cy="12" r="2.2"/><circle cx="10.5" cy="18" r="2.2"/>',
+calculator:'<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 6.5h8M8 11h.2m3.8 0h.2m3.8 0h.2M8 14.5h.2m3.8 0h.2m3.8 0v3.4M8 18h.2m3.8 0h.2"/>',
+book:'<path d="M12 6c-3-2.2-6-2.2-10-2v15q6-1 10 2 4-3 10-2V4c-4-.2-7-.2-10 2Zm0 0v15"/>',
+download:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
+export:'<path d="M12 15V3m-5 5 5-5 5 5M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/>',
+layers:'<path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/>',
+chev:'<path d="m6 9 6 6 6-6"/>',reset:'<path d="M3.5 4.5v5h5M4 9a8.5 8.5 0 1 1 .5 7"/>',
+chart:'<path d="M3 3v18h18M6.5 15.5l5-5 3 2 6.5-8"/>',
+more:'<path stroke-width="3.3" d="M5 12h.1m6.9 0h.1m6.9 0h.1"/>',
+expand:'<path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/>',
+scale:'<path d="M12 3v17M6 21h12M3 7l18-2M5.5 7 2 15h7L5.5 7Zm13-2L15 13h7l-3.5-8ZM2 15c1 3 6 3 7 0m6-2c1 3 6 3 7 0"/>',
+fx:'<path d="M4 20q3 2 4-3l3-11q1-4 5-2M6 10h9m-1 4 6 6m0-6-6 6"/>',
+compare:'<rect x="3" y="4" rx="2" width="18" height="16"/><path d="M12 4v16M3 10h18"/>',
+copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16q-1 0-1-2V5q0-2 2-2h9q2 0 2 1"/>',
+flask:'<path d="M9 3h6M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 14h8"/>',
+file:'<path d="M14 2H6q-2 0-2 2v16q0 2 2 2h12q2 0 2-2V8l-6-6Zm0 0v6h6M8 12h8m-8 4h6"/>',
+x:'<path d="m5 5 14 14M5 19 19 5"/>',
+info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/>',
+flow:'<path d="M2 6q2.5-2.8 5 0t5 0 5 0 5 0M2 12q2.5-2.8 5 0t5 0 5 0 5 0M2 18q2.5-2.8 5 0t5 0 5 0 5 0"/>',
+gauge:'<path d="M2 14a10 10 0 1 1 20 0q0 3-2 5H4q-2-2-2-5Zm10 0 5-5M6 12l-.6-.4M9 8l-.2-.5M13 7v-.5"/><circle cx="12" cy="14" r="1"/>',
+res:'<path d="M1 12h3l2-5 3 10 3-10 3 10 3-10 2 5h3"/>',
+warn:'<path d="M10.5 3.5a1.8 1.8 0 0 1 3 0L22 18a2 2 0 0 1-1.7 3H3.7A2 2 0 0 1 2 18ZM12 9v4m0 3v.5"/>'
+};
+const icon=key=>'<svg class="ico i-'+key+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[key]+'</svg>';
+
+return {icon};
+})();
+const mod_references=(()=>{
+// Bibliographic metadata checked against PubMed. The static RIS is built from this collection.
+const refs = [
+ {pmid: "9010399", doi: "10.1136/jnnp.62.1.43",
+ title: "Hydrodynamic properties of hydrocephalus shunts: United Kingdom Shunt Evaluation Laboratory",
+ authors:["Czosnyka, M.", "Czosnyka, Z.", "Whitehouse, H.", "Pickard, J. D."],
+ journal:"Journal of Neurology, Neurosurgery & Psychiatry",year:1997,volume:62,issue:1,start:43,end:50,
+ note:"The UK Shunt Evaluation Laboratory tested seven valve models. A long distal catheter increased resistance by 100–200% in their experiments. The authors also examined siphoning, pulsation and external pressure."},
+ {pmid: "16808836", doi:"10.1186/1743-8454-3-9",
+ title:"In vitro hydrodynamic properties of the Miethke proGAV hydrocephalus shunt",
+ authors:["Allin, David M.", "Czosnyka, Zofia H.", "Czosnyka, Marek", "Richards, Hugh K.", "Pickard, John D."],
+ journal:"Cerebrospinal Fluid Research",year:2006,volume:3,start:9,
+ note:"The authors tested three proGAV valves. They measured open resistance with and without a distal catheter and recorded the change in operating pressure when they turned the gravitational unit upright."},
+ {pmid:"22295926", doi:"10.3171/2011.11.PEDS11255",
+ title:"Flow characteristics of cerebrospinal fluid shunt tubing",
+ authors:["Cheatle, Joseph T.", "Bowder, Alexis N.", "Agrawal, Sandeep K.", "Sather, Michael D.", "Hellbusch, Leslie C."],
+ journal:"Journal of Neurosurgery: Pediatrics",year:2012,volume:9,issue:2,start:191,end:197,
+ note:"This laboratory study examined length, connectors and explanted tubing. The simulator represents a single uniform tube and omits local connector losses."},
+ {pmid:"33803977",doi:"10.3390/jcm10061210",
+ title:"How to Choose a Shunt for Patients with Normal Pressure Hydrocephalus: A Short Guide to Selecting the Best Shunt Assembly",
+ authors:["Sahuquillo, Juan","Rosas, Katiuska","Calvo, Helena","Alcina, Aloma","Gándara, Dario","López-Bermeo, Diego","Poca, Maria-Antonia"],
+ journal:"Journal of Clinical Medicine",year:2021,volume:10,issue:6,start:1210,
+ note:"Equations 1–3 and Figure 2 explain Poiseuille flow, resistance in series and the effect of the vertical separation between catheter tips on driving pressure."},
+ {pmid:"9732257",doi:"10.1159/000028659",
+ title:"Effects of proteins, blood cells and glucose on the viscosity of cerebrospinal fluid",
+ authors:["Bloomfield, I. G.", "Johnston, I. H.", "Bilston, L. E."],
+ journal:"Pediatric Neurosurgery",year:1998,volume:28,issue:5,start:246,end:251,
+ note:"CSF samples from 23 patients showed Newtonian behaviour at the shear rates studied. The reported viscosity range at 37 °C was 0.7–1.0 mPa·s."}
+];
+function ris(){
+ return refs.map(r=>["TY  - JOUR",...r.authors.map(a=>"AU  - "+a),"TI  - "+r.title,
+ "JO  - "+r.journal,"PY  - "+r.year,"VL  - "+r.volume,r.issue&&"IS  - "+r.issue,
+ "SP  - "+r.start,r.end&&"EP  - "+r.end,"DO  - "+r.doi,"AN  - "+r.pmid,
+ "UR  - https://pubmed.ncbi.nlm.nih.gov/"+r.pmid+"/","ER  - "].filter(Boolean).join("\r\n")).join("\r\n\r\n")+"\r\n";
+}
+
+return {refs,ris};
+})();
+const mod_plot=(()=>{
+const {plots,sample,simulate}=mod_model;
+const colors=['#009693','#8055d7'], dark=['#007873','#6b43ba'];
+const graph=document.querySelector('#graph'), svg=document.querySelector('#svg'),tip=document.querySelector('#hover');
+const n=(x,d=2)=>Math.abs(x)>1e-12&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d).replace('-','−');
+const nice=x=>{let m=10**Math.floor(Math.log10(x));return [1,1.5,2,2.5,3,4,5,6,8,10].find(v=>v*m>=x-1e-12)*m};
+const tick=x=>Math.abs(x)<1e-10?'0':Number(x.toPrecision(4)).toString().replace('-','−');
+let context,position;
+function draw(states,index,unit,divisor,visible){
+ let p=plots[index],factor=p.field.unit==='P'||p.field.unit==='R'?divisor:1, yfactor=p.y==='flow'?1:divisor;
+ let xunit=p.field.unit==='P'?unit:p.field.unit==='R'?unit+'·min/mL':p.field.unit;
+ let yunit=p.y==='flow'?'mL/min':unit+'·min/mL';
+ let xlabel=p.label+' ('+xunit+')',ylabel=(p.y==='flow'?'Flow rate':'Total resistance')+' ('+yunit+')';
+ let w=graph.clientWidth,h=graph.clientHeight;
+ if(!w || !h)return;
+ let small=w<480,tiny=w<360;
+ let xs=states.map(s=>s[p.key]/factor);
+ let lo=Math.min(p.from/factor,...xs),hi=Math.max(p.to/factor,...xs);
+ const dx=nice((hi-lo)/(small?5:8));
+ let min=Math.floor(lo/dx+1e-8)*dx,max=Math.ceil(hi/dx-1e-8)*dx;
+ min=Math.max(p.field.min/factor,min);max=Math.min(p.field.max/factor,max);
+ const value=(i,x)=>sample(states[i],p,x*factor)/yfactor;
+ const grid=Array.from({length:241},(_,i)=>min+(max-min)*i/240);
+ // Include the opening breakpoint exactly, even between regular samples.
+ for(const [i,s] of states.entries()){
+  let slope={prox:1,height:1,dist:-1,open:-1,grav:-1}[p.key];
+  if(slope){let edge=xs[i]-simulate(s).net/slope/factor;if(edge>min&&edge<max)grid.push(edge)}
+  grid.push(xs[i]);
+ }
+ grid.sort((a,b)=>a-b);
+ let high=0,invalid=false,turbulent=false;
+ states.forEach((s,i)=>{if(visible[i])for(const x of grid){
+  let m=simulate({...s,[p.key]:x*factor});
+  high=Math.max(high,m[p.y]/yfactor);
+  if(p.y==='flow'){invalid ||= m.impossible;turbulent ||= m.re>=2000}
+ }});
+ let count=h>440?7:5,dy=nice((high||1)*1.05/count),top=dy*count;
+ let left=(tiny?45:57)+Math.max(0,tick(top).length-3)*6,right=w-(small?15:22),btm=h-51,upper=17;
+ let X=x=>left+(x-min)/(max-min)*(right-left),Y=y=>btm-y/top*(btm-upper);
+ let axis='#546980',line='#dfe7ef',size=small?12:13;
+ let text=(x,y,t,anchor='middle',style='')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" '+style+'>'+t+'</text>';
+ let path=(d,attr)=>'<path d="'+d+'" '+attr+'/>';
+ let a='<title>'+ylabel+' vs '+xlabel+'</title><defs>'+colors.map((c,i)=>'<linearGradient id="area'+i+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="'+c+'" stop-opacity="'+(i?.09:.145)+'"/><stop offset="100%" stop-color="'+c+'" stop-opacity=".01"/></linearGradient>').join('')+'</defs>';
+ a+='<g font-family="Arial,sans-serif" font-size="'+size+'" fill="'+axis+'">';
+ for(let j=0;j<=count;j++){
+  let v=j*dy,y=Y(v);
+  a+=path('M'+left+' '+y+'H'+right,'stroke="'+(j?line:'#c6d3de')+'" '+(j?'stroke-dasharray="4 4"':''));
+  a+=text(left-11,y+4,tick(v),'end');
+ }
+ let last=-1e4;
+ for(let k=Math.ceil(min/dx-1e-7);k*dx<=max+1e-7;k++){
+  let x=k*dx,pos=X(x);
+  if(pos-last<(small?29:40))continue;
+  last=pos;
+  a+=path('M'+pos+' '+upper+'V'+btm,'stroke="#e6ecf2" stroke-dasharray="4 4"');
+  a+=text(pos,btm+20,tick(x));
+ }
+ const middle=(btm+upper)/2;
+ a+=text(0,0,ylabel,'middle','transform="translate(13 '+middle+') rotate(-90)" fill="#42576c" font-weight="500"');
+ a+=text((right+left)/2,h-4,xlabel,'middle','fill="#42576c" font-weight="500"');
+ const points=states.map((s,i)=>({x:X(xs[i]),y:Y(value(i,xs[i])),v:value(i,xs[i])}));
+ const paths=states.map((s,i)=>grid.map((x,j)=>(j?'L':'M')+X(x).toFixed(2)+' '+Y(value(i,x)).toFixed(2)).join(''));
+ const overlap=visible.every(Boolean)&&paths[0]===paths[1];
+ for(let i=0;i<2;i++)if(visible[i]){
+  a+=path(paths[i]+'L'+right+' '+btm+'H'+left+'Z','fill="url(#area'+i+')"');
+  let {x,y}=points[i];
+  a+=path('M'+x+' '+y+'V'+btm,'stroke="'+colors[i]+'" stroke-width="1.4" opacity=".58" stroke-dasharray="4 4"');
+ }
+ for(let i=0;i<2;i++)if(visible[i])a+=path(paths[i],'stroke="'+colors[i]+'" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+(i?2.75:3.2)+'" '+(i?'stroke-dasharray="8 7"':''));
+ let labels=[];
+ for(let i=0;i<2;i++)if(visible[i]){
+  let {x,y,v}=points[i],str=n(v),width=str.length*7.6+16;
+  let close=visible[1-i]&&Math.abs(x-points[1-i].x)<width+20&&Math.abs(y-points[1-i].y)<46;
+  let ascend=value(i,max)>value(i,min);
+  let anchor=x+width+14>right||(ascend&&x-width-14>left)?x-width-11:x+11;
+  const below=close&&points[1-i].y<y&&y<btm-12;
+  if(below&&ascend&&x+width+14<right)anchor=x+11;
+  let ay=Math.max(1,Math.min(y-(below?-7:32),btm-24));
+  if(i&&close&&labels.length&&Math.abs(ay-labels[0][1])<26){
+   ay=labels[0][1]-27;if(ay<0)ay=labels[0][1]+27;
+  }
+  if(i===1&&Math.abs(x-points[0].x)<1&&Math.abs(y-points[0].y)<1&&visible[0]){
+   a+='<circle cx="'+x+'" cy="'+y+'" r="8.5" fill="none" stroke="'+colors[i]+'" stroke-width="2"/>';continue;
+  }
+  a+='<circle cx="'+x+'" cy="'+y+'" r="11" fill="'+colors[i]+'" opacity=".13"/><circle cx="'+x+'" cy="'+y+'" r="6" stroke="white" stroke-width="2.4" fill="'+colors[i]+'"/>';
+  labels.push([anchor,ay,width,i,str]);
+ }
+ for(let [ax,ay,ww,i,str] of labels){
+  a+='<rect x="'+ax+'" y="'+ay+'" width="'+ww+'" height="24" rx="6" fill="'+(i?'#f1ecff':'#dcf5f1')+'"/>';
+  a+=text(ax+ww/2,ay+16,str,'middle','font-size="13" font-weight="bold" fill="'+dark[i]+'"');
+ }
+ a+='</g><g id="crosshair" pointer-events="none"></g>';
+ svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('aria-label',ylabel+' against '+xlabel+'. '+points.map((v,i)=>(i?'B':'A')+' '+n(v.v)+' at '+n(xs[i])).join('. '));
+ svg.innerHTML=a;
+ context={min,max,left,right,btm,upper,value,X,Y,visible,xunit,yunit,p,grid,factor,yfactor,xs,w,h,xlabel,ylabel};
+ const notes=[];
+ if(!high)notes.push('No forward flow in this range.');
+ if(overlap)notes.push('The curves coincide when '+p.label.toLowerCase()+' is varied. Both calculations use the same horizontal-axis value at each point.');
+ if(invalid)notes.push('Where |height| exceeds tube length, the curve is a mathematical extrapolation.');
+ if(turbulent)notes.push('Some flows reach Re ≥ 2,000. The laminar assumption may fail.');
+ document.querySelector('#graphNote').hidden=!notes.length;
+ document.querySelector('#graphNote').textContent=notes.join(' ');
+ clear();
+}
+function clear(){position=undefined;tip.hidden=true;document.querySelector('#crosshair')?.replaceChildren()}
+function inspect(x){
+ let {min,max,left,right,btm,upper,value,X,Y,visible,xunit,yunit,p,w,h}=context;
+ position=Math.max(min,Math.min(max,x));
+ let px=X(position),a='<path d="M'+px+' '+upper+'V'+btm+'" stroke="#526780" stroke-dasharray="3 3"/>';
+ let ht='<b>'+p.label+' · '+n(position)+' '+xunit+'</b>';
+ for(let i=0;i<2;i++)if(visible[i]){
+  let v=value(i,position);
+  a+='<circle cx="'+px+'" cy="'+Y(v)+'" r="5" fill="'+colors[i]+'" stroke="white" stroke-width="2"/>';
+  ht+='<div><span class="dot '+(i?'b':'a')+'"></span>'+(i?'B':'A')+' &nbsp; '+n(v)+' '+yunit+'</div>';
+ }
+ document.querySelector('#crosshair').innerHTML=a;
+ tip.innerHTML=ht;tip.hidden=false;
+ let ww=tip.offsetWidth;
+ tip.style.left=Math.max(0,Math.min(w-ww,px+ww+14>w?px-ww-12:px+12))+'px';tip.style.top='6px';
+}
+graph.addEventListener('pointermove',move);
+graph.addEventListener('pointerdown',move);
+function move(e){
+ if(!context)return;
+ let {min,max,left,right,btm}=context,x=e.clientX-graph.getBoundingClientRect().left;
+ if(x<left-5||x>right+5||e.clientY-graph.getBoundingClientRect().top>btm+6)return clear();
+ inspect(min+(max-min)*(x-left)/(right-left));
+}
+graph.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')clear()});
+graph.addEventListener('blur',clear);
+graph.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){clear();return}
+ if(!context||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+ e.preventDefault();let {min,max,xs}=context;
+ inspect(e.key==='Home'?min:e.key==='End'?max:(position??xs[0])+(max-min)/100*(e.key==='ArrowRight'?1:-1));
+});
+function curveRows(){
+ const {grid,xlabel,ylabel,value}=context;
+ return [[xlabel,'A '+ylabel,'B '+ylabel],...Array.from(new Set(grid.map(x=>+x.toPrecision(10)))).map(x=>[x,value(0,x),value(1,x)])]
+}
+function imageString(){
+ clear();
+ const {w,h,visible,ylabel,xlabel}=context;
+ const contact=document.querySelector('#simulator .credit-details');
+ const escapeXML=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const creditLine=Array.from(contact.querySelectorAll('a,time'),el=>escapeXML(el.textContent.trim())).join('   ·   ');
+ const width=Math.max(w+40,creditLine.length*7.3+40, (xlabel.length+ylabel.length+16)*9+40);
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+(h+162)+'" font-family="Arial,sans-serif"><rect width="100%" height="100%" fill="white"/><text x="20" y="27" font-size="16" fill="#132740" font-weight="bold">ShuntLab · '+ylabel+' vs '+xlabel+'</text>'+colors.map((c,i)=>visible[i]?'<text x="'+(20+i*144)+'" y="53" fill="'+c+'" font-size="14">Configuration '+(i?'B':'A')+'</text>':'').join('')+'<g transform="translate('+(width-w)/2+' 65)">'+svg.innerHTML+'</g><text x="20" y="'+(h+102)+'" font-size="12" fill="#526378">Idealised steady-state model · Educational use only</text><text x="20" y="'+(h+123)+'" font-size="12" fill="#26506a" font-weight="bold">Developed with Dr Ganesalingam Narenthiran</text><text x="20" y="'+(h+143)+'" font-size="12" fill="#425d74">'+creditLine+'</text></svg>';
+}
+
+return {draw,curveRows,imageString};
+})();
+const mod_reading=(()=>{
+const {refs}=mod_references;
+const {cases}=mod_model;
+const {icon}=mod_icons;
+function buildReading(){
+ const examples=[
+ ['How much does a narrower lumen change flow?',
+ 'Use a 60 cm tube, viscosity 0.70 mPa·s, proximal pressure 10 cmH₂O and outlet pressure 0 cmH₂O. Both tips are level. The ideal valve opens at 5 cmH₂O and contributes no further resistance.',
+ 'ΔP = 10 + 0 − 0 − 5 = 5 cmH₂O<br>A · d = 1.20 mm &nbsp; R = 1.40253 &nbsp; Q = 5 / 1.40253 = 3.565 mL/min<br>B · d = 1.00 mm &nbsp; R = 2.90829 &nbsp; Q = 5 / 2.90829 = 1.719 mL/min',
+ 'Resistance is in cmH₂O·min/mL. Reducing the diameter from 1.20 to 1.00 mm multiplies tube resistance by 1.20⁴ = 2.0736. At this fixed gradient, flow falls by about 52%.'],
+ ['What changes between flat and upright?',
+ 'Keep the proximal and distal pressures fixed at 10 and 0 cmH₂O. Use a 5 cmH₂O differential-pressure valve with a separate gravitational contribution of 0 cmH₂O flat and 20 cmH₂O upright. The vertical drop increases from 0 to 50 cm.',
+ 'Flat · 10 + 0 − 0 − (5 + 0) = 5 cmH₂O<br>Upright · 10 + 50 − 0 − (5 + 20) = 35 cmH₂O<br>Q = 5 / R and 35 / R. At R = 1.40253, Q ≈ 3.565 and 24.955 mL/min.',
+ 'For the same tip heights, orientation, thresholds and total resistance, moving the gravitational unit from the retromastoid region to the xiphisternum leaves both answers unchanged in this model. The hydrostatic contributions along successive segments add to the same endpoint difference. Local pressures, tissue forces and alignment can differ in practice. This comparison cannot establish clinical equivalence.'],
+ ['What does the gravitational unit contribute?',
+ 'Hold both setups upright at a 50 cm drop, with the same 10 cmH₂O inlet, 0 cmH₂O outlet and 5 cmH₂O base threshold. Add 20 cmH₂O only to B.',
+ 'A · 55 / 1.40253 ≈ 39.215 mL/min<br>B · 35 / 1.40253 ≈ 24.955 mL/min',
+ 'The 20 cmH₂O increment is an illustrative input from the scenario. The proGAV study reported a 30 cmH₂O shift for its tested orientation change. No device response curve is fitted here.'],
+ ['What happens at the opening threshold?',
+ 'Set both tips level, outlet pressure to zero and opening pressure to 5 cmH₂O. Compare inlet pressures of 5 and 6 cmH₂O.',
+ 'A · max(0, 5 − 5) / 1.40253 = 0 mL/min<br>B · max(0, 6 − 5) / 1.40253 ≈ 0.713 mL/min',
+ 'At or below the threshold this one-way approximation gives zero flow. It treats opening and closing pressures as equal. A real valve can follow different curves as pressure rises and falls.'],
+ ['What happens if tube length doubles?',
+ 'Double the 1.20 mm tube from 60 to 120 cm. The vertical separation remains zero, the net pressure is 5 cmH₂O and viscosity is 0.70 mPa·s.',
+ 'A · 5 / 1.40253 ≈ 3.565 mL/min<br>B · 5 / 2.80506 ≈ 1.782 mL/min',
+ 'Tube resistance doubles. Flow halves here because the tube accounts for all the open resistance. A finite series resistance would reduce that effect.'],
+ ['How does open resistance differ from opening pressure?',
+ 'Use the 60 cm, 1.20 mm tube and 5 cmH₂O net driving pressure. Add an illustrative open-valve resistance of 1 cmH₂O·min/mL in B.',
+ 'A · 5 / 1.40253 ≈ 3.565 mL/min<br>B · 5 / (1.40253 + 1) ≈ 2.081 mL/min<br>B · tube loss ≈ 2.919 cmH₂O, valve resistive loss ≈ 2.081 cmH₂O',
+ 'The two pressure losses sum to 5 cmH₂O. The fixed opening threshold has already been subtracted. The added resistance changes the slope of the pressure–flow line.']
+ ];
+ document.getElementById('examples').innerHTML=`
+ <div class="intro"><div><h1>Worked examples</h1><p>Check the arithmetic, then load a pair of configurations into the simulator.</p></div></div>
+ <div class="notice">${icon('flask')}<div><strong>Constant-pressure experiments.</strong> Each example uses an unlimited supply and fixed endpoint pressures. High calculated flow can persist only while those conditions hold. The figures do not predict sustained drainage in a person.</div></div>
+ `+examples.map(([title,setup,eq,note],i)=>`<article class="panel"><div class="row"><h2>${title}</h2><button class="button small" data-scenario="${i}">${icon('layers')}Load comparison</button></div><p>${setup}</p><div class="math">${eq}</div><p>${note}</p></article>`).join('');
+ document.getElementById('evidence').innerHTML=`
+ <div class="intro"><div><h1>Model &amp; evidence</h1><p>How the simulator calculates flow, and what laboratory studies measured.</p></div></div>
+ <section class="panel">
+  <h2>${icon('flask')} What the model represents</h2>
+  <p>Imagine two large reservoirs joined by a rigid tube and a one-way valve. The reservoirs maintain fixed pressures as fluid flows. The model calculates the instantaneous steady flow compatible with those boundary conditions. It has no patient inputs or treatment targets.</p>
+  <p><strong>Dr Ganesalingam Narenthiran</strong> contributed to the model design and proposed the comparison of retromastoid and xiphisternal placement of the gravitational unit. The <a href="#examples">worked examples</a> explore how posture, tip separation and valve orientation affect the calculated pressure and flow.</p>
+  ${document.querySelector('#simulator .credit-details').outerHTML}
+  <h3>Pressure balance</h3>
+  <div class="math">ΔP<sub>tips</sub> = P<sub>proximal</sub> − P<sub>distal</sub><br>ΔP<sub>net</sub> = ΔP<sub>tips</sub> + ρgh − (P<sub>opening</sub> + P<sub>gravity</sub>)</div>
+  <p>Enter local pressures relative to a common reference. The signed vertical drop h is positive when the outlet is lower. With ρ = 1,000 kg/m³ and g = 9.80665 m/s², a 1 cm drop adds 1 cmH₂O. If the endpoint pressures already include a common-level hydrostatic correction, avoid counting it twice. See Sahuquillo et al. [4], Figure 2.</p>
+  <p>The fixed opening pressure is an ideal threshold. Under <strong>Valve options</strong>, enter the additional gravitational threshold for the chosen orientation. It stays fixed during a height sweep. This allows height and orientation to be explored independently. A measured opening or closing pressure may differ from a nominal setting.</p>
+  <h3>Hagen–Poiseuille resistance</h3>
+  <div class="math">R<sub>tube</sub> = 128 μL / (πd⁴) = 8 μL / (πr⁴)<br>R<sub>total</sub> = R<sub>tube</sub> + R<sub>open valve</sub></div>
+  <p>Here μ is dynamic viscosity, L is total tube length, d is internal diameter and r is radius. Flow is fully developed, steady and laminar, with a Newtonian fluid and no slip at the wall [4, 5]. The default viscosity of 0.70 mPa·s is the low end of the range in Bloomfield et al. [5]. The open-valve resistance defaults to zero to isolate the tube. No brand-specific value is built in.</p>
+  <p>Lengths and diameters are converted to metres, and viscosity to Pa·s. Divide the SI resistance in Pa·s/m³ by 60,000,000 × 98.0665 to obtain cmH₂O·min/mL. The pressure selector uses 1 mmHg ≈ 1.35951 cmH₂O and converts resistance as well as pressure. Switching units preserves the unrounded state.</p>
+  <h3>One-way flow</h3>
+  <div class="math">Q = max(0, ΔP<sub>net</sub>) / R<sub>total</sub><br>ΔP<sub>tube</sub> = Q × R<sub>tube</sub> &nbsp; · &nbsp; ΔP<sub>valve, resistive</sub> = Q × R<sub>open valve</sub></div>
+  <p>The signed pressure margin can be negative. The ideal valve blocks reverse flow. When open, the two resistive pressure drops sum to the net drive. The opening threshold and open-valve resistance enter the calculation separately. This piecewise linear approximation draws on the near-linear static curves reported by Allin et al. [2].</p>
+ </section>
+ <section class="panel"><h2>${icon('book')} Published bench measurements</h2>
+ <p><strong>UK Shunt Evaluation Laboratory, 1997 [1].</strong> Czosnyka and colleagues tested seven valve models. A long distal catheter increased resistance by 100–200% in their experiments. This motivates including catheter resistance explicitly. The simulator does not apply a fixed percentage increase.</p>
+ <p><strong>Miethke proGAV, 2006 [2].</strong> Allin and colleagues tested three valves. These values describe the apparatus in that study.</p>
+ <table><thead><tr><th>Test condition</th><th>Reported finding</th></tr></thead><tbody>
+ <tr><td>Static open resistance without distal catheter</td><td>0.53 ± 0.04 mmHg·min/mL</td></tr>
+ <tr><td>Resistance with a 76 cm distal catheter</td><td>≈ 3.0 mmHg·min/mL</td></tr>
+ <tr><td>Operating pressure shift with the gravitational unit vertical</td><td>+30 cmH₂O</td></tr></tbody></table>
+ <p class="note">The paper gives ±0.04 as a 95% confidence limit. The value with the catheter already includes the valve. Adding it to a calculated tube resistance would count tubing twice. The simulated curves contain no measured points or fitted device data.</p>
+ </section>
+ <section class="panel"><h2>Interpreting the graphs</h2>
+ <p>Choose A or B to edit that configuration. Select a horizontal axis to vary a single input across both curves, holding all other inputs fixed within each configuration. The markers represent the actual settings. Select a legend entry to hide or restore its curve. Use the pointer or the left and right arrow keys to inspect the same input on both lines.</p>
+ <p>When configurations differ only in the variable on the horizontal axis, the curves coincide and the markers can still be distinct. The additional graphs include resistance against diameter or length. CSV results use the selected pressure unit and retain more digits than the display.</p>
+ <h3>Limits of interpretation</h3>
+ <ul><li>Fixed pressures and an unlimited fluid supply omit CSF production, absorption, compliance, ventricular collapse and pressure feedback. The hourly figure is a unit conversion. It cannot estimate a patient’s hourly output.</li>
+ <li>The valve has no hysteresis, opening transient, pulsatile response, leak, adjustable flow regulation or automatic antisiphon action. Actual gravitational units depend on alignment and design [1, 2].</li>
+ <li>One uniform tube omits side holes, connectors, bends, tissue compression, partial blockage, ageing, air bubbles and separate proximal and distal bores [1, 3]. A vertical separation greater than the tubing length is physically impossible. The simulator flags such extrapolations.</li>
+ <li>Re = ρvd/μ, using mean speed v = 4Q/(πd²) in SI units. A warning at Re ≥ 2,000 is a conservative prompt to check the laminar approximation, not a transition law. Fully developed flow may be absent even below this value.</li>
+ <li>The worked examples test algebra and unit conversions. They do not validate performance for any device or person. Use this tool for education and research only. It cannot guide valve selection, placement, adjustment or patient care.</li></ul>
+ </section>
+ <section class="panel" id="bibliography"><div class="row refs-top"><h2>${icon('book')} References</h2><div class="actions"><button id="fallback" class="button small">${icon('copy')}View or copy RIS</button><a class="button small primary download" href="#ris" download="CSF-Shunt-Hydrodynamics.ris">${icon('download')}Download RIS</a></div></div>
+ <p>Five records checked against PubMed. To import into Zotero, choose <strong>File → Import… → A file</strong>. If the download is unavailable, use <strong>View or copy RIS</strong>, then import from the clipboard.</p>
+ ${refs.map((r,i)=>`<div class="ref"><h4>[${i+1}] ${r.title}</h4><p class="note">${r.authors.map(a=>{const [family,given]=a.split(', ');return family+' '+given.split(/[ -]/).map(s=>s[0]).join('')}).join(', ')}. <em>${r.journal}</em>. ${r.year}, ${r.volume}${r.issue?'('+r.issue+')':''}, ${r.start}${r.end?'–'+r.end:''}.</p><p>${r.note}</p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/${r.doi}">DOI ${r.doi}</a> <a target="_blank" rel="noopener noreferrer" href="https://pubmed.ncbi.nlm.nih.gov/${r.pmid}/">PubMed ${r.pmid}</a></div>`).join('')}
+ </section>`;
+}
+
+return {buildReading};
+})();
+const mod_app=(()=>{
+const {HG,cases,fields,simulate,plots}=mod_model;
+const {ris}=mod_references;
+const {draw,curveRows,imageString}=mod_plot;
+const {icon}=mod_icons;
+const {buildReading}=mod_reading;
+const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s));
+const letter=i=>i?'B':'A';
+const cloneCase=i=>cases[i].states.map(s=>({...s}));
+let states=cloneCase(0),active=0,plot=0,visible=[true,true],unit='cmH₂O',factor=1;
+const fmt=(x,d=2)=>Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d).replace('-','−');
+const clean=x=>Number(x.toFixed(8));
+const resUnit=()=>unit+'·min/mL';
+const scale=f=>['R','P'].includes(f.unit)?factor:1;
+const unitOf=f=>f.unit==='P'?unit:f.unit==='R'?resUnit():f.unit;
+const num=(x,f)=>{const places=(['dia','mu','extra'].includes(f.id)||scale(f)!==1)?2:0;
+ return scale(f)===1 && Math.abs(Number(x.toFixed(places))-x)>1e-9 ? String(+x.toFixed(4)) : x.toFixed(places)};
+const get=x=>document.getElementById(x);
+const modal=$('#modal');
+let timer;
+function toast(content,delay=3400){
+ clearTimeout(timer);$('#toast').innerHTML=content;$('#toast').hidden=false;
+ timer=setTimeout(()=>$('#toast').hidden=true,delay);
+}
+function show(title,html){
+ $('#modalTitle').textContent=title;$('#modalBody').innerHTML=html;modal.showModal();
+}
+function risFallback(){
+ $('#toast').hidden=true;
+ show('RIS bibliography','<p>Five journal articles for Zotero. Choose <strong>File → Import… → A file</strong> to open the downloaded RIS. Alternatively, copy the records below and use <strong>File → Import from Clipboard</strong>.</p><textarea aria-label="RIS records" spellcheck="false" readonly></textarea><div class="actions"><button class="button primary" id="copyRIS">'+icon('copy')+'Copy RIS</button><a class="button" href="#ris" download="CSF-Shunt-Hydrodynamics.ris">'+icon('download')+'Save RIS file</a></div><p id="copied" role="status" class="note"></p>');
+ const area=$('textarea'); area.value=ris();
+ $('#copyRIS').onclick=async()=>{
+  area.select();
+  try{await navigator.clipboard.writeText(ris());$('#copied').textContent='Copied all five references.'}
+  catch{const ok=document.execCommand('copy');$('#copied').textContent=ok?'Copied all five references.':'The records are selected. Press ⌘C or Ctrl+C to copy.'}
+ }
+}
+$('#close').onclick=()=>modal.close();
+modal.addEventListener('click',e=>{if(e.target===modal){let r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}});
+all('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon));
+buildReading();
+const fieldHTML=f=>'<div class="field"><div class="labelfield"><label for="in-'+f.id+'">'+f.label+'</label><button class="help" aria-label="About '+f.label.toLowerCase()+'" title="'+f.help+'" data-help="'+f.id+'">'+icon('info')+'</button><input id="in-'+f.id+'" type="number" inputmode="decimal" step="any" aria-describedby="u-'+f.id+'"><span class="u '+(f.unit==='R'?'long':'')+'" id="u-'+f.id+'"></span></div><input type="range" id="sl-'+f.id+'" class="range" aria-label="'+f.label+' slider"></div>';
+$('#pressures').innerHTML=fields.slice(0,4).map(fieldHTML).join('');
+$('#tubing').innerHTML=fields.slice(4,7).map(fieldHTML).join('');
+$('#valve').innerHTML=fields.slice(7).map(fieldHTML).join('');
+$('#scenarios').innerHTML='<div class="menu-label">Replace both configurations</div>'+cases.map((c,i)=>'<button data-scenario="'+i+'">'+c.title+'<small>'+c.subtitle+'</small></button>').join('');
+$('#morePlots').innerHTML=plots.map((p,i)=>i<4?'':'<button data-plot="'+i+'">'+(p.y==='flow'?'Flow vs '+p.label.toLowerCase():p.short)+'</button>').join('');
+function syncField(f,keep=false){
+ const entry=get('in-'+f.id),slider=get('sl-'+f.id),k=scale(f),value=states[active][f.id]/k;
+ const lo=clean(f.min/k),hi=clean(f.max/k);
+ const down=Math.floor(hi*100+1e-6)/100,up=Math.ceil(lo*100-1e-6)/100;
+ entry.min=+lo.toFixed(2);entry.max=+hi.toFixed(2);
+ slider.min=lo;slider.max=hi;slider.step='any';slider.value=value;
+ if(!keep){entry.value=num(value,f);entry.removeAttribute('aria-invalid')}
+ entry.title='Range '+up+' to '+down+' '+unitOf(f);
+ slider.setAttribute('aria-valuetext',num(value,f)+' '+unitOf(f));
+ slider.style.setProperty('--pos',((value-lo)/(hi-lo)*100)+'%');
+ get('u-'+f.id).textContent=unitOf(f);
+}
+for(const f of fields){
+ const entry=get('in-'+f.id),slider=get('sl-'+f.id);
+ const set=(v,keep=false)=>{
+  states[active][f.id]=Math.min(f.max,Math.max(f.min,v*scale(f)));
+  syncField(f,keep);results()
+ };
+ const inc=()=>scale(f)===1?f.step:.01;
+ const adjust=(e)=>{
+  if(!['ArrowUp','ArrowRight','ArrowLeft','ArrowDown','Home','End'].includes(e.key))return;
+  if(e.target===entry&&['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;
+  e.preventDefault();
+  set(e.key==='Home'?+slider.min:e.key==='End'?+slider.max:clean(states[active][f.id]/scale(f)+(e.key==='ArrowUp'||e.key==='ArrowRight'?1:-1)*inc()*(e.shiftKey?10:1)));
+ };
+ slider.onkeydown=adjust;
+ slider.oninput=()=>{let step=scale(f)===1?f.step:.1;set(+slider.value===+slider.max||+slider.value===+slider.min?+slider.value:clean(Math.round(+slider.value/step)*step))};
+ entry.onkeydown=e=>{if(e.key==='Enter')entry.blur();else if(e.key==='Escape'){syncField(f);entry.blur()}else adjust(e)};
+ entry.oninput=()=>{
+  const x=entry.valueAsNumber;
+  if(!Number.isFinite(x)||x<+entry.min||x>+entry.max){entry.setAttribute('aria-invalid','true');return}
+  entry.removeAttribute('aria-invalid');set(x,true)
+ };
+ entry.onblur=()=>{
+  if(entry.getAttribute('aria-invalid')==='true')toast('Outside the allowed range. '+entry.title+'. The last valid value was kept.');
+  syncField(f);
+ };
+}
+function chart(){
+ const p=plots[plot];
+ $('#chartTitle').textContent=p.y==='flow'?'Flow curves':'Resistance curves';
+ all('[data-plot]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.plot===plot));
+ $('#more').setAttribute('aria-pressed',plot>=4);
+ all('[data-line]').forEach(b=>b.setAttribute('aria-pressed',visible[+b.dataset.line]));
+ draw(states,plot,unit,factor,visible);
+}
+function card(key,label,value,units,meta){
+ return '<div class="metric"><div class="metric-head"><span>'+icon(key)+'</span>'+label+'</div><div class="primary-val"><span>'+value+'</span><small>'+units+'</small></div><div class="metric-meta">'+meta+'</div></div>'
+}
+function rows(){
+ const vals=states.map(simulate);
+ const input=fields.map(f=>[f.label,unitOf(f),...states.map(s=>s[f.id]/scale(f))]);
+ const output=[
+ ['Flow rate','mL/min','flow',1],['Hourly equivalent','mL/h','hour',1],
+ ['Proximal − distal',unit,'gradient',factor],['Pressure including height',unit,'head',factor],
+ ['Combined opening threshold',unit,'threshold',factor],['Net driving pressure',unit,'net',factor],
+ ['Catheter resistance',resUnit(),'tube',factor],['Total open resistance',resUnit(),'total',factor],
+ ['Pressure loss in catheter',unit,'tubeLoss',factor],['Resistive loss in valve',unit,'valveLoss',factor],
+ ['Reynolds number','','re',1]
+ ].map(([label,units,key,k])=>[label,units,...vals.map(v=>v[key]/k)]);
+ return {input,output}
+}
+function dataTable(data){
+ return '<table><thead><tr><th scope="col">Quantity</th><th scope="col"><b class="dot a"></b>A</th><th scope="col"><b class="dot b"></b>B</th><th scope="col">B − A</th></tr></thead><tbody>'+data.map(([name,u,a,b])=>'<tr><td>'+name+' <span>'+u+'</span></td><td>'+fmt(a)+'</td><td>'+fmt(b)+'</td><td>'+(b-a>1e-9?'+':'')+fmt(Math.abs(b-a)<1e-9?0:b-a)+'</td></tr>').join('')+'</tbody></table>';
+}
+function results(){
+ const s=states[active],m=simulate(s);
+ const tag=m.net>0?'Valve open':m.net===0?'At threshold':'Valve closed';
+ $('#metrics').innerHTML=card('flow','Flow rate',fmt(m.flow),'mL/min','<span>'+fmt(m.hour,1)+' mL/h</span>')+
+ card('gauge','Net driving pressure',fmt(m.net/factor),unit,'<span class="status '+(m.net>0?'':'closed')+'">'+tag+'</span>')+
+ card('res','Total resistance',fmt(m.total/factor),resUnit(),s.extra?'Tube '+fmt(m.tube/factor)+' + valve '+fmt(s.extra/factor):'Catheter only');
+ $('#mobileResult').innerHTML='<div><b class="dot '+(active?'b':'a')+'"></b> '+letter(active)+' &nbsp; <strong>'+fmt(m.flow)+'</strong> mL/min</div><div>ΔP<sub>net</sub> &nbsp;<strong>'+fmt(m.net/factor)+'</strong> '+unit+'</div>';
+ const warnings=[];
+ states.forEach((v,i)=>{
+  const o=simulate(v);
+  if(o.impossible)warnings.push(letter(i)+' · Tip separation exceeds tube length. The result is a mathematical extrapolation.');
+  if(o.re>=2000)warnings.push(letter(i)+' · Re ≈ '+Math.round(o.re)+'. Laminar flow may no longer hold.');
+ });
+ $('#warnings').hidden=!warnings.length;
+ $('#warnings').innerHTML=icon('warn')+'<div>'+warnings.map(t=>'<p>'+t+'</p>').join('')+'</div>';
+ $('#advTag').hidden=!s.grav&&!s.extra;
+ $('#balanceTag').textContent=letter(active);
+ const term=(label,value)=>'<div class="term"><span>'+label+'</span><b>'+fmt(value/factor,scale(fields[0])===1&&Number.isInteger(value)?0:2)+'</b><small>'+unit+'</small></div>';
+ const op=t=>'<span class="op">'+t+'</span>';
+ $('#equation').innerHTML=term('Proximal',s.prox)+op('+')+term('Hydrostatic',s.height)+op('−')+term('Distal',s.dist)+op('−')+term(s.grav?'Combined':'Opening',m.threshold)+op('=')+term('Net drive',m.net);
+ const data=rows();$('#table').innerHTML=dataTable(data.output);$('#inputsTable').innerHTML=dataTable(data.input);
+ chart()
+}
+function render(){
+ document.body.classList.toggle('editB',!!active);
+ document.documentElement.style.setProperty('--active',active?'var(--b)':'var(--a)');
+ all('[data-edit]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.edit===active));
+ $('#duplicate span').textContent='Copy '+letter(active)+' to '+letter(1-active);
+ fields.forEach(f=>syncField(f));results();
+}
+$('#units').onchange=e=>{unit=e.target.value;factor=unit==='mmHg'?HG:1;render()};
+$('#showMath').onclick=()=>{
+ const s=states[active],m=simulate(s),p=x=>fmt(x/factor),n=x=>Number(x.toPrecision(6));
+ show('Calculation · Configuration '+letter(active),
+ '<h3>Driving pressure</h3><p>Apply the vertical head once. Subtract the outlet pressure and both opening thresholds.</p><div class="math">'+p(s.prox)+' + ('+p(s.height)+') − ('+p(s.dist)+') − '+p(s.open)+' − '+p(s.grav)+' = <b>'+p(m.net)+' '+unit+'</b></div>'+
+ '<h3>Resistance in series</h3><p>Convert the inputs to metres and Pa·s before applying the Hagen–Poiseuille equation.</p><div class="math">R<sub>tube</sub> = 128 × '+n(s.mu/1000)+' × '+n(s.len/100)+' / (π × '+n(s.dia/1000)+'⁴)<br>= '+(m.tube*98.0665*6e7).toExponential(5)+' Pa·s/m³<br>= '+n(m.tube/factor)+' '+resUnit()+'<br>R<sub>total</sub> = '+n(m.tube/factor)+' + '+n(s.extra/factor)+' = <b>'+n(m.total/factor)+' '+resUnit()+'</b></div>'+
+ '<h3>Forward flow</h3><div class="math">Q = max(0, '+n(m.net/factor)+') / '+n(m.total/factor)+'<br>= <b>'+n(m.flow)+' mL/min</b> ≈ '+fmt(m.hour,1)+' mL/h</div><p>The catheter pressure loss Q × R<sub>tube</sub> is '+p(m.tubeLoss)+' '+unit+'. '+(m.net<=0?'The ideal valve blocks reverse flow.':'The additional resistive loss through the valve is '+p(m.valveLoss)+' '+unit+'.')+'</p><p class="note">Displayed values are rounded. The hourly equivalent assumes both pressures remain fixed for an hour.</p><a href="#evidence">View model assumptions</a>');
+};
+function closeMenus(){all('.menu').forEach(m=>m.hidden=true);all('[data-menu]').forEach(b=>b.setAttribute('aria-expanded',false))}
+function route(){
+ const id=['examples','evidence'].includes(location.hash.slice(1))?location.hash.slice(1):'simulator';
+ modal.close();closeMenus();
+ all('.page').forEach(p=>p.hidden=p.id!==id);
+ all('nav a').forEach(a=>a.hash==='#'+id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ if(id==='simulator')render();
+ window.scrollTo(0,0);
+}
+function scenario(i){
+ states=cloneCase(i);active=0;visible=[true,true];plot=0;
+ $('#advanced').open=states.some(s=>s.grav||s.extra);
+ if(location.hash&&location.hash!=='#simulator')location.hash='simulator';
+ else {render();window.scrollTo(0,0)}
+ toast('Loaded '+cases[i].title.toLowerCase()+' in A and B.');
+}
+function expand(){
+ const on=$('#chartPanel').classList.toggle('big');
+ const label=on?'Close expanded chart':'Expand chart';
+ $('#expand').title=label;$('#expand').setAttribute('aria-label',label);
+ $('#expand').innerHTML=icon(on?'x':'expand');
+ if(on){all('.mast,.intro,.controlpanel,.metrics,.balance,.compare,.notice,footer').forEach(el=>el.inert=true)}
+ else {all('[inert]').forEach(el=>el.inert=false)}
+ $('#expand').focus({preventScroll:true});chart()
+}
+function download(content,type,file){
+ let url=URL.createObjectURL(new Blob([content],{type}));
+ let a=document.createElement('a');a.href=url;a.download=file;document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),15000);
+}
+function exportData(which){
+ if(which==='figure')return download(imageString(),'image/svg+xml;charset=utf-8','ShuntLab-chart.svg');
+ let {input,output}=rows();
+ let rowsOut=which==='curves'?curveRows():[['Quantity','Unit','A','B'],...input,...output,
+ ['Height within tube length','',...states.map(s=>simulate(s).impossible?'No':'Yes')],
+ ['Use','Idealised steady-state educational model only','','']];
+ let data=rowsOut.map(row=>row.map(x=>typeof x==='number'?+x.toPrecision(10):'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ download('\ufeff'+data+'\r\n','text/csv;charset=utf-8','ShuntLab-'+which+'.csv');
+}
+let undo;
+function snapshot(){undo=states.map(s=>({...s}))}
+document.addEventListener('click',e=>{
+ const el=e.target.closest('button,a');
+ if(!el){closeMenus();return}
+ const d=el.dataset;
+ if(d.menu){const menu=get(d.menu),want=menu.hidden;closeMenus();menu.hidden=!want;el.setAttribute('aria-expanded',want);return}
+ closeMenus();
+ if(el.tagName==='A'&&el.hasAttribute('download')&&el.getAttribute('href')==='#ris'){
+  e.preventDefault();download(ris(),'application/x-research-info-systems;charset=utf-8','CSF-Shunt-Hydrodynamics.ris')
+ }
+ if(el.classList.contains('download'))return toast('Five RIS references for Zotero. <button id="viewRIS">View or copy records</button>',8000);
+ if(['openRIS','viewRIS','fallback'].includes(el.id))return risFallback();
+ if(d.scenario!==undefined)return scenario(+d.scenario);
+ if(d.export)return exportData(d.export);
+ if(d.help){const f=fields.find(f=>f.id===d.help);return show(f.label,'<p>'+f.help+'</p><p class="note">Control range '+fmt(f.min/scale(f))+' to '+fmt(f.max/scale(f))+' '+unitOf(f)+'. These are exploratory limits.</p>')}
+ if(d.edit!==undefined){active=+d.edit;visible[active]=true;render();return}
+ if(d.plot!==undefined){plot=+d.plot;chart();return}
+ if(d.line!==undefined){
+  const i=+d.line;
+  if(visible[i]&&!visible[1-i])visible[1-i]=true;
+  visible[i]=!visible[i];chart();return
+ }
+ if(el.id==='duplicate'){snapshot();states[1-active]={...states[active]};visible=[true,true];render();return toast('Copied '+letter(active)+' to '+letter(1-active)+'. <button id="undo">Undo</button>')}
+ if(el.id==='reset'){snapshot();states[active]=cloneCase(0)[active];render();return toast('Configuration '+letter(active)+' reset. <button id="undo">Undo</button>')}
+ if(el.id==='undo'){states=undo;$('#toast').hidden=true;render();return}
+ if(el.id==='expand')expand();
+ if(el.hash&&el.hash===location.hash){e.preventDefault();route()}
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){
+  if($('.menu:not([hidden])')){let b=$('[data-menu][aria-expanded=true]');closeMenus();b?.focus()}
+  else if($('#chartPanel').classList.contains('big'))expand();
+ }
+});
+window.addEventListener('hashchange',route);
+new ResizeObserver(()=>{if(!$('#simulator').hidden)chart()}).observe($('#graph'));
+route();
+
+return {};
+})();
+
+</script>
+</body></html>

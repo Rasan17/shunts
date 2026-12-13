@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4f7fa"><meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>CSF shunt hydrodynamics · ShuntLab</title>
+<meta name="DC.date" content="2026-12-13">
+<meta name="DC.contributor" content="Dr Ganesalingam Narenthiran">
+<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="mast"><div class="wrap top">
+ <a href="#simulator" class="brand" aria-label="ShuntLab home"><img src="logo.svg" width="35" height="39" alt="">Shunt<span>Lab</span></a>
+ <nav aria-label="Main">
+  <a href="#simulator"><i data-icon="sliders"></i>Simulator</a>
+  <a href="#examples"><i data-icon="calculator"></i>Worked examples</a>
+  <a href="#evidence"><i data-icon="book"></i>Model &amp; evidence</a>
+ </nav>
+ <a class="button primary download" href="CSF-Shunt-Hydrodynamics.ris" download><i data-icon="download"></i>Download RIS</a>
+</div></header>
+<main class="wrap">
+<section id="simulator" class="page">
+ <div class="intro">
+  <div><h1>CSF shunt hydrodynamics</h1><p>Steady-state educational model developed with <strong class="contributor">Dr Ganesalingam Narenthiran</strong></p>
+   <div class="credit-details">
+    <a href="mailto:g_narenthiran@hotmail.com"><i data-icon="mail"></i>g_narenthiran@hotmail.com</a>
+    <time datetime="2026-12-13"><i data-icon="calendar"></i>13 December 2026</time>
+   </div>
+  </div>
+  <div class="actions">
+   <div class="pop"><button class="button" id="scenario" data-menu="scenarios" aria-expanded="false"><i data-icon="layers"></i>Load scenario<i data-icon="chev"></i></button>
+    <div class="menu" id="scenarios" hidden></div></div>
+   <div class="pop"><button class="button" data-menu="exports" aria-expanded="false"><i data-icon="export"></i>Export<i data-icon="chev"></i></button>
+    <div class="menu" id="exports" hidden>
+     <a class="offline" href="ShuntLab-Offline.html" download="ShuntLab-Offline.html">Offline simulator <small>HTML</small></a>
+     <button data-export="results">Configurations &amp; results <small>CSV</small></button>
+     <button data-export="curves">Curve data <small>CSV</small></button>
+     <button data-export="figure">Chart image <small>SVG</small></button>
+    </div></div>
+  </div>
+ </div>
+ <div class="lab">
+  <div id="mobileResult" aria-hidden="true"></div>
+  <aside class="panel controlpanel">
+   <div class="row"><h2><i data-icon="sliders"></i>Parameters</h2><button class="textbtn muted" id="reset" title="Reset the active configuration"><i data-icon="reset"></i>Reset</button></div>
+   <div class="config" role="group" aria-label="Edit configuration">
+    <button data-edit="0"><b class="dot a"></b>Configuration A</button><button data-edit="1"><b class="dot b"></b>Configuration B</button>
+   </div>
+   <div class="group topgroup"><div class="row">
+    <h3>Pressure &amp; height</h3>
+    <div class="unitbox"><select id="units" aria-label="Pressure units"><option>cmH₂O</option><option>mmHg</option></select><i data-icon="chev"></i></div>
+   </div><div id="pressures"></div></div>
+   <div class="group"><h3>Catheter &amp; fluid</h3><div id="tubing"></div></div>
+   <details id="advanced" class="group">
+    <summary>Valve options<span id="advTag" hidden>Active</span><i data-icon="chev"></i></summary>
+    <div id="valve"></div>
+    <p class="note">The gravitational threshold is set independently of height. Open-valve resistance adds to tube resistance.</p>
+   </details>
+  </aside>
+  <div class="output">
+   <div class="metrics" aria-live="polite" aria-atomic="true" id="metrics"></div>
+   <div id="warnings" hidden role="status"></div>
+   <section class="panel chart" id="chartPanel">
+    <div class="chartTop row">
+     <h2><i data-icon="chart"></i><span id="chartTitle">Flow curves</span></h2>
+     <div class="curve-tools">
+      <div class="plotTabs" role="group" aria-label="Horizontal axis">
+       <button data-plot="0">Pressure</button><button data-plot="1">Height</button><button data-plot="2">Diameter</button><button data-plot="3">Length</button>
+       <div class="pop"><button data-menu="morePlots" id="more" aria-label="More graphs" aria-expanded="false"><i data-icon="more"></i></button><div class="menu" id="morePlots" hidden></div></div>
+      </div>
+      <button id="expand" class="iconbtn" aria-label="Expand chart" title="Expand chart"><i data-icon="expand"></i></button>
+     </div>
+    </div>
+    <div class="legend"><button data-line="0" aria-pressed="true"><span></span>Configuration A</button><button data-line="1" aria-pressed="true"><span></span>Configuration B</button><div class="key"><b></b>Current values</div></div>
+    <div id="graph" tabindex="0" role="group" aria-label="Comparison plot. Use left or right arrow keys to inspect points, Escape to clear.">
+     <svg id="svg" xmlns="http://www.w3.org/2000/svg" role="img"></svg><div id="hover" hidden></div>
+    </div>
+    <div id="graphNote" hidden></div>
+   </section>
+   <section class="panel balance">
+    <div class="row"><h2><i data-icon="scale"></i>Pressure balance <span id="balanceTag"></span></h2><button class="textbtn" id="showMath"><i data-icon="fx"></i>Calculation</button></div>
+    <div id="equation"></div>
+   </section>
+  </div>
+ </div>
+ <section class="panel compare">
+  <div class="row"><h2><i data-icon="compare"></i>Configuration comparison</h2><button class="button small" id="duplicate"><i data-icon="copy"></i><span>Copy A to B</span></button></div>
+  <div id="table"></div>
+  <details><summary>All inputs<i data-icon="chev"></i></summary><div id="inputsTable"></div></details>
+ </section>
+ <div class="notice"><i data-icon="flask"></i><div><strong>Educational use only.</strong> These calculated flows assume constant pressures and unlimited fluid. They cannot predict in vivo drainage or guide treatment. <a href="#evidence">Read the assumptions and limitations</a></div></div>
+</section>
+<section id="examples" class="page reading" hidden></section>
+<section id="evidence" class="page reading" hidden></section>
+<noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
+</main>
+<footer class="wrap"><span>ShuntLab &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

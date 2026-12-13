@@ -1,0 +1,27 @@
+const icons={
+mail:'<rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 6 9 7 9-7"/>',
+calendar:'<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M7 3v4m10-4v4M3 10h18M8 14h.25M12 14h.25M16 14h.25M8 17.5h.25M12 17.5h.25"/>',
+sliders:'<path d="M3 6h3m5 0h10M3 12h11m5 0h2M3 18h5m5 0h8"/><circle cx="8.5" cy="6" r="2.2"/><circle cx="16.5" cy="12" r="2.2"/><circle cx="10.5" cy="18" r="2.2"/>',
+calculator:'<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 6.5h8M8 11h.2m3.8 0h.2m3.8 0h.2M8 14.5h.2m3.8 0h.2m3.8 0v3.4M8 18h.2m3.8 0h.2"/>',
+book:'<path d="M12 6c-3-2.2-6-2.2-10-2v15q6-1 10 2 4-3 10-2V4c-4-.2-7-.2-10 2Zm0 0v15"/>',
+download:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
+export:'<path d="M12 15V3m-5 5 5-5 5 5M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/>',
+layers:'<path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/>',
+chev:'<path d="m6 9 6 6 6-6"/>',reset:'<path d="M3.5 4.5v5h5M4 9a8.5 8.5 0 1 1 .5 7"/>',
+chart:'<path d="M3 3v18h18M6.5 15.5l5-5 3 2 6.5-8"/>',
+more:'<path stroke-width="3.3" d="M5 12h.1m6.9 0h.1m6.9 0h.1"/>',
+expand:'<path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/>',
+scale:'<path d="M12 3v17M6 21h12M3 7l18-2M5.5 7 2 15h7L5.5 7Zm13-2L15 13h7l-3.5-8ZM2 15c1 3 6 3 7 0m6-2c1 3 6 3 7 0"/>',
+fx:'<path d="M4 20q3 2 4-3l3-11q1-4 5-2M6 10h9m-1 4 6 6m0-6-6 6"/>',
+compare:'<rect x="3" y="4" rx="2" width="18" height="16"/><path d="M12 4v16M3 10h18"/>',
+copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16q-1 0-1-2V5q0-2 2-2h9q2 0 2 1"/>',
+flask:'<path d="M9 3h6M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 14h8"/>',
+file:'<path d="M14 2H6q-2 0-2 2v16q0 2 2 2h12q2 0 2-2V8l-6-6Zm0 0v6h6M8 12h8m-8 4h6"/>',
+x:'<path d="m5 5 14 14M5 19 19 5"/>',
+info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/>',
+flow:'<path d="M2 6q2.5-2.8 5 0t5 0 5 0 5 0M2 12q2.5-2.8 5 0t5 0 5 0 5 0M2 18q2.5-2.8 5 0t5 0 5 0 5 0"/>',
+gauge:'<path d="M2 14a10 10 0 1 1 20 0q0 3-2 5H4q-2-2-2-5Zm10 0 5-5M6 12l-.6-.4M9 8l-.2-.5M13 7v-.5"/><circle cx="12" cy="14" r="1"/>',
+res:'<path d="M1 12h3l2-5 3 10 3-10 3 10 3-10 2 5h3"/>',
+warn:'<path d="M10.5 3.5a1.8 1.8 0 0 1 3 0L22 18a2 2 0 0 1-1.7 3H3.7A2 2 0 0 1 2 18ZM12 9v4m0 3v.5"/>'
+};
+export const icon=key=>'<svg class="ico i-'+key+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[key]+'</svg>';
