@@ -1,6 +1,6 @@
 // Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 export const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-export const release='ShuntLab 1.4.3';
+export const release='ShuntLab 1.4.4';
 export function display(x,d=2){
  return (Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d)).replaceAll('-','−');
 }
@@ -65,7 +65,7 @@ export const vpFields=[
  ['transmission','IAP gradient','%',0,120,1,'Percentage of a water column added to local abdominal pressure per centimetre of depth. 100% means 1 cmH₂O/cm. Explore other values as hypotheses.'],
  ['bmi','BMI','kg/m²',15,55,.5,'Illustrative adult BMI. Relative to BMI 25 the model applies 0.31 mmHg per kg/m² to reference IAP at both angles. Disable if the endpoints already incorporate body habitus.'],
  ['effort','Strain fraction','%',0,100,1,'Apply the same percentage to each independently entered rise. This is a pressure snapshot. The fraction measures neither elapsed time nor physical effort.'],
- ['icpRise','ICP rise','P',0,150,1,'Assumed rise above resting ICP at 100% strain. The default +30 cmH₂O is illustrative. Yiangou et al. [14] measured a mean phase I rise of +29.4 mmHg (about +40 cmH₂O).'],
+ ['icpRise','ICP rise','P',0,150,1,'Assumed rise above resting ICP at 100% strain. The default +30 cmH₂O is illustrative. Yiangou et al. [14] reported a mean phase I rise of +29.4 mmHg (about +40 cmH₂O) above the seated baseline. Enter the increase only.'],
  ['iapRise','IAP rise','P',0,200,1,'Assumed rise above resting IAP at 100% strain. No fixed transfer ratio to the cranial compartment is assumed.']
 ].map(([id,label,unit,min,max,step,help])=>({id,label,unit,min,max,step,help}));
 export const motionFields=[

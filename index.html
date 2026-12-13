@@ -7,9 +7,9 @@
 <title>CSF shunt hydrodynamics · ShuntLab</title>
 <meta name="DC.date" content="2026-12-13">
 <meta name="DC.contributor" content="Dr Ganesalingam Narenthiran">
-<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=1.4.3">
-<script type="importmap">{"imports":{"./model.js":"./model.js?v=1.4.3","./icons.js":"./icons.js?v=1.4.3","./references.js":"./references.js?v=1.4.3","./plot.js":"./plot.js?v=1.4.3","./reading.js":"./reading.js?v=1.4.3","./course.js":"./course.js?v=1.4.3","./trends.js":"./trends.js?v=1.4.3"}}</script>
-<script type="module" src="app.js?v=1.4.3"></script>
+<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=1.4.4">
+<script type="importmap">{"imports":{"./model.js":"./model.js?v=1.4.4","./icons.js":"./icons.js?v=1.4.4","./references.js":"./references.js?v=1.4.4","./plot.js":"./plot.js?v=1.4.4","./reading.js":"./reading.js?v=1.4.4","./course.js":"./course.js?v=1.4.4","./trends.js":"./trends.js?v=1.4.4"}}</script>
+<script type="module" src="app.js?v=1.4.4"></script>
 </head>
 <body>
 <header class="mast"><div class="wrap top">
@@ -37,7 +37,7 @@
     <div class="menu" id="scenarios" hidden></div></div>
    <div class="pop"><button class="button" data-menu="exports" aria-expanded="false"><i data-icon="export"></i>Export<i data-icon="chev"></i></button>
     <div class="menu" id="exports" hidden>
-     <a class="offline" href="ShuntLab-Offline.html?v=1.4.3" download="ShuntLab-Offline.html">Offline simulator <small>HTML</small></a>
+     <a class="offline" href="ShuntLab-Offline.html?v=1.4.4" download="ShuntLab-Offline.html">Offline simulator <small>HTML</small></a>
      <button data-export="results">Configurations &amp; results <small>CSV</small></button>
      <button data-export="curves">Curve data <small>CSV</small></button>
      <button data-export="figure">Chart image <small>SVG</small></button>
@@ -121,7 +121,8 @@
        </div>
        <details id="strainStudy"><summary>Example settings and measured ICP</summary>
         <p class="hint">The example uses +30 cmH₂O for ICP and +40 cmH₂O for IAP. These values are illustrative and independently editable.</p>
-        <p class="hint">Yiangou et al. [14] found a higher mean ICP rise of 29.4 ± 13.5 mmHg (about 40 ± 18 cmH₂O, mean ± SD) over the first two seconds. They recorded 17 manoeuvres in three women with idiopathic intracranial hypertension. This study supplies no paired IAP setting.</p>
+        <p class="hint">Yiangou et al. [14, Table 2] recorded 17 manoeuvres in three women with idiopathic intracranial hypertension. Mean ICP was −4.2 mmHg seated at baseline and 25.1 mmHg during phase I (first two seconds).</p>
+        <p class="hint">The reported <strong>rise from the seated baseline</strong> was +29.4 ± 13.5 mmHg (mean ± SD, about +40 ± 18 cmH₂O). The study did not supply a paired IAP rise.</p>
        </details>
       </div>
       <button data-plot="0" class="textbtn viewPlot">Plot flow vs body angle</button>
@@ -233,7 +234,7 @@
 <section id="evidence" class="page reading" hidden></section>
 <noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
 </main>
-<footer class="wrap"><span>ShuntLab 1.4.3 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<footer class="wrap"><span>ShuntLab 1.4.4 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 </body></html>

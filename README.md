@@ -1,4 +1,4 @@
-# ShuntLab 1.4.3
+# ShuntLab 1.4.4
 
 An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrodynamics, developed with **Dr Ganesalingam Narenthiran** · [g_narenthiran@hotmail.com](mailto:g_narenthiran@hotmail.com) · 13 December 2026
 
@@ -9,6 +9,13 @@ An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrody
 For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, 27 simulator graphs, two time-course charts, 21 worked examples and 21 references. No installation or internet connection is required.
 
 Choose **Load scenario → Flat vs upright** to see how a 50 cm vertical drop and a 20 cmH₂O gravitational threshold change the driving pressure. Edit configurations A and B independently. Select a graph axis to vary one parameter while the others stay fixed. The markers indicate the values selected in the controls. Export the results and curve data as CSV or the chart as SVG.
+
+## Version 1.4.4
+
+- **VP pressures → Valsalva manoeuvre → Example settings and measured ICP** distinguishes the seated baseline (−4.2 mmHg), phase I mean (25.1 mmHg) and reported paired rise (+29.4 mmHg) in [Yiangou et al., Table 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC10936629/). Enter only the change in the ICP rise field. The model keeps its illustrative +30 cmH₂O default.
+- In **Time course**, a mismatch between starting ICP and unshunted equilibrium with fixed sinus pressure now points to **Link sinus pressure to tilt**. The choice remains optional.
+- A new sampling check splits the cardiac cycle at the ideal diaphragm switch and tests very brief openings. It preserves the analytical mean and the existing accuracy checks. All pressure, flow and time-course equations are unchanged.
+- Example 3A gives a mean tube speed of 0.578 m/s (57.8 cm/s). [Pomerenk et al. (2023)](https://doi.org/10.1017/jfm.2023.99) give the approximate pipe entrance length used in the flow scales.
 
 ## Version 1.4.3
 

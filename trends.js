@@ -14,6 +14,14 @@ const format=(v,d=2)=>display(v,d);
 const field=k=>'<div class="tc-field" id="tc-wrap-'+k+'"><label for="tc-'+k+'">'+spec[k][0]+'</label><input id="tc-'+k+'" type="number" inputmode="decimal" step="any" required><span id="tc-unit-'+k+'"></span></div>';
 const tick=(k,title)=>'<label class="checkline"><input id="tc-'+k+'" type="checkbox">'+title+'</label>';
 const graph=(key,title)=>'<section class="panel tc-plot"><div class="row"><h2>'+title+'</h2><span id="tc-val-'+key+'"></span></div><svg id="tc-plot-'+key+'" role="img" aria-label="'+title+' over time in minutes"></svg></section>';
+// Keep the advice specific to the configuration whose starting ICP differs.
+const linkTitle='Link sinus pressure to tilt';
+export function equilibriumNote(r,pressure){
+ if(!r.s.nativeOn||r.s.shuntOn||r.nativeEq===null||Math.abs(r.P0-r.nativeEq)<=.01)return '';
+ const mode=r.s.sinusLinked?'Sinus pressure follows body tilt.':
+  'Sinus pressure is fixed across postures. To vary it with posture, select “'+linkTitle+'” under Starting conditions.';
+ return 'Starting ICP '+pressure(r.P0)+' differs from the unshunted equilibrium of '+pressure(r.nativeEq)+'. '+mode;
+}
 const markup=`
  <div class="intro">
   <div><h1>ICP &amp; CSF volume</h1><p>Time course at a fixed posture · <a href="#simulator">Edit shunt and tip settings</a></p></div>
@@ -34,7 +42,7 @@ const markup=`
    <p class="hint">Compliance sets the volume change per pressure unit. The initial volume anchors the curve.</p>
    ${tick('nativeOn','Native CSF absorption')}
    <div id="tc-native">
-    ${tick('sinusLinked','Link sinus pressure to tilt')}
+    ${tick('sinusLinked',linkTitle)}
     ${field('sinus')}
     <div id="tc-venous" hidden>
      ${field('sinus0')}${field('sinus90')}
@@ -225,8 +233,8 @@ export function createTrends(host){
     const r=solveCourse(states[i],duration);r.index=i;runs.push(r);
     const label=letters[i]+' · ',z=r.m;
     if(r.maxResidual>1e-7)warnings.push(label+'Volume balance residual exceeds 10⁻⁷ mL. Check the exported series before interpreting the result.');
-    if(r.s.nativeOn&&!r.s.shuntOn&&r.nativeEq!==null&&Math.abs(r.P0-r.nativeEq)>.01)
-     warnings.push(label+'Starting ICP '+pressure(r.P0)+' differs from the unshunted equilibrium of '+pressure(r.nativeEq)+'. '+(r.s.sinusLinked?'Sinus pressure follows body tilt.':'Sinus pressure is fixed across postures.'));
+    const note=equilibriumNote(r,pressure);
+    if(note)warnings.push(label+note);
     if(r.s.shuntOn&&r.s.asd&&r.s.gravityAfter&&r.lim.closing<r.lim.opening)
      warnings.push(label+'Closing threshold before ASD '+pressure(r.upstreamClosing)+'. The model assigns the opening–closing gap to fixed DP first, then gravity.');
     if(z.impossible)warnings.push(label+geometryWarning(z)+'.');

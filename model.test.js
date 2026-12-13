@@ -659,6 +659,8 @@ test('Beat averages agree with independent time sampling, including diaphragm br
    const q=Math.max(0,(m.net+d)/m.total),p=m.margin+d;
    sum+=!s.asd?q:p<=0?0:m.upstream===0?q:Math.min(q,p/m.upstream);
   }
+  // For a monotone half-wave the full-cycle midpoint grid has absolute
+  // error bounded by the flow range / N, even across a diaphragm jump.
   near(b.flowMean,sum/N,m.singular?b.flowMax/N+1e-8:1e-7);
   assert.ok(b.flowMin<=b.flowMean&&b.flowMean<=b.flowMax);
  }
@@ -852,7 +854,7 @@ test('Slow uptake, rapid transients and long runs retain a bounded residual',()=
 });
 
 import {buildReading} from './reading.js';
-import {createTrends} from './trends.js';
+import {createTrends,equilibriumNote} from './trends.js';
 
 test('One document shell and one set of assets in each distribution',()=>{
  const read=name=>fs.readFileSync(new URL('./'+name,import.meta.url),'utf8');
@@ -1013,4 +1015,61 @@ test('Flow scale estimates are consistent with SI units and do not change the st
  assert.equal(flowScales(w,simulate(w)).entryLength,undefined);
  assert.equal(flowScales(base,simulate(base)).inertiaRatio,undefined);
  near(beatSummary({...s,pp:3}).flowMean,beatSummary({...s,pp:3,bpm:135}).flowMean);
+});
+
+test('A switch-aware independent beat check resolves even brief openings of the inlet ASD',()=>{
+ // At f=0, zero added R and a horizontal gravity unit, the ASD opens
+ // when ICP exceeds external pressure + fixed DP. The negative outlet
+ // keeps forward drive positive throughout, isolating the diaphragm step.
+ const ref={...base,asd:true,position:0,extra:0,pulse:true,pp:4,prox:10,dist:-10,bpm:75};
+ for(const tissue of [2.8,3,3.000001,4.4,5,6.5,6.999999,7,7.2]){
+  const s={...ref,tissue};
+  const period=60/s.bpm;
+  // Start at peak pressure, use symmetry and locate the switch in time.
+  // Integrate actual simulator outputs on the conducting interval only.
+  const cutoff=(s.tissue+s.open-s.prox)/(s.pp/2);
+  const duration=period*Math.acos(Math.max(-1,Math.min(1,cutoff)))/(2*Math.PI);
+  const midpoint=n=>{
+   if(!duration)return 0;
+   let sum=0;
+   for(let j=0;j<n;j++){
+    const time=period/4+duration*(j+.5)/n;
+    sum+=simulate({...s,time}).flow;
+   }
+   return 2*duration*sum/(n*period);
+  };
+  const sampled=(4*midpoint(256)-midpoint(128))/3;
+  const b=beatSummary(s);
+  near(b.flowMean,sampled,1e-9);
+  if(tissue===6.999999)assert.ok(b.flowMean>0&&duration<period/5000);
+  if(tissue>=7)assert.equal(b.flowMean,0);
+ }
+});
+test('Only a mismatched unshunted run with fixed sinus pressure offers the link control',()=>{
+ const s={vp:true,angle:90,shuntOn:false};
+ const note=(changes={},k=1)=>equilibriumNote(runTrend({...s,...changes}),x=>display(x/k)+(k===1?' cmH₂O':' mmHg'));
+ assert.match(note(),/Starting ICP −10.00 cmH₂O.*9.95 cmH₂O.*Link sinus pressure to tilt/);
+ assert.match(note({},HG),/−7.36 mmHg.*7.32 mmHg.*Link sinus pressure to tilt/);
+ assert.equal(note({sinusLinked:true}),'');
+ const linked=note({sinusLinked:true,sinus90:0});
+ assert.match(linked,/follows body tilt/);
+ assert.doesNotMatch(linked,/Link sinus pressure to tilt/);
+ for(const cfg of [{nativeOn:false},{shuntOn:true},{production:0},{followICP:false,initial:9.95}])assert.equal(note(cfg),'');
+});
+test('Published Valsalva increments, velocity units and supporting reference are explicit',()=>{
+ const read=name=>fs.readFileSync(new URL('./'+name,import.meta.url),'utf8');
+ for(const name of ['index.html','ShuntLab-Offline.html','reading.js']){
+  const t=read(name);
+  assert.ok(t.includes('−4.2')&&t.includes('25.1')&&t.includes('+29.4 ± 13.5 mmHg'));
+  assert.match(t,/rise from the seated baseline/);
+ }
+ const cite=refs.find(r=>r.pmid==='38487358');
+ assert.deepEqual([cite.volume,cite.issue,cite.start,cite.end],[48,2,122,133]);
+ assert.ok(ris().includes('SP  - 122\r\nEP  - 133\r\nDO  - '+cite.doi));
+ const s=cases[2].states[0],m=simulate(s);
+ const cmPerSecond=m.flow/60/(Math.PI*(s.dia/20)**2);
+ near(m.velocity,cmPerSecond/100);
+ assert.equal(cmPerSecond.toFixed(1),'57.8');
+ assert.ok(read('reading.js').includes('0.578 m/s (57.8 cm/s)'));
+ assert.ok(read('reading.js').includes('https://doi.org/10.1017/jfm.2023.99'));
 });
