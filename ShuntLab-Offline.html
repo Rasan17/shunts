@@ -495,7 +495,7 @@ dialog::backdrop{background:#0e263e61}
 <section id="evidence" class="page reading" hidden></section>
 <noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
 </main>
-<footer class="wrap"><span>ShuntLab 1.1.1 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<footer class="wrap"><span>ShuntLab 1.1.2 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
@@ -503,7 +503,7 @@ dialog::backdrop{background:#0e263e61}
 const mod_model=(()=>{
 // Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-const release='ShuntLab 1.1.1';
+const release='ShuntLab 1.1.2';
 function display(x,d=2){
  return (Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d)).replaceAll('-','−');
 }
@@ -542,6 +542,18 @@ const fields = [
  ['position','ASD position','%',0,100,1,'Distance along the tubing from inlet (0%) to outlet (100%). The same fraction of the vertical drop and tube resistance occurs before the diaphragm. The valves are upstream.'],
  ['tissue','External pressure','P',-5,25,.1,'Pressure outside the diaphragm, relative to the same reference as the tips. The example value is illustrative. This idealised device limits flow to maintain its inlet at or above this pressure.']
 ].map(([id,label,unit,min,max,step,help])=>({id,label,unit,min,max,step,help}));
+// Physical bounds are exact in base units. In converted fields accept the
+// adjacent outward hundredth for typing only, never as a physical setting.
+function inputRange(f,k){
+ const lo=f.min/k,hi=f.max/k;
+ return {lo,hi,min:k===1?lo:Math.floor(lo*100)/100,max:k===1?hi:Math.ceil(hi*100)/100};
+}
+function inputValue(f,k,x){
+ const {lo,hi,min,max}=inputRange(f,k);
+ if(!Number.isFinite(x)||x<min||x>max)return null;
+ const value=x<=lo?f.min:x>=hi?f.max:Math.max(f.min,Math.min(f.max,x*k));
+ return {value,limited:x<lo||x>hi};
+}
 const snap=v=>Math.abs(v)<1e-10?0:v;
 // The interface enforces these bounds, but callers may also use the module directly.
 function validate(s){
@@ -558,6 +570,8 @@ function simulate(s){
  const rSI=128*viscosity*length/(Math.PI*diameter**4);
  const tube=rSI*1e-6/(60*PA_CM);
  const total=tube+s.extra;
+ // Invalid resistance is an input/model error, never a closed-valve result.
+ if(!Number.isFinite(total)||total<=0)throw new RangeError('Total resistance must be finite and positive.');
  const tilt=Math.sin(s.angle*Math.PI/180);
  const height=s.linked?s.span*tilt:s.height;
  // Huang et al. [6] give a sine projection on 0..180 degrees, with no
@@ -638,7 +652,7 @@ function flags(s,m){
  return a;
 }
 
-return {PA_CM,release,display,base,cases,fields,simulate,plots,axisValue,sweep,sample,geometryWarning,flags,PA_HG,HG};
+return {PA_CM,release,display,base,cases,fields,inputRange,inputValue,simulate,plots,axisValue,sweep,sample,geometryWarning,flags,PA_HG,HG};
 })();
 const mod_icons=(()=>{
 const icons={
@@ -810,7 +824,7 @@ function draw(states,index,unit,divisor,visible){
  if(!usable(min,max)){min=lo;max=hi}
  const pointActive=states.map(s=>s.asd||!['position','tissue'].includes(p.key));
  const coords=new Set(Array.from({length:241},(_,i)=>i===240?max:min+(max-min)*i/240));
- const add=x=>{if(x>=min&&x<=max)coords.add(x)};
+ const add=x=>{if(Number.isFinite(x)&&x>=min&&x<=max)coords.add(x)};
  states.forEach((s,i)=>{
   if(pointActive[i])add(xs[i]);
   // Include alignment extrema even when they fall between the regular ticks.
@@ -1006,6 +1020,14 @@ function curveRows(){
  });
  return [header,...rows];
 }
+// Inline SVGs share one document namespace. Scope definitions and references
+// in the exported copy only, leaving the interactive graph's IDs unchanged.
+let exportCount=0;
+function exportMarkup(markup){
+ const salt=Array.from(crypto.getRandomValues(new Uint32Array(3)),n=>n.toString(36)).join('-');
+ const prefix='shuntlab-'+salt+'-'+(++exportCount)+'-';
+ return markup.replace(/(id="|url\(#)(area[0-9]+|crosshair)\b/g,'$1'+prefix+'$2');
+}
 function imageString(){
  if(!context)return null;
  clear();
@@ -1033,7 +1055,7 @@ function imageString(){
  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+(end+66)+'" font-family="Arial,sans-serif"><rect width="100%" height="100%" fill="white"/>'+
  '<text x="20" y="27" font-size="16" fill="#132740" font-weight="bold">'+escapeXML(release+' · '+ylabel+' vs '+xlabel)+'</text>'+
  colors.map((c,i)=>visible[i]?'<text x="'+(20+i*144)+'" y="53" fill="'+c+'" font-size="14">Configuration '+(i?'B':'A')+'</text>':'').join('')+
- '<g transform="translate('+(width-w)/2+' 65)">'+svg.innerHTML+'</g>'+
+ '<g transform="translate('+(width-w)/2+' 65)">'+exportMarkup(svg.innerHTML)+'</g>'+
  lines.map((t,i)=>line(h+89+17*i,t)).join('')+
  line(end,'Idealised steady-state model · Educational use only')+
  line(end+20,'Developed with Dr Ganesalingam Narenthiran','#26506a')+line(end+40,creditLine)+'</svg>';
@@ -1124,6 +1146,7 @@ function buildReading(){
   <div class="math">R<sub>tube</sub> = 128 μL / (πd⁴) = 8 μL / (πr⁴)<br>R<sub>total</sub> = R<sub>tube</sub> + R<sub>open valve</sub></div>
   <p>Here μ is dynamic viscosity, L is total tube length, d is internal diameter and r is radius. Flow is fully developed, steady and laminar, with a Newtonian fluid and no slip at the wall [4, 5]. The default viscosity of 0.70 mPa·s is the low end of the range in Bloomfield et al. [5]. The open-valve resistance defaults to zero to isolate the tube. No brand-specific value is built in.</p>
   <p>Lengths and diameters are converted to metres, and viscosity to Pa·s. Divide the SI resistance in Pa·s/m³ by 60,000,000 × 98.0665 to obtain cmH₂O·min/mL. The pressure selector uses 1 mmHg ≈ 1.35951 cmH₂O and converts resistance as well as pressure. Switching units preserves the unrounded state.</p>
+  <p><strong>Entering converted values.</strong> Select a pressure or resistance field in mmHg to see the stored value at full precision. For example, the upper proximal limit of 40 cmH₂O is approximately 29.422365 mmHg. Entering 29.42 keeps that value. Entering 29.43 applies the exact upper limit and shows a notice. This allowance extends only to the first hundredth beyond a converted endpoint. Larger errors restore the previous setting. Use the slider’s Home or End key to select an exact limit.</p>
   <h3>One-way flow</h3>
   <div class="math">Q₀ = max(0, ΔP<sub>net</sub>) / R<sub>total</sub><br>ΔP<sub>tube</sub> = Q × R<sub>tube</sub> &nbsp; · &nbsp; ΔP<sub>valve, resistive</sub> = Q × R<sub>open valve</sub></div>
   <p>The signed pressure margin can be negative. The ideal valve blocks reverse flow. With no diaphragm, Q = Q₀. During forward flow the two resistive pressure drops then sum to the net drive. The opening threshold and open-valve resistance enter the calculation separately. This piecewise linear approximation draws on the near-linear static curves reported by Allin et al. [2].</p>
@@ -1166,7 +1189,7 @@ function buildReading(){
 return {buildReading};
 })();
 const mod_app=(()=>{
-const {HG,cases,fields,simulate,plots,display,flags,geometryWarning,release}=mod_model;
+const {HG,cases,fields,simulate,plots,display,flags,geometryWarning,release,inputRange,inputValue}=mod_model;
 const {ris}=mod_references;
 const {draw,curveRows,imageString}=mod_plot;
 const {icon}=mod_icons;
@@ -1237,29 +1260,48 @@ $('#quickASD').onclick=()=>{
 };
 $('#scenarios').innerHTML='<div class="menu-label">Replace both configurations</div>'+cases.map((c,i)=>'<button data-scenario="'+i+'">'+c.title+'<small>'+c.subtitle+'</small></button>').join('');
 $('#morePlots').innerHTML=plots.map((p,i)=>i<4?'':'<button data-plot="'+i+'">'+(p.y==='flow'?'Flow vs '+p.label.toLowerCase():p.short)+'</button>').join('');
+function rangeText(f){
+ const k=scale(f);
+ if(k===1)return 'Range '+f.min+' to '+f.max+' '+unitOf(f);
+ const {lo,hi}=inputRange(f,k);
+ return 'Range ≈ '+Number(lo.toFixed(6))+' to '+Number(hi.toFixed(6))+' '+unitOf(f)+
+  ' ('+f.min+' to '+f.max+' cmH₂O'+(f.unit==='R'?'·min/mL':'')+')';
+}
 function syncField(f,keep=false){
  const entry=get('in-'+f.id),slider=get('sl-'+f.id),k=scale(f),value=states[active][f.id]/k;
- const lo=clean(f.min/k),hi=clean(f.max/k);
- const down=Math.floor(hi*100+1e-6)/100,up=Math.ceil(lo*100-1e-6)/100;
- entry.min=+lo.toFixed(2);entry.max=+hi.toFixed(2);
+ const {lo,hi,min,max}=inputRange(f,k);
+ entry.min=min;entry.max=max;
  slider.min=lo;slider.max=hi;slider.step='any';slider.value=value;
  if(!keep){entry.value=num(value,f);entry.removeAttribute('aria-invalid')}
- entry.title='Range '+up+' to '+down+' '+unitOf(f);
+ entry.title=rangeText(f);
  slider.setAttribute('aria-valuetext',num(value,f)+' '+unitOf(f));
  slider.style.setProperty('--pos',((value-lo)/(hi-lo)*100)+'%');
  get('u-'+f.id).textContent=unitOf(f);
 }
 for(const f of fields){
  const entry=get('in-'+f.id),slider=get('sl-'+f.id);
- // Expose the stored pressure on focus, before replacing a rounded display value.
+ // Valid keystrokes preview the result. Save the pre-edit setting so an
+ // invalid final entry cannot leave a partly typed number in the model.
+ let original,limited=false;
  entry.onfocus=()=>{
+  original={state:states[active],value:states[active][f.id]};limited=false;
   if(scale(f)!==1&&entry.getAttribute('aria-invalid')!=='true'){
    entry.value=String(states[active][f.id]/scale(f));entry.select();
   }
  };
- const set=(v,keep=false)=>{
-  states[active][f.id]=Math.min(f.max,Math.max(f.min,v*scale(f)));
+ const apply=(value,keep=false)=>{
+  states[active][f.id]=value;
   syncField(f,keep);results()
+ };
+ const set=v=>{
+  const k=scale(f),{lo,hi}=inputRange(f,k);
+  limited=false;
+  apply(inputValue(f,k,Math.min(hi,Math.max(lo,v))).value);
+ };
+ const restore=()=>{
+  limited=false;
+  if(original?.state===states[active])apply(original.value);
+  else syncField(f);
  };
  const inc=()=>scale(f)===1?f.step:.01;
  const adjust=(e)=>{
@@ -1270,15 +1312,22 @@ for(const f of fields){
  };
  slider.onkeydown=adjust;
  slider.oninput=()=>{let step=scale(f)===1?f.step:.1;set(+slider.value===+slider.max||+slider.value===+slider.min?+slider.value:clean(Math.round(+slider.value/step)*step))};
- entry.onkeydown=e=>{if(e.key==='Enter')entry.blur();else if(e.key==='Escape'){syncField(f);entry.blur()}else adjust(e)};
+ entry.onkeydown=e=>{if(e.key==='Enter')entry.blur();else if(e.key==='Escape'){restore();entry.blur()}else adjust(e)};
  entry.oninput=()=>{
-  const x=entry.valueAsNumber;
-  if(!Number.isFinite(x)||x<+entry.min||x>+entry.max){entry.setAttribute('aria-invalid','true');return}
-  entry.removeAttribute('aria-invalid');set(x,true)
+  const parsed=inputValue(f,scale(f),entry.valueAsNumber);
+  if(!parsed){entry.setAttribute('aria-invalid','true');return}
+  entry.removeAttribute('aria-invalid');limited=parsed.limited;apply(parsed.value,true)
  };
  entry.onblur=()=>{
-  if(entry.getAttribute('aria-invalid')==='true')toast('Outside the allowed range. '+entry.title+'. The last valid value was kept.');
-  syncField(f);
+  if(entry.getAttribute('aria-invalid')==='true'){
+   restore();
+   toast('Invalid entry. '+entry.title+'. The previous setting was restored.',5500);
+  }else if(limited){
+   const bound=states[active][f.id];
+   toast(f.label+' limited to '+bound+' cmH₂O'+(f.unit==='R'?'·min/mL':'')+
+    ' (≈ '+Number((bound/scale(f)).toFixed(6))+' '+unitOf(f)+').',5500);
+  }
+  original=undefined;limited=false;syncField(f);
  };
 }
 function chart(){
@@ -1409,7 +1458,7 @@ function render(){
 $('#units').onchange=e=>{unit=e.target.value;factor=unit==='mmHg'?HG:1;render()};
 $('#showMath').onclick=()=>{
  const s=states[active],m=simulate(s),p=x=>fmt(x/factor),n=x=>Number(x.toPrecision(6));
- const asdMath=!s.asd?'':('<h3>Diaphragm limit</h3><p>At '+fmt(s.position)+'% of the tubing, the projected drop is '+fmt(m.drop)+' cm. The static margin above the external pressure is</p><div class="math">M = '+p(s.prox)+' + ('+p(m.drop)+') − '+p(m.threshold)+' − ('+p(s.tissue)+') = '+p(m.margin)+' '+unit+'<br>R<sub>up</sub> = '+n(s.extra/factor)+' + '+n(s.position/100)+' × '+n(m.tube/factor)+' = '+n(m.upstream/factor)+' '+resUnit()+'</div><p>'+(m.margin<=0?'The static margin is zero or negative. This ideal diaphragm closes.':m.upstream===0?'The margin is positive and upstream resistance is zero. Flow is unrestricted.':'The smaller of the unrestricted flow and M / R<sub>up</sub> = '+n(m.margin/m.upstream)+' mL/min sets the flow.')+'</p><p>'+(m.unallocated?'Unallocated static pressure = '+p(m.unallocated)+' '+unit+'. The model cannot localise the drop at zero flow.':m.flow?'Flowing pressure loss at ASD = '+p(m.asdLoss)+' '+unit+'.':'No flowing ASD loss is defined.')+'</p>');
+ const asdMath=!s.asd?'':('<h3>Diaphragm limit</h3><p>At '+fmt(s.position)+'% of the tubing, the projected drop is '+fmt(m.drop)+' cm. The static margin above the external pressure is</p><div class="math">M = '+p(s.prox)+' + ('+p(m.drop)+') − '+p(m.threshold)+' − ('+p(s.tissue)+') = '+p(m.margin)+' '+unit+'<br>R<sub>up</sub> = '+n(s.extra/factor)+' + '+n(s.position/100)+' × '+n(m.tube/factor)+' = '+n(m.upstream/factor)+' '+resUnit()+'</div><p>'+(m.net<=0?'There is no net forward drive. The local diaphragm margin cannot create flow.':m.margin<=0?'The static margin is zero or negative. This ideal diaphragm closes.':m.upstream===0?'The margin is positive and upstream resistance is zero. Flow is unrestricted.':!Number.isFinite(m.margin/m.upstream)?'The diaphragm cap exceeds unrestricted flow.':'The smaller of the unrestricted flow and M / R<sub>up</sub> = '+n(m.margin/m.upstream)+' mL/min sets the flow.')+'</p><p>'+(m.unallocated?'Unallocated static pressure = '+p(m.unallocated)+' '+unit+'. The model cannot localise the drop at zero flow.':m.flow?'Flowing pressure loss at ASD = '+p(m.asdLoss)+' '+unit+'.':'No flowing ASD loss is defined.')+'</p>');
  show('Calculation · Configuration '+letter(active),
  '<h3>Posture and opening pressure</h3><div class="math">h = '+(s.linked?s.span+' × sin('+s.angle+'°)':'manual')+' = '+fmt(m.height)+' cm<br>Valve axis α = '+fmt(s.angle,2)+'° + '+signedTerm(s.offset)+'° = '+fmt(m.valveAngle)+'°<br>G = '+p(s.g0)+' + ('+p(s.g90)+' − '+p(s.g0)+') × '+n(m.weight)+' = '+p(m.gravity)+' '+unit+'<br>Combined = '+p(s.open)+' + '+p(m.gravity)+' = '+p(m.threshold)+' '+unit+'</div>'+
  '<h3>Outlet pressure</h3><div class="math">'+(s.distLinked?p(s.dist)+' + ('+p(s.dist90)+' − '+signedTerm(s.dist/factor)+') × sin('+s.angle+'°) = ':'Fixed at ')+p(m.distal)+' '+unit+'</div>'+
@@ -1487,7 +1536,7 @@ document.addEventListener('click',e=>{
  if(['openRIS','viewRIS','fallback'].includes(el.id))return risFallback();
  if(d.scenario!==undefined)return scenario(+d.scenario);
  if(d.export)return exportData(d.export);
- if(d.help){const f=fields.find(f=>f.id===d.help);return show(f.label,'<p>'+f.help+'</p><p class="note">Control range '+fmt(f.min/scale(f))+' to '+fmt(f.max/scale(f))+' '+unitOf(f)+'. These are exploratory limits.</p>')}
+ if(d.help){const f=fields.find(f=>f.id===d.help);return show(f.label,'<p>'+f.help+'</p><p class="note">'+rangeText(f)+'. These are exploratory limits.'+(scale(f)!==1?' Entries just beyond a converted endpoint, up to the next hundredth, are capped at the exact limit.':'')+'</p>')}
  if(d.paneLink){pane(d.paneLink);$('#in-dist').focus();return}
  if(d.pane)return pane(d.pane);
  if(d.angle!==undefined){states[active].angle=+d.angle;render();return}

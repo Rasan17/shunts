@@ -1,4 +1,4 @@
-import {HG,cases,fields,simulate,plots,display,flags,geometryWarning,release} from './model.js';
+import {HG,cases,fields,simulate,plots,display,flags,geometryWarning,release,inputRange,inputValue} from './model.js';
 import {ris} from './references.js';
 import {draw,curveRows,imageString} from './plot.js';
 import {icon} from './icons.js';
@@ -69,29 +69,48 @@ $('#quickASD').onclick=()=>{
 };
 $('#scenarios').innerHTML='<div class="menu-label">Replace both configurations</div>'+cases.map((c,i)=>'<button data-scenario="'+i+'">'+c.title+'<small>'+c.subtitle+'</small></button>').join('');
 $('#morePlots').innerHTML=plots.map((p,i)=>i<4?'':'<button data-plot="'+i+'">'+(p.y==='flow'?'Flow vs '+p.label.toLowerCase():p.short)+'</button>').join('');
+function rangeText(f){
+ const k=scale(f);
+ if(k===1)return 'Range '+f.min+' to '+f.max+' '+unitOf(f);
+ const {lo,hi}=inputRange(f,k);
+ return 'Range ≈ '+Number(lo.toFixed(6))+' to '+Number(hi.toFixed(6))+' '+unitOf(f)+
+  ' ('+f.min+' to '+f.max+' cmH₂O'+(f.unit==='R'?'·min/mL':'')+')';
+}
 function syncField(f,keep=false){
  const entry=get('in-'+f.id),slider=get('sl-'+f.id),k=scale(f),value=states[active][f.id]/k;
- const lo=clean(f.min/k),hi=clean(f.max/k);
- const down=Math.floor(hi*100+1e-6)/100,up=Math.ceil(lo*100-1e-6)/100;
- entry.min=+lo.toFixed(2);entry.max=+hi.toFixed(2);
+ const {lo,hi,min,max}=inputRange(f,k);
+ entry.min=min;entry.max=max;
  slider.min=lo;slider.max=hi;slider.step='any';slider.value=value;
  if(!keep){entry.value=num(value,f);entry.removeAttribute('aria-invalid')}
- entry.title='Range '+up+' to '+down+' '+unitOf(f);
+ entry.title=rangeText(f);
  slider.setAttribute('aria-valuetext',num(value,f)+' '+unitOf(f));
  slider.style.setProperty('--pos',((value-lo)/(hi-lo)*100)+'%');
  get('u-'+f.id).textContent=unitOf(f);
 }
 for(const f of fields){
  const entry=get('in-'+f.id),slider=get('sl-'+f.id);
- // Expose the stored pressure on focus, before replacing a rounded display value.
+ // Valid keystrokes preview the result. Save the pre-edit setting so an
+ // invalid final entry cannot leave a partly typed number in the model.
+ let original,limited=false;
  entry.onfocus=()=>{
+  original={state:states[active],value:states[active][f.id]};limited=false;
   if(scale(f)!==1&&entry.getAttribute('aria-invalid')!=='true'){
    entry.value=String(states[active][f.id]/scale(f));entry.select();
   }
  };
- const set=(v,keep=false)=>{
-  states[active][f.id]=Math.min(f.max,Math.max(f.min,v*scale(f)));
+ const apply=(value,keep=false)=>{
+  states[active][f.id]=value;
   syncField(f,keep);results()
+ };
+ const set=v=>{
+  const k=scale(f),{lo,hi}=inputRange(f,k);
+  limited=false;
+  apply(inputValue(f,k,Math.min(hi,Math.max(lo,v))).value);
+ };
+ const restore=()=>{
+  limited=false;
+  if(original?.state===states[active])apply(original.value);
+  else syncField(f);
  };
  const inc=()=>scale(f)===1?f.step:.01;
  const adjust=(e)=>{
@@ -102,15 +121,22 @@ for(const f of fields){
  };
  slider.onkeydown=adjust;
  slider.oninput=()=>{let step=scale(f)===1?f.step:.1;set(+slider.value===+slider.max||+slider.value===+slider.min?+slider.value:clean(Math.round(+slider.value/step)*step))};
- entry.onkeydown=e=>{if(e.key==='Enter')entry.blur();else if(e.key==='Escape'){syncField(f);entry.blur()}else adjust(e)};
+ entry.onkeydown=e=>{if(e.key==='Enter')entry.blur();else if(e.key==='Escape'){restore();entry.blur()}else adjust(e)};
  entry.oninput=()=>{
-  const x=entry.valueAsNumber;
-  if(!Number.isFinite(x)||x<+entry.min||x>+entry.max){entry.setAttribute('aria-invalid','true');return}
-  entry.removeAttribute('aria-invalid');set(x,true)
+  const parsed=inputValue(f,scale(f),entry.valueAsNumber);
+  if(!parsed){entry.setAttribute('aria-invalid','true');return}
+  entry.removeAttribute('aria-invalid');limited=parsed.limited;apply(parsed.value,true)
  };
  entry.onblur=()=>{
-  if(entry.getAttribute('aria-invalid')==='true')toast('Outside the allowed range. '+entry.title+'. The last valid value was kept.');
-  syncField(f);
+  if(entry.getAttribute('aria-invalid')==='true'){
+   restore();
+   toast('Invalid entry. '+entry.title+'. The previous setting was restored.',5500);
+  }else if(limited){
+   const bound=states[active][f.id];
+   toast(f.label+' limited to '+bound+' cmH₂O'+(f.unit==='R'?'·min/mL':'')+
+    ' (≈ '+Number((bound/scale(f)).toFixed(6))+' '+unitOf(f)+').',5500);
+  }
+  original=undefined;limited=false;syncField(f);
  };
 }
 function chart(){
@@ -241,7 +267,7 @@ function render(){
 $('#units').onchange=e=>{unit=e.target.value;factor=unit==='mmHg'?HG:1;render()};
 $('#showMath').onclick=()=>{
  const s=states[active],m=simulate(s),p=x=>fmt(x/factor),n=x=>Number(x.toPrecision(6));
- const asdMath=!s.asd?'':('<h3>Diaphragm limit</h3><p>At '+fmt(s.position)+'% of the tubing, the projected drop is '+fmt(m.drop)+' cm. The static margin above the external pressure is</p><div class="math">M = '+p(s.prox)+' + ('+p(m.drop)+') − '+p(m.threshold)+' − ('+p(s.tissue)+') = '+p(m.margin)+' '+unit+'<br>R<sub>up</sub> = '+n(s.extra/factor)+' + '+n(s.position/100)+' × '+n(m.tube/factor)+' = '+n(m.upstream/factor)+' '+resUnit()+'</div><p>'+(m.margin<=0?'The static margin is zero or negative. This ideal diaphragm closes.':m.upstream===0?'The margin is positive and upstream resistance is zero. Flow is unrestricted.':'The smaller of the unrestricted flow and M / R<sub>up</sub> = '+n(m.margin/m.upstream)+' mL/min sets the flow.')+'</p><p>'+(m.unallocated?'Unallocated static pressure = '+p(m.unallocated)+' '+unit+'. The model cannot localise the drop at zero flow.':m.flow?'Flowing pressure loss at ASD = '+p(m.asdLoss)+' '+unit+'.':'No flowing ASD loss is defined.')+'</p>');
+ const asdMath=!s.asd?'':('<h3>Diaphragm limit</h3><p>At '+fmt(s.position)+'% of the tubing, the projected drop is '+fmt(m.drop)+' cm. The static margin above the external pressure is</p><div class="math">M = '+p(s.prox)+' + ('+p(m.drop)+') − '+p(m.threshold)+' − ('+p(s.tissue)+') = '+p(m.margin)+' '+unit+'<br>R<sub>up</sub> = '+n(s.extra/factor)+' + '+n(s.position/100)+' × '+n(m.tube/factor)+' = '+n(m.upstream/factor)+' '+resUnit()+'</div><p>'+(m.net<=0?'There is no net forward drive. The local diaphragm margin cannot create flow.':m.margin<=0?'The static margin is zero or negative. This ideal diaphragm closes.':m.upstream===0?'The margin is positive and upstream resistance is zero. Flow is unrestricted.':!Number.isFinite(m.margin/m.upstream)?'The diaphragm cap exceeds unrestricted flow.':'The smaller of the unrestricted flow and M / R<sub>up</sub> = '+n(m.margin/m.upstream)+' mL/min sets the flow.')+'</p><p>'+(m.unallocated?'Unallocated static pressure = '+p(m.unallocated)+' '+unit+'. The model cannot localise the drop at zero flow.':m.flow?'Flowing pressure loss at ASD = '+p(m.asdLoss)+' '+unit+'.':'No flowing ASD loss is defined.')+'</p>');
  show('Calculation · Configuration '+letter(active),
  '<h3>Posture and opening pressure</h3><div class="math">h = '+(s.linked?s.span+' × sin('+s.angle+'°)':'manual')+' = '+fmt(m.height)+' cm<br>Valve axis α = '+fmt(s.angle,2)+'° + '+signedTerm(s.offset)+'° = '+fmt(m.valveAngle)+'°<br>G = '+p(s.g0)+' + ('+p(s.g90)+' − '+p(s.g0)+') × '+n(m.weight)+' = '+p(m.gravity)+' '+unit+'<br>Combined = '+p(s.open)+' + '+p(m.gravity)+' = '+p(m.threshold)+' '+unit+'</div>'+
  '<h3>Outlet pressure</h3><div class="math">'+(s.distLinked?p(s.dist)+' + ('+p(s.dist90)+' − '+signedTerm(s.dist/factor)+') × sin('+s.angle+'°) = ':'Fixed at ')+p(m.distal)+' '+unit+'</div>'+
@@ -329,7 +355,7 @@ document.addEventListener('click',e=>{
  if(['openRIS','viewRIS','fallback'].includes(el.id))return risFallback();
  if(d.scenario!==undefined)return scenario(+d.scenario);
  if(d.export)return exportData(d.export);
- if(d.help){const f=fields.find(f=>f.id===d.help);return show(f.label,'<p>'+f.help+'</p><p class="note">Control range '+fmt(f.min/scale(f))+' to '+fmt(f.max/scale(f))+' '+unitOf(f)+'. These are exploratory limits.</p>')}
+ if(d.help){const f=fields.find(f=>f.id===d.help);return show(f.label,'<p>'+f.help+'</p><p class="note">'+rangeText(f)+'. These are exploratory limits.'+(scale(f)!==1?' Entries just beyond a converted endpoint, up to the next hundredth, are capped at the exact limit.':'')+'</p>')}
  if(d.paneLink){pane(d.paneLink);$('#in-dist').focus();return}
  if(d.pane)return pane(d.pane);
  if(d.angle!==undefined){states[active].angle=+d.angle;render();return}

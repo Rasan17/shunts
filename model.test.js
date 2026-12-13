@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {base,simulate,cases,plots,sample,fields,HG,axisValue,display,flags,release} from './model.js';
+import {base,simulate,cases,plots,sample,fields,HG,axisValue,display,flags,release,inputRange,inputValue} from './model.js';
 import {refs,ris} from './references.js';
 const near=(a,b,tol=1e-9)=>assert.ok(Math.abs(a-b)<tol,'Expected '+b+', got '+a);
 const check=(x)=>simulate({...base,...x});
@@ -312,4 +312,73 @@ test('Collapsed axes stay in range, unavailable plots clear both exports and red
  }finally{plots[1]=original}
  assert.ok(render());assert.ok(curveRows().length>240);
  assert.ok(imageString().includes(release));
+}));
+test('Converted fields accept full precision, including exact endpoints, and only the outward hundredth',()=>{
+ for(const f of fields){
+  const k=['P','R'].includes(f.unit)?HG:1;
+  const {min,max,lo,hi}=inputRange(f,k);
+  assert.ok(min<=lo&&hi<=max&&lo-min<.01&&max-hi<.01);
+  for(const [x,expected] of [[lo,f.min],[hi,f.max],[min,f.min],[max,f.max]]){
+   assert.deepEqual(inputValue(f,k,x),{value:expected,limited:x<lo||x>hi});
+  }
+  for(const x of [NaN,Infinity,-Infinity,min-.0001,max+.0001])assert.equal(inputValue(f,k,x),null);
+  assert.equal(inputValue(f,1,f.max+.0001),null);
+  assert.equal(inputValue(f,1,f.min-.0001),null);
+  for(const x of [lo+.0001,hi-.0001]){
+   const r=inputValue(f,k,x);assert.equal(r.value,x*k);assert.equal(r.limited,false);
+  }
+ }
+ const f=fields.find(f=>f.id==='prox');
+ assert.equal(inputValue(f,HG,29.42).value,29.42*HG);
+ assert.equal(inputValue(f,HG,29.4223).value,29.4223*HG);
+ assert.deepEqual(inputValue(f,HG,29.43),{value:40,limited:true});
+ assert.equal(inputValue(f,HG,29.44),null);
+ assert.deepEqual(inputValue(f,HG,-14.72),{value:-20,limited:true});
+ assert.equal(inputValue(f,HG,-14.73),null);
+});
+test('A zero-length tube is rejected and a positive local margin cannot create net drive',()=>{
+ assert.throws(()=>check({len:0,extra:0}),/Invalid len/);
+ for(const dist of [5,10]){
+  for(const position of [0,50,100]){
+   const m=check({asd:true,dist,position,tissue:0});
+   assert.ok(m.margin>0&&m.net<=0);assert.equal(m.flow,0);assert.equal(m.free,0);
+   assert.ok(m.total>0&&Number.isFinite(m.total));
+  }
+ }
+});
+test('Angle sweep resolves net, ASD closure and cap crossings inside a restricted angular range',()=>withChart(({draw,curveRows,imageString})=>{
+ const p=plots[0],angle=u=>Math.asin(u)*180/Math.PI;
+ const pair=[{...base,angle:45,prox:5-30*.43},{...base,angle:55,asd:true,position:20,tissue:-4}];
+ try{
+  plots[0]={...p,from:15,to:75};
+  for(const d of [1,HG]){
+   assert.ok(draw(pair,0,d===1?'cmH₂O':'mmHg',d,[true,true]));
+   const rows=curveRows().slice(1);
+   assert.equal(rows[0][0],15);assert.equal(rows.at(-1)[0],75);
+   // D_A = 30(sin θ − 0.43), M_B = 9 − 10 sin θ, M_B − 0.2 D_B = 8 − 16 sin θ.
+   for(const u of [.43,.9,.5])assert.ok(rows.some(r=>Math.abs(r[0]-angle(u))<1e-7));
+   assert.ok(rows.every(r=>r.slice(0,5).every(Number.isFinite)));
+   assert.doesNotMatch(imageString(),/NaN|Infinity|undefined/);
+  }
+  const root=33.1267,radians=Math.PI/180;
+  const shifted={...base,angle:45,offset:30,prox:5-50*Math.sin(root*radians)+20*Math.sin((root+30)*radians)};
+  assert.ok(draw([shifted,pair[1]],0,'cmH₂O',1,[true,true]));
+  assert.ok(curveRows().slice(1).some(r=>Math.abs(r[0]-root)<1e-7));
+ }finally{plots[0]=p}
+}));
+test('Two inline SVG exports use disjoint IDs and resolve every fill locally without changing the live graph',()=>withChart(({draw,imageString},get)=>{
+ assert.ok(draw(cases[0].states,0,'cmH₂O',1,[true,true]));
+ const before=get('#svg').innerHTML;
+ const seen=new Set();
+ for(let i=0;i<2;i++){
+  const svg=imageString();
+  const ids=Array.from(svg.matchAll(/\bid="([^"]+)"/g),m=>m[1]);
+  const refs=Array.from(svg.matchAll(/url\(#([^)]+)\)/g),m=>m[1]);
+  assert.equal(ids.length,3);assert.equal(refs.length,2);
+  for(const id of ids){assert.ok(!seen.has(id));seen.add(id)}
+  for(const ref of refs)assert.ok(ids.includes(ref));
+  assert.doesNotMatch(svg,/id="(?:area[01]|crosshair)"|url\(#area/);
+ }
+ assert.equal(get('#svg').innerHTML,before);
+ assert.ok(before.includes('id="crosshair"'));
 }));

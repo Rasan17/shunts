@@ -73,7 +73,7 @@ export function draw(states,index,unit,divisor,visible){
  if(!usable(min,max)){min=lo;max=hi}
  const pointActive=states.map(s=>s.asd||!['position','tissue'].includes(p.key));
  const coords=new Set(Array.from({length:241},(_,i)=>i===240?max:min+(max-min)*i/240));
- const add=x=>{if(x>=min&&x<=max)coords.add(x)};
+ const add=x=>{if(Number.isFinite(x)&&x>=min&&x<=max)coords.add(x)};
  states.forEach((s,i)=>{
   if(pointActive[i])add(xs[i]);
   // Include alignment extrema even when they fall between the regular ticks.
@@ -269,6 +269,14 @@ export function curveRows(){
  });
  return [header,...rows];
 }
+// Inline SVGs share one document namespace. Scope definitions and references
+// in the exported copy only, leaving the interactive graph's IDs unchanged.
+let exportCount=0;
+function exportMarkup(markup){
+ const salt=Array.from(crypto.getRandomValues(new Uint32Array(3)),n=>n.toString(36)).join('-');
+ const prefix='shuntlab-'+salt+'-'+(++exportCount)+'-';
+ return markup.replace(/(id="|url\(#)(area[0-9]+|crosshair)\b/g,'$1'+prefix+'$2');
+}
 export function imageString(){
  if(!context)return null;
  clear();
@@ -296,7 +304,7 @@ export function imageString(){
  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+(end+66)+'" font-family="Arial,sans-serif"><rect width="100%" height="100%" fill="white"/>'+
  '<text x="20" y="27" font-size="16" fill="#132740" font-weight="bold">'+escapeXML(release+' · '+ylabel+' vs '+xlabel)+'</text>'+
  colors.map((c,i)=>visible[i]?'<text x="'+(20+i*144)+'" y="53" fill="'+c+'" font-size="14">Configuration '+(i?'B':'A')+'</text>':'').join('')+
- '<g transform="translate('+(width-w)/2+' 65)">'+svg.innerHTML+'</g>'+
+ '<g transform="translate('+(width-w)/2+' 65)">'+exportMarkup(svg.innerHTML)+'</g>'+
  lines.map((t,i)=>line(h+89+17*i,t)).join('')+
  line(end,'Idealised steady-state model · Educational use only')+
  line(end+20,'Developed with Dr Ganesalingam Narenthiran','#26506a')+line(end+40,creditLine)+'</svg>';

@@ -1,4 +1,4 @@
-# ShuntLab 1.1.1
+# ShuntLab 1.1.2
 
 An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrodynamics, developed with **Dr Ganesalingam Narenthiran** · [g_narenthiran@hotmail.com](mailto:g_narenthiran@hotmail.com) · 13 December 2026
 
@@ -9,6 +9,12 @@ An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrody
 For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, interactive graphs, twelve worked examples and ten references. No installation or internet connection is required.
 
 Choose **Load scenario → Flat vs upright** to see how a 50 cm vertical drop and a 20 cmH₂O gravitational threshold change the driving pressure. Edit configurations A and B independently. Select a graph axis to vary one parameter while the others stay fixed. The markers indicate the values selected in the controls. Export the results and curve data as CSV or the chart as SVG.
+
+## Version 1.1.2
+
+Pressure and resistance entries in mmHg now accept the full converted range. For example, 29.4223 mmHg is a valid proximal pressure. Entering 29.43 caps the setting at exactly 40 cmH₂O and displays a notice. This allowance extends only to the next hundredth beyond a converted boundary. A larger error or Escape restores the value from before the edit. Home and End on a slider select the exact limits.
+
+Each SVG export has unique identifiers for inline use. Tests cover restricted angle sweeps, valve offset, diaphragm transitions and input bounds. The solver still rejects zero-length tubes, and now also checks total resistance before division. The hydrodynamic equations and all 12 worked examples are unchanged.
 
 ## Version 1.1.1
 

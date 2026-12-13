@@ -1,6 +1,6 @@
 // Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 export const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-export const release='ShuntLab 1.1.1';
+export const release='ShuntLab 1.1.2';
 export function display(x,d=2){
  return (Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d)).replaceAll('-','−');
 }
@@ -39,6 +39,18 @@ export const fields = [
  ['position','ASD position','%',0,100,1,'Distance along the tubing from inlet (0%) to outlet (100%). The same fraction of the vertical drop and tube resistance occurs before the diaphragm. The valves are upstream.'],
  ['tissue','External pressure','P',-5,25,.1,'Pressure outside the diaphragm, relative to the same reference as the tips. The example value is illustrative. This idealised device limits flow to maintain its inlet at or above this pressure.']
 ].map(([id,label,unit,min,max,step,help])=>({id,label,unit,min,max,step,help}));
+// Physical bounds are exact in base units. In converted fields accept the
+// adjacent outward hundredth for typing only, never as a physical setting.
+export function inputRange(f,k){
+ const lo=f.min/k,hi=f.max/k;
+ return {lo,hi,min:k===1?lo:Math.floor(lo*100)/100,max:k===1?hi:Math.ceil(hi*100)/100};
+}
+export function inputValue(f,k,x){
+ const {lo,hi,min,max}=inputRange(f,k);
+ if(!Number.isFinite(x)||x<min||x>max)return null;
+ const value=x<=lo?f.min:x>=hi?f.max:Math.max(f.min,Math.min(f.max,x*k));
+ return {value,limited:x<lo||x>hi};
+}
 const snap=v=>Math.abs(v)<1e-10?0:v;
 // The interface enforces these bounds, but callers may also use the module directly.
 function validate(s){
@@ -55,6 +67,8 @@ export function simulate(s){
  const rSI=128*viscosity*length/(Math.PI*diameter**4);
  const tube=rSI*1e-6/(60*PA_CM);
  const total=tube+s.extra;
+ // Invalid resistance is an input/model error, never a closed-valve result.
+ if(!Number.isFinite(total)||total<=0)throw new RangeError('Total resistance must be finite and positive.');
  const tilt=Math.sin(s.angle*Math.PI/180);
  const height=s.linked?s.span*tilt:s.height;
  // Huang et al. [6] give a sine projection on 0..180 degrees, with no
