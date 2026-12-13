@@ -6,7 +6,7 @@ import {Script} from 'node:vm';
 const read=name=>readFileSync(name,'utf8');
 writeFileSync('CSF-Shunt-Hydrodynamics.ris',ris());
 let js='"use strict";\n';
-for(const name of ['model','icons','references','plot','reading','course','trends','devices','app']){
+for(const name of ['model','icons','terms','references','course','plot','reading','trends','devices','app']){
  let code=read(name+'.js');
  const exports=[...code.matchAll(/^export (?:function|const) (\w+)/gm)].map(m=>m[1]);
  if(name==='model')exports.push('PA_HG','HG');
@@ -19,7 +19,7 @@ const logo='data:image/svg+xml;base64,'+Buffer.from(read('logo.svg')).toString('
 // Pin the hosted scripts, their imports and the download to the same release.
 // A browser may otherwise reuse the last release after a new deployment.
 const version=release.split(' ')[1];
-const modules=['model','icons','references','plot','reading','course','trends','devices'];
+const modules=['model','icons','terms','references','course','plot','reading','trends','devices'];
 const imports=Object.fromEntries(modules.map(name=>['./'+name+'.js','./'+name+'.js?v='+version]));
 const scripts='<script type="importmap">'+JSON.stringify({imports})+'</script>\n'+
  '<script type="module" src="app.js?v='+version+'"></script>';

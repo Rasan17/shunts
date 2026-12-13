@@ -33,8 +33,8 @@ test('One cmH2O min/mL extra valve resistance and dissipative pressure balance',
  let s=check({extra:1});near(s.flow,2.08113857687);near(s.tubeLoss+s.valveLoss,5);
  near(check({extra:1,open:20}).valveLoss,0);
 });
-test('All nineteen paired worked examples, both configurations',()=>{
- const numbers=[[3.564984,1.719224],[3.564984,24.954885],[39.214819,24.954885],[0,.712997],[3.564984,1.782492],[3.564984,2.081139],[14.259934,22.089181],[0,17.824918],[24.954885,17.824918],[24.954885,14.259934],[3.564984,0],[2.376656,1.146150],[2.138990,2.138990],[2.138990,0],[1.425993,0],[1.425993,0],[0,1.088772],[26.865354,25.171525],[.224029,1.608029]];
+test('Fixed-pressure starting values for all twenty comparisons',()=>{
+ const numbers=[[3.564984,1.719224],[3.564984,24.954885],[39.214819,24.954885],[0,.712997],[3.564984,1.782492],[3.564984,2.081139],[14.259934,22.089181],[0,17.824918],[24.954885,17.824918],[24.954885,14.259934],[3.564984,0],[2.376656,1.146150],[2.138990,2.138990],[2.138990,0],[1.425993,0],[1.425993,0],[0,1.088772],[26.865354,25.171525],[.224029,1.608029],[1.425993,0]];
  assert.equal(cases.length,numbers.length);
  cases.forEach((c,i)=>c.states.forEach((s,j)=>near(simulate(s).flow,numbers[i][j],.000001)));
 });
@@ -253,7 +253,7 @@ test('Charts guard missing geometry, preserve operating points, split jumps and 
   assert.match(imageString(),/mmHg/);
 }));
 test('Each scenario declares its own unique plot match and control pane',()=>{
- const original=[5,0,0,1,6,1,0,3,0,0,4,14,17,19,0,24,4,4,27];
+ const original=[5,0,0,1,6,1,0,3,0,0,4,14,17,19,0,24,4,4,27,19];
  assert.equal(new Set(plots.map(p=>p.id)).size,plots.length);
  cases.forEach((c,i)=>{
   assert.equal(c.plot,plots[original[i]].id);
@@ -394,7 +394,7 @@ test('The hosted page, imported modules and standalone download identify the sam
  assert.ok(page.includes('href="ShuntLab-Offline.html?v='+version+'"'));
  assert.ok(page.includes('src="app.js?v='+version+'"'));
  const {imports}=JSON.parse(page.match(/<script type="importmap">(.+?)<\/script>/)[1]);
- for(const name of ['model','icons','references','plot','reading','course','trends','devices']){
+ for(const name of ['model','icons','terms','references','plot','reading','course','trends','devices']){
   const path='./'+name+'.js';
   assert.equal(imports[path],path+'?v='+version);
  }
@@ -1277,7 +1277,7 @@ test('Initial ICP override and automatic rest link work with both BMI methods in
  }
 });
 test('BMI curves and SVG describe the selected method and honour unit conversion',()=>withChart(({draw,curveRows,imageString})=>{
- const pair=cases.at(-1).states;
+ const pair=cases.find(c=>c.plot==='bmi:distal').states;
  for(const index of [27,19,0,17])for(const factor of [1,HG]){
   assert.ok(draw(pair,index,factor===1?'cmH₂O':'mmHg',factor,[true,true]));
   const [header,...rows]=curveRows(),svg=imageString();
@@ -1302,3 +1302,151 @@ test('Cobb bladder comparators use the displayed unit and never change upper or 
  near(r.upper[0],4.7446899);near(r.upper[1],4.7446899);near(r.tip[1],14.7446899);
  assert.deepEqual(r.bladder,measure.bladder);
 });
+
+import {bmiResponse} from './course.js';
+test('Dynamic BMI example agrees with two independent mass balance calculations and opening time',()=>{
+ const [a,b]=cases.find(c=>c.dynamic).states;
+ const R=1.40253102583;
+ const first=bmiResponse(a);
+ near(first.flow,2/(15+R));near(first.proximal,10+R*first.flow);
+ near(first.native,.33-first.flow);near(first.storage,0);
+ const threshold=5+5+.31*HG*10,opens=(threshold-12)/.33;
+ near(bmiResponse(b,0).flow,0);near(bmiResponse(b,5).proximal,13.65);
+ near(bmiResponse(b,opens-.00001).flow,0);
+ near(bmiResponse(b,10).flow,.33*(1-Math.exp(-(10-opens)/R)));
+ near(bmiResponse(b).proximal,threshold+.33*R);near(bmiResponse(b).flow,.33);
+ near(bmiResponse({...b,compliance:2},10).flow,0);
+ near(bmiResponse({...b,compliance:2}).proximal,bmiResponse(b).proximal);
+ near(bmiResponse({...b,compliance:2}).volume,120+2*(bmiResponse(b).proximal-12));
+ near(bmiResponse({...a,bmi:35}).flow,0);near(bmiResponse({...a,bmi:35}).proximal,12);
+});
+test('The dynamic BMI limit is distinct from a long finite run and preserves initial valve history',()=>{
+ const s={...base,vp:true,shuntOn:false,sinus:0,compliance:50,rout:500,icp0:0};
+ near(bmiResponse(s).proximal,165);
+ near(bmiResponse(s,240).proximal,165*(1-Math.exp(-240/25000)));
+ const gap={...base,vp:true,splitClose:true,icp0:9,sinus:4.05,close0:3};
+ near(bmiResponse(gap).flow,0);near(bmiResponse(gap).proximal,9);
+ near(bmiResponse({...gap,priorOpen:true}).flow,1/(15+simulate(gap).total));
+ near(bmiResponse({...gap,priorOpen:true}).storage,0);
+ const noOut={...s,nativeOn:false};
+ assert.equal(bmiResponse(noOut).status,'Unbounded');near(bmiResponse(noOut,20).proximal,.132);
+ near(bmiResponse({...noOut,production:0}).proximal,0);
+ const depleted={...base,vp:true,volume:.1,icp0:22};
+ assert.equal(bmiResponse(depleted).status,'Depleted');
+ assert.equal(bmiResponse(depleted,20).status,'Depleted');
+ near(bmiResponse(depleted,0).volume,.1);
+ for(const time of [-1,NaN,Infinity,241,'5'])assert.throws(()=>bmiResponse(s,time));
+ assert.throws(()=>bmiResponse({...s,shuntOn:true,splitClose:true,close0:7}));
+});
+test('Dynamic BMI uses the resting boundary, independent of strain and pulse, and handles the ideal diaphragm',()=>{
+ const s={...base,vp:true,angle:90,position:0,extra:0,asd:true,tissue:0,g90:0,icp90:6,nativeOn:false};
+ const x=bmiResponse(s);
+ assert.equal(x.status,'ASD balance');near(x.flow,.33);near(x.proximal,5);
+ for(const iapMode of ['custom','regression'])for(const minutes of [0,.01,30,null]){
+  const v={...s,iapMode,bmi:33,pelvis:true,followICP:false,initial:13};
+  assert.deepEqual(bmiResponse({...v,vals:true,pulse:true},minutes),bmiResponse(v,minutes));
+ }
+});
+test('Dynamic BMI agrees with full time series and a separate pressure-root calculation in 1000 trials',()=>{
+ let seed=1777;
+ const u=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ for(let i=0;i<1000;i++){
+  const s={...base,vp:true,angle:90*u(),pelvis:u()>.5,bmi:15+40*u(),iapMode:u()>.5?'custom':'regression',
+   production:.05+u(),compliance:.01+5*u(),rout:.5+40*u(),sinusLinked:u()>.5,volume:1000,asd:u()>.5,
+   position:5+90*u(),extra:3*u(),gravityAfter:u()>.5,nativeOn:u()>.3,shuntOn:true,mu:.5+u(),
+   dia:.7+u(),independentDrop:true,dropShare:100*u(),pulse:u()>.5,vals:u()>.5};
+  const t=.1+239.9*u(),at=bmiResponse(s,t),ref=solveCourse(s,t).last;
+  near(at.proximal,ref.p);near(at.flow,ref.flow);near(at.native,ref.native);near(at.volume,ref.volume);
+  const eq=bmiResponse(s);
+  assert.equal(eq.reason,'');
+  // Solve the continuous monotone law at imposed ICP by bisection, without
+  // calling any time solver or sharing the branch conductance calculation.
+  const sinus=s.sinusLinked?7.05-22*Math.sin(s.angle*Math.PI/180):5;
+  let lo=-500,hi=500;
+  for(let j=0;j<55;j++){
+   const p=(lo+hi)/2;
+   const q=simulate({...s,vals:false,pulse:false,probe:{key:'prox',x:p}}).flow;
+   if(q+(s.nativeOn?Math.max(0,p-sinus)/s.rout:0)<s.production)lo=p;else hi=p;
+  }
+  near(eq.proximal,(lo+hi)/2,1e-7);near(eq.storage,0,1e-8);
+ }
+});
+test('Dynamic BMI graph, units and CSV track selected points, disabled settings, gaps and fixed-mode recovery',()=>withChart(({draw,curveRows,imageString},get)=>{
+ const pair=cases.find(c=>c.dynamic).states;
+ for(const metric of ['flow','proximal','native','volume'])for(const minutes of [null,0,5,10])for(const d of [1,HG]){
+  const mode={metric,minutes},unit=d===1?'cmH₂O':'mmHg';
+  assert.ok(draw(pair,19,unit,d,[true,true],mode));
+  const [header,...rows]=curveRows();
+  assert.ok(rows.every(row=>row.length===header.length));
+  for(const [i,s] of pair.entries()){
+   const row=rows.find(z=>z[0]===s.bmi),m=bmiResponse(s,minutes);
+   near(row[i+1],m[metric]/(metric==='proximal'?d:1));
+   near(row[header.indexOf('AB'[i]+' ICP ('+unit+')')],m.proximal/d);
+   near(row[header.indexOf('AB'[i]+' Storage rate (mL/min)')],m.storage);
+  }
+  assert.match(imageString(),/Dynamic ICP/);assert.doesNotMatch(imageString(),/NaN|Infinity|undefined/);
+  if(minutes===10&&metric==='flow'){
+   const kink=25+(.33*10+2)/(.31*HG);
+   assert.ok(rows.some(row=>Math.abs(row[0]-kink)<1e-6));
+  }
+ }
+ const view={minutes:null,metric:'flow'};
+ for(const a of [{...pair[0],volume:.5},{...pair[1],shuntOn:false},{...base},{...pair[0],splitClose:true,close0:7}]){
+  assert.ok(draw([a,pair[1]],19,'cmH₂O',1,[true,true],view));
+  const [header,...rows]=curveRows();
+  assert.ok(rows.some(r=>r[1]===''&&r[6]));
+  assert.ok(rows.every(r=>r.length===header.length&&Number.isFinite(r[2])));
+  assert.doesNotMatch(get('#svg').innerHTML,/NaN|Infinity|undefined/);
+ }
+ assert.ok(draw(pair,19,'cmH₂O',1,[true,true]));
+ near(curveRows().find(row=>row[0]===25)[1],simulate(pair[0]).flow);
+}));
+test('Approaching opening asymptotically from below never flips a hysteretic valve at equality',()=>{
+ for(const icp0 of [0,10,11.99,11.999,11.999999]){
+  const s={...base,vp:true,icp0,open:7,splitClose:true,close0:5,sinusLinked:true,compliance:.01};
+  const settled=bmiResponse(s),run=solveCourse(s,240);
+  near(settled.proximal,12);near(settled.flow,0);
+  assert.equal(settled.status,'Closed');assert.equal(run.events.length,0);
+  assert.ok(bmiResponse({...s,open:6.99999}).flow>.12);
+  const crossing=solveCourse({...s,open:6.99999},240);
+  if(icp0<11.99999)assert.equal(crossing.events[0].kind,'Opened');
+  else assert.equal(crossing.start.status,'Open');
+ }
+});
+test('The pressure and pressure head graphs explain the correct boundary and threshold',()=>withChart(({draw,imageString})=>{
+ const a=cases[12].states[0];
+ near(simulate(a).proximal,-10);near(simulate(a).head,28);near(simulate(a).net,3);
+ draw([a,base],1,'cmH₂O',1,[true,true]);
+ assert.match(imageString(),/ventricular ICP/);
+ draw([a,base],22,'cmH₂O',1,[true,true]);
+ assert.match(imageString(),/Pressure head = inlet pressure/);
+}));
+
+import {termButton,definition} from './terms.js';
+test('All simulator axes, dynamic measures, comparison terms and time controls have accessible definitions',()=>{
+ const labels=[...plots.map(p=>p.label),'Current proximal pressure','Pressure including height','Current distal pressure','Combined opening threshold','Open resistance','Shunt flow','ICP','Native absorption','CSF volume','Equilibrium ICP','Initial ICP','Storage rate','Valve state','Compliance','Outflow resistance','Residual','Sinus pressure','Duration','Pressure head','B − A','Model − source','Valve pressure','Applied pressure','Unit inclination'];
+ const app=fs.readFileSync(new URL('./app.js',import.meta.url),'utf8');
+ const table=app.slice(app.indexOf(' const output=['),app.indexOf(' return {input,output}'));
+ for(const match of table.matchAll(/\['([^']+)',(?:unit|'[^']*'|resUnit\(\)),'\w+',(1|factor)\]/g))labels.push(match[1]);
+ assert.ok(labels.length>90);
+ for(const label of new Set(labels)){
+  const h=definition(label);
+  assert.ok(h&&h.meaning.length>30,label);
+  const html=termButton(label,'cmH₂O');
+  assert.match(html,/aria-haspopup="dialog"/);assert.match(html,/aria-label="About /);
+  assert.match(html,/class="ico i-info"/);
+ }
+ assert.equal(termButton('missing'),'');
+ assert.match(definition('Proximal pressure').meaning,/ventricular/);
+ assert.match(definition('Pressure head').formula,/ρgh − distal/);
+ assert.equal(definition('Pressure head'),definition('Pressure including height'));
+ assert.match(definition('Pressure head').note,/28 cmH₂O/);
+ assert.match(definition('Pressure head').note,/3 cmH₂O/);
+});
+test('Informational controls do not enter exported charts or data',()=>withChart(({draw,imageString,curveRows})=>{
+ for(const idx of [1,22,19]){
+  draw(cases.at(-1).states,idx,'cmH₂O',1,[true,true],idx===19?{metric:'flow',minutes:5}:null);
+  assert.doesNotMatch(imageString(),/term-info|data-term=|<button/);
+  assert.doesNotMatch(JSON.stringify(curveRows()),/term-info|data-term=|<button/);
+ }
+}));

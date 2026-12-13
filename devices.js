@@ -1,3 +1,4 @@
+import {termButton} from './terms.js';
 import {base,devices,profile,simulate,release} from './model.js';
 
 // Original plots of a few source anchors. All source comparisons retain
@@ -129,10 +130,11 @@ export function mountBench(host,download){
   const c=study;
   el('benchTitle').textContent=(useState?'From '+letter+' · ':m==='flow'?'Example using R from '+letter+' · ':'Reference only · ')+c.name;
   el('benchLegend').innerHTML='<span>Model</span><span>'+c.label+'</span>';
-  el('studyChart').innerHTML='<b>'+c.y+'</b>'+chart(c,host.clientWidth<485);
+  const info=axis=>termButton(axis.split(' (')[0],axis.split('(')[1].slice(0,-1));
+  el('studyChart').innerHTML='<b>'+c.y+info(c.y)+'</b>'+chart(c,host.clientWidth<485);
   el('benchNoteText').innerHTML=c.text+' '+link(c.url,c.source);
   const diff=p=>num(p.y-p.lo);
-  el('studyRows').innerHTML='<table><thead><tr><th>'+c.x+'</th><th>Model</th><th>Source</th><th>Model − source</th></tr></thead><tbody>'+
+  el('studyRows').innerHTML='<table><thead><tr><th>'+c.x+info(c.x)+'</th><th>Model'+termButton('Model')+'</th><th>Source'+termButton('Source')+'</th><th>Model − source'+termButton('Model − source')+'</th></tr></thead><tbody>'+
    c.points.map(p=>'<tr><td>'+p.x+'</td><td>'+num(p.y)+'</td><td>'+p.lo+(p.hi===p.lo?'':'–'+p.hi)+'</td><td>'+(p.hi===p.lo?diff(p):num(p.y-p.hi)+' to '+diff(p))+'</td></tr>').join('')+'</tbody></table><p class="hint">All outputs in '+c.y.split('(')[1].slice(0,-1)+'. '+(m==='angle'?'Differences from the sketch are approximate.':'')+'</p>';
  }
  function options(prefer){

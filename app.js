@@ -1,6 +1,7 @@
+import {definition,termButton} from './terms.js';
 import {mountBench} from './devices.js';
 import {iapPostures,usesRegression,iapLabel,devices,controlRangeFor,profile,configure,permittedAxis,activation,HG,cases,fields,parameters,vpFields,vpActive,motionFields,motionActive,beatSummary,flowScales,simulate,plots,display,flags,geometryWarning,release,inputRange,inputValue,inputText,roundingRisk} from './model.js';
-import {courseDefaults,limits} from './course.js';
+import {courseDefaults,limits,bmiResponse} from './course.js';
 import {createTrends} from './trends.js';
 import {ris,refs} from './references.js';
 import {draw,curveRows,imageString} from './plot.js';
@@ -26,6 +27,27 @@ function toast(content,delay=3400){
 function show(title,html){
  $('#modalTitle').textContent=title;$('#modalBody').innerHTML=html;modal.showModal();
 }
+function explainTerm(el){
+ const term=definition(el.dataset.term);
+ if(!term)return;
+ show(term.title,'');
+ const box=$('#modalBody');
+ const line=(content,style='')=>{
+  const p=document.createElement('p');p.className=style;p.textContent=content;box.append(p);
+ };
+ line(term.meaning);
+ if(term.formula)line(term.formula,'math');
+ if(term.note)line(term.note);
+ const units=el.dataset.units;
+ if(units&&!units.includes('='))line('Displayed in '+units+'.','note');
+ if(['Proximal pressure','Distal pressure','Pressure head','Net driving pressure'].includes(term.title)){
+  const m=simulate(states[active]),v=x=>fmt(x/factor);
+  const signed=x=>x<0?'('+v(x)+')':v(x);
+  line('Configuration '+letter(active)+' · Instantaneous pressure balance','term-example');
+  line('Inlet '+v(m.proximal)+' + hydrostatic '+signed(m.height)+' − outlet '+signed(m.distal)+' = '+v(m.head)+' '+unit+' pressure head.');
+  line('Subtract the '+v(m.threshold)+' '+unit+' opening threshold to leave '+v(m.net)+' '+unit+' before any anti-siphon effect.');
+ }
+}
 function risFallback(){
  $('#toast').hidden=true;
  show('RIS bibliography','<p>'+refs.length+' journal articles for Zotero. Choose <strong>File → Import… → A file</strong> to open the downloaded RIS. Alternatively, copy the records below and use <strong>File → Import from Clipboard</strong>.</p><textarea aria-label="RIS records" spellcheck="false" readonly></textarea><div class="actions"><button class="button primary" id="copyRIS">'+icon('copy')+'Copy RIS</button><a class="button" href="CSF-Shunt-Hydrodynamics.ris" download>'+icon('download')+'Save RIS file</a></div><p id="copied" role="status" class="note"></p>');
@@ -40,6 +62,7 @@ function risFallback(){
 $('#close').onclick=()=>modal.close();
 modal.addEventListener('click',e=>{if(e.target===modal){let r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}});
 all('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon));
+for(const el of all('[data-definition]'))el.outerHTML=termButton(el.dataset.definition);
 buildReading();
 // Pin all hosted RIS downloads to the current version. Offline links use #ris.
 function versionRIS(){
@@ -73,7 +96,7 @@ $('#linked').onchange=e=>{
 $('#distLinked').onchange=e=>{states[active].distLinked=e.target.checked;render()};
 for(const key of ['vp','bmiOn','vals','pulse','retro'])get(key).onchange=e=>{
  states[active][key]=e.target.checked;
- if(key==='vp'&&e.target.checked)plot=0;
+ if(key==='vp'&&e.target.checked&&plots[plot].key!=='bmi')plot=0;
  if(key==='pulse'){
   if(e.target.checked)plot=23;
   else if(plots[plot].key==='time'&&!states.some(s=>s.pulse))plot=0;
@@ -107,7 +130,7 @@ $('#quickASD').onclick=()=>{
  if(states[active].asd)$('#asdControls').scrollIntoView({block:'nearest'});
 };
 $('#scenarios').innerHTML='<div class="menu-label">Replace both configurations</div>'+cases.map((c,i)=>'<button data-scenario="'+i+'">'+c.title+'<small>'+c.subtitle+'</small></button>').join('');
-$('#morePlots').innerHTML=plots.map((p,i)=>i<4?'':'<button data-plot="'+i+'">'+(p.y==='flow'?'Flow vs '+p.label.toLowerCase():p.short)+'</button>').join('');
+$('#morePlots').innerHTML='<button data-bmi-open>Dynamic ICP vs BMI</button>'+plots.map((p,i)=>i<4?'':'<button data-plot="'+i+'">'+(p.y==='flow'?'Flow vs '+p.label.toLowerCase():p.short)+'</button>').join('');
 const controlRange=f=>controlRangeFor(states[active],f);
 function rangeText(f){
  f=controlRange(f);
@@ -248,6 +271,82 @@ function syncProfile(){
   el.value=current;
  }
 }
+// BMI graph mode belongs to the comparison, not to the IAP method.
+// The time-course tab owns all physical parameters in states[A/B].
+const bmiPlot=plots.findIndex(p=>p.id==='bmi:flow');
+const bmiView={dynamic:false,metric:'flow',timed:false,minutes:30};
+const inDynamic=()=>plot===bmiPlot&&bmiView.dynamic;
+const dynamicMode=()=>inDynamic()?{minutes:bmiView.timed?bmiView.minutes:null,metric:bmiView.metric}:null;
+const toChart=()=>$('#chartPanel').scrollIntoView({block:'start'});
+function bmiControls(){
+ const mode=dynamicMode();
+ $('#bmiPanel').hidden=plot!==bmiPlot;
+ $('#tc-backBMI').hidden=!mode;
+ $('#simulator').classList.toggle('show-dynamic',!!mode);
+ for(const b of all('[data-bmi-open]'))b.setAttribute('aria-pressed',!!mode&&mode.metric==='proximal');
+ if(plot!==bmiPlot){$('#bmiReadout').hidden=true;return}
+ for(const b of all('[data-mode]'))b.setAttribute('aria-pressed',(b.dataset.mode==='dynamic')===!!mode);
+ $('#bmiDynamic').hidden=$('#bmiMetricBox').hidden=$('#bmiReadout').hidden=!mode;
+ $('#fixedHint').hidden=!!mode;
+ $('#bmiEnable').hidden=states.every(s=>s.vp&&s.bmiOn);
+ for(const b of all('[data-bmi-enable]')){
+  const s=states[+b.dataset.bmiEnable];
+  b.hidden=s.vp&&s.bmiOn;
+ }
+ if(!mode)return;
+ $('#bmiEdit').textContent='Edit CSF settings for '+letter(active);
+ $('#bmiMetric').value=mode.metric;
+ for(const b of all('[data-horizon]'))b.setAttribute('aria-pressed',(b.dataset.horizon==='time')===bmiView.timed);
+ $('#bmiTimer').hidden=!bmiView.timed;
+ $('#bmiRange').value=bmiView.minutes;
+ $('#bmiRange').style.setProperty('--pos',bmiView.minutes/240*100+'%');
+ if(document.activeElement!==$('#bmiMinutes'))$('#bmiMinutes').value=bmiView.minutes;
+ $('#bmiGuide').textContent=mode.minutes===null?
+ 'At equilibrium, production equals native absorption plus shunt flow. Choose At time to explore how compliance affects the approach to balance.':
+ 'Each run starts at the initial ICP set in ICP & volume. Positive storage raises ICP, and negative storage lowers it.';
+ const labels=['Initial ICP ('+unit+')',(bmiView.timed?'ICP at '+bmiView.minutes+' min':'Equilibrium ICP')+' ('+unit+')','Shunt flow (mL/min)','Native absorption (mL/min)','Production (mL/min)','Storage rate (mL/min)','CSF volume (mL)','Native absorption','Valve state'];
+ const help=['Initial ICP',bmiView.timed?'ICP':'Equilibrium ICP','Shunt flow','Native absorption','Production','Storage rate','CSF volume','Native absorption','Valve state'];
+ const values=[],messages=[];
+ states.forEach((s,i)=>{
+  if(!visible[i]||!s.vp||!s.bmiOn)return;
+  try{
+   const m=bmiResponse(s,mode.minutes);
+   if(m.reason){messages.push(letter(i)+' · '+m.reason);return}
+   values.push({id:letter(i),bmi:s.bmi,cells:[fmt(m.P0/factor),fmt(m.proximal/factor),fmt(m.flow,3),fmt(m.native,3),fmt(m.production,3),Math.abs(m.storage)<1e-9?'0.000':fmt(m.storage,3),fmt(m.volume),s.nativeOn?'On':'Off',m.status]});
+  }catch(e){messages.push(letter(i)+' · '+e.message)}
+ });
+ const table=values.length?'<table><thead><tr><th scope="col">Selected BMI'+termButton('BMI','kg/m²')+'</th>'+values.map(v=>'<th scope="col">'+v.id+' · '+v.bmi+'</th>').join('')+'</tr></thead><tbody>'+labels.map((text,j)=>'<tr'+([1,2].includes(j)?' class="bmi-key"':'')+'><th scope="row">'+text+termButton(help[j],text.match(/\(([^)]+)\)$/)?.[1]||'')+'</th>'+values.map(v=>'<td>'+v.cells[j]+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'';
+ $('#bmiReadout').innerHTML=table+messages.map(msg=>'<p class="hint">'+msg+'</p>').join('')+
+ '<p class="hint">These results use the settings in <a href="#course">ICP &amp; volume</a>. Other simulator panels show instantaneous values at the imposed pressures.</p>';
+}
+$('#bmiMetric').onchange=e=>{bmiView.metric=e.target.value;chart()};
+$('#bmiRange').oninput=e=>{bmiView.minutes=e.target.valueAsNumber;chart()};
+$('#bmiMinutes').onchange=e=>{
+ const x=e.target.valueAsNumber;
+ if(!Number.isFinite(x)||x<0||x>240){e.target.value=bmiView.minutes;return toast('Enter a time between 0 and 240 minutes.')}
+ bmiView.minutes=x;chart();
+};
+$('#bmiMinutes').onkeydown=e=>{if(e.key==='Enter')e.target.blur();if(e.key==='Escape'){e.target.value=bmiView.minutes;e.target.blur()}};
+// Native buttons sit outside the SVG, so exports stay free of controls.
+function axisHelp(p,mode){
+ const box=$('#axisHelp'),graph=$('#graph'),x=$('#svg [data-axis="x"]'),y=$('#svg [data-axis="y"]');
+ if(!x||!y){box.replaceChildren();delete box.dataset.last;return}
+ const output=mode?{flow:'Shunt flow',proximal:'ICP',native:'Native absorption',volume:'CSF volume'}[mode.metric]:
+  {flow:'Flow rate',threshold:'Combined opening threshold',distal:'Distal pressure',proximal:'Proximal pressure',head:'Pressure head',total:'Open resistance'}[p.y];
+ const info=(name,node)=>termButton(name,node.textContent.match(/\(([^)]+)\)$/)?.[1]||'');
+ const html=info(p.label,x)+info(output,y);
+ const key=JSON.stringify([p.label,output,x.textContent,y.textContent]);
+ if(box.dataset.last!==key){box.innerHTML=html;box.dataset.last=key}
+ const [bx,by]=box.children;
+ if(!bx||!by)return;
+ const r=graph.getBoundingClientRect(),xr=x.getBoundingClientRect(),yr=y.getBoundingClientRect();
+ const place=(el,left,top)=>{
+  el.style.left=Math.max(0,Math.min(r.width-26,left))+'px';
+  el.style.top=Math.max(0,Math.min(r.height-26,top))+'px';
+ };
+ place(bx,xr.right-r.left+1,(xr.top+xr.bottom)/2-r.top-13);
+ place(by,(yr.left+yr.right)/2-r.left-13,yr.top-r.top-26);
+}
 function chart(){
  if(!permittedAxis(states,plots[plot].key))plot=4;
  for(const b of all('[data-plot]')){
@@ -256,14 +355,18 @@ function chart(){
   else b.removeAttribute('title');
  }
  const p=plots[plot];
- $('#chartTitle').textContent=p.y==='proximal'?'Intracranial pressure':p.y==='head'?'Pressure including height':p.y==='flow'?'Flow curves':p.y==='threshold'?'Opening pressure':p.y==='distal'?'Distal pressure':'Resistance curves';
- all('[data-plot]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.plot===plot));
+ bmiControls();
+ $('#chartTitle').textContent=plot===bmiPlot?(inDynamic()?'BMI response':'Flow vs BMI'):p.y==='proximal'?'Intracranial pressure':p.y==='head'?'Pressure including height':p.y==='flow'?'Flow curves':p.y==='threshold'?'Opening pressure':p.y==='distal'?'Distal pressure':'Resistance curves';
+ all('[data-plot]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.plot===plot&&(!inDynamic()||bmiView.metric==='flow')));
  $('#more').setAttribute('aria-pressed',plot>=4);
  all('[data-line]').forEach(b=>b.setAttribute('aria-pressed',visible[+b.dataset.line]));
- return draw(states,plot,unit,factor,visible);
+ const drawn=draw(states,plot,unit,factor,visible,dynamicMode());
+ if(drawn)axisHelp(p,dynamicMode());
+ $('#axisHelp').hidden=!drawn;
+ return drawn;
 }
 function card(key,label,value,units,meta){
- return '<div class="metric"><div class="metric-head"><span>'+icon(key)+'</span>'+label+'</div><div class="primary-val"><span>'+value+'</span><small>'+units+'</small></div><div class="metric-meta">'+meta+'</div></div>'
+ return '<div class="metric"><div class="metric-head"><span>'+icon(key)+'</span><div>'+label+termButton(label,units)+'</div></div><div class="primary-val"><span>'+value+'</span><small>'+units+'</small></div><div class="metric-meta">'+meta+'</div></div>'
 }
 function rows(){
  const beats=states.some(s=>s.pulse);
@@ -332,7 +435,7 @@ function rows(){
 }
 function dataTable(data,inputs=false){
  const cell=x=>x===null?'—':inputs?String(x).replaceAll('-','−'):fmt(x);
- return '<table><thead><tr><th scope="col">Quantity</th><th scope="col"><b class="dot a"></b>A</th><th scope="col"><b class="dot b"></b>B</th><th scope="col">B − A</th></tr></thead><tbody>'+data.map(([name,u,a,b])=>'<tr><td>'+name+' <span>'+u+'</span></td><td>'+cell(a)+'</td><td>'+cell(b)+'</td><td>'+(a===null||b===null?'—':(b-a>(inputs?0:1e-9)?'+':'')+fmt(!inputs&&Math.abs(b-a)<1e-9?0:b-a))+'</td></tr>').join('')+'</tbody></table>';
+ return '<table><thead><tr><th scope="col">Quantity</th><th scope="col"><b class="dot a"></b>A</th><th scope="col"><b class="dot b"></b>B</th><th scope="col">B − A'+termButton('B − A')+'</th></tr></thead><tbody>'+data.map(([name,u,a,b])=>'<tr><td>'+name+termButton(name,u)+' <span>'+u+'</span></td><td>'+cell(a)+'</td><td>'+cell(b)+'</td><td>'+(a===null||b===null?'—':(b-a>(inputs?0:1e-9)?'+':'')+fmt(!inputs&&Math.abs(b-a)<1e-9?0:b-a))+'</td></tr>').join('')+'</tbody></table>';
 }
 function deviceSummary(s,m){
  const val=x=>Number(x.toFixed(2)),p=x=>val(x/factor),theta=val(s.angle)+'°';
@@ -373,7 +476,7 @@ function deviceSummary(s,m){
   const reference=iapPostures(s);
   $('#cobbUnit').textContent=unit;
   $('#cobbRows').innerHTML=[['Model · upper',reference.upper],['Model · '+(s.pelvis?'pelvic tip':'upper tip'),reference.tip],['Cobb · bladder',reference.bladder]]
-   .map(([name,values])=>'<tr><th scope="row">'+name+'</th>'+values.map(v=>'<td>'+fmt(v/factor)+'</td>').join('')+'</tr>').join('');
+   .map(([name,values])=>'<tr><th scope="row">'+name+termButton(name,unit)+'</th>'+values.map(v=>'<td>'+fmt(v/factor)+'</td>').join('')+'</tr>').join('');
   $('#iapMode').value=s.iapMode;
   $('#vpIAP').hidden=published;
   $('#vpEndpointTitle').textContent=published?'Supine & erect ICP':'Supine & erect ICP and IAP';
@@ -491,7 +594,7 @@ function results(){
  $('#warnings').innerHTML=icon('warn')+'<div>'+warnings.map(t=>'<p>'+t+'</p>').join('')+'</div>';
 
  $('#balanceTag').textContent=letter(active);
- const term=(label,value,bracket=false)=>'<div class="term"><span>'+label+'</span><b>'+(bracket?signedTerm:fmt)(value/factor,scale(fields[0])===1&&Number.isInteger(value)?0:2)+'</b><small>'+unit+'</small></div>';
+ const term=(label,value,bracket=false)=>'<div class="term"><span>'+label+termButton(label,unit)+'</span><b>'+(bracket?signedTerm:fmt)(value/factor,scale(fields[0])===1&&Number.isInteger(value)?0:2)+'</b><small>'+unit+'</small></div>';
  const op=t=>'<span class="op">'+t+'</span>';
  $('#equation').innerHTML=term(s.vp||s.pulse?'ICP':'Proximal',m.proximal)+op('+')+term('Hydrostatic',m.height,true)+op('−')+term(s.vp?'Tip IAP':'Distal',m.distal,true)+op('−')+term(m.gravity?'Combined':'Opening',m.threshold)+op('=')+term(s.asd?'Pre-ASD':'Net drive',m.net);
  const data=rows();$('#table').innerHTML=dataTable(data.output);$('#inputsTable').innerHTML=dataTable(data.input,true);
@@ -525,20 +628,22 @@ $('#showMath').onclick=()=>{
 function closeMenus(){all('.menu').forEach(m=>m.hidden=true);all('[data-menu]').forEach(b=>b.setAttribute('aria-expanded',false))}
 function route(){
  const id=['examples','evidence','course'].includes(location.hash.slice(1))?location.hash.slice(1):'simulator';
+ if($('#chartPanel').classList.contains('big'))expand();
  modal.close();closeMenus();
  all('.page').forEach(p=>p.hidden=p.id!==id);
  all('nav a').forEach(a=>a.hash==='#'+id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(id==='simulator')render();
  if(id==='course')trends.refresh();
- window.scrollTo(0,0);
+ if(id==='simulator'&&inDynamic())toChart();else window.scrollTo(0,0);
 }
 function scenario(i){
  const choice=cases[i],target=plots.findIndex(p=>p.id===choice?.plot);
  if(!choice||target<0)return toast('This scenario has no matching plot. Choose another scenario.');
  states=cloneCase(i);active=0;visible=[true,true];plot=target;
+ Object.assign(bmiView,{dynamic:!!choice.dynamic,timed:false,metric:'flow',minutes:30});
  pane(choice.pane);
  if(location.hash&&location.hash!=='#simulator')location.hash='simulator';
- else {render();window.scrollTo(0,0)}
+ else {render();if(inDynamic())toChart();else window.scrollTo(0,0)}
  toast('Loaded '+cases[i].title.toLowerCase()+' in A and B.');
 }
 let pausedPanels=[];
@@ -604,15 +709,28 @@ document.addEventListener('click',e=>{
  }
  if(el.classList.contains('download'))return toast(refs.length+' RIS references for Zotero. <button id="viewRIS">View or copy records</button>',8000);
  if(['openRIS','viewRIS','fallback'].includes(el.id))return risFallback();
+ if(el.id==='bmiEdit'&&inDynamic())trends.inspect(dynamicMode().minutes);
+ if(d.bmiOpen!==undefined){
+  plot=bmiPlot;bmiView.dynamic=true;bmiView.metric='proximal';
+  chart();toChart();return;
+ }
+ if(d.bmiEnable!==undefined){
+  snapshot();active=+d.bmiEnable;visible[active]=true;
+  Object.assign(states[active],{vp:true,bmiOn:true});
+  render();toast('VP pressures and BMI enabled in '+letter(active)+'. <button id="undo">Undo</button>');return;
+ }
+ if(d.mode){bmiView.dynamic=d.mode==='dynamic';chart();return}
+ if(d.horizon){bmiView.timed=d.horizon==='time';chart();return}
  if(d.scenario!==undefined)return scenario(+d.scenario);
  if(d.export)return exportData(d.export);
+ if(d.term)return explainTerm(el);
  if(d.help){const f=parameters.find(f=>f.id===d.help);return show(f.label,'<p>'+f.help+'</p><p class="note">'+rangeText(f)+'. These are exploratory limits.'+(scale(f)!==1?' Entries just beyond a converted endpoint, up to the next hundredth, are capped at the exact limit.':'')+'</p>')}
  if(d.paneLink){pane(d.paneLink);$('#in-dist').focus();return}
  if(d.pane)return pane(d.pane);
  if(d.angle!==undefined){states[active].angle=+d.angle;render();return}
  if(el.id==='clearDP'){states[active].open=0;render();return}
  if(d.edit!==undefined){active=+d.edit;visible[active]=true;render();return}
- if(d.plot!==undefined&&plots[+d.plot]){plot=+d.plot;chart();if(el.classList.contains('viewPlot'))$('#chartPanel').scrollIntoView({block:'center'});return}
+ if(d.plot!==undefined&&plots[+d.plot]){plot=+d.plot;if(plot===bmiPlot)bmiView.metric='flow';chart();if(el.classList.contains('viewPlot'))$('#chartPanel').scrollIntoView({block:'center'});return}
  if(d.line!==undefined){
   const i=+d.line;
   if(visible[i]&&!visible[1-i])visible[1-i]=true;
@@ -626,6 +744,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){
+  if(modal.open)return;
   if($('.menu:not([hidden])')){let b=$('[data-menu][aria-expanded=true]');closeMenus();b?.focus()}
   else if($('#chartPanel').classList.contains('big'))expand();
  }
@@ -639,4 +758,10 @@ const trends=createTrends({
 });
 window.addEventListener('hashchange',route);
 new ResizeObserver(()=>{if(!$('#simulator').hidden)chart()}).observe($('#graph'));
+// Only an initial link to the worked example loads the preset. In-page
+// navigation and browser Back preserve the user's edits to A and B.
+if(location.hash==='#bmi'){
+ const i=cases.findIndex(c=>c.dynamic);
+ states=cloneCase(i);plot=bmiPlot;bmiView.dynamic=true;pane(cases[i].pane);
+}
 route();

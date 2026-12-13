@@ -7,9 +7,9 @@
 <title>CSF shunt hydrodynamics · ShuntLab</title>
 <meta name="DC.date" content="2026-12-13">
 <meta name="DC.contributor" content="Dr Ganesalingam Narenthiran">
-<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=1.6.0">
-<script type="importmap">{"imports":{"./model.js":"./model.js?v=1.6.0","./icons.js":"./icons.js?v=1.6.0","./references.js":"./references.js?v=1.6.0","./plot.js":"./plot.js?v=1.6.0","./reading.js":"./reading.js?v=1.6.0","./course.js":"./course.js?v=1.6.0","./trends.js":"./trends.js?v=1.6.0","./devices.js":"./devices.js?v=1.6.0"}}</script>
-<script type="module" src="app.js?v=1.6.0"></script>
+<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=1.7.1">
+<script type="importmap">{"imports":{"./model.js":"./model.js?v=1.7.1","./icons.js":"./icons.js?v=1.7.1","./terms.js":"./terms.js?v=1.7.1","./references.js":"./references.js?v=1.7.1","./course.js":"./course.js?v=1.7.1","./plot.js":"./plot.js?v=1.7.1","./reading.js":"./reading.js?v=1.7.1","./trends.js":"./trends.js?v=1.7.1","./devices.js":"./devices.js?v=1.7.1"}}</script>
+<script type="module" src="app.js?v=1.7.1"></script>
 </head>
 <body>
 <header class="mast"><div class="wrap top">
@@ -25,7 +25,7 @@
 <main class="wrap">
 <section id="simulator" class="page">
  <div class="intro">
-  <div><h1>CSF shunt hydrodynamics</h1><p>Quasi-steady educational model developed with <strong class="contributor">Dr Ganesalingam Narenthiran</strong></p>
+  <div><h1>CSF shunt hydrodynamics</h1><p>Educational model developed with <strong class="contributor">Dr Ganesalingam Narenthiran</strong></p>
    <div class="credit-details">
     <a href="mailto:g_narenthiran@hotmail.com"><i data-icon="mail"></i>g_narenthiran@hotmail.com</a>
     <time datetime="2026-12-13"><i data-icon="calendar"></i>Released 13 December 2026</time>
@@ -37,8 +37,8 @@
     <div class="menu" id="scenarios" hidden></div></div>
    <div class="pop"><button class="button" data-menu="exports" aria-expanded="false"><i data-icon="export"></i>Export<i data-icon="chev"></i></button>
     <div class="menu" id="exports" hidden>
-     <a class="offline" href="ShuntLab-Offline.html?v=1.6.0" download="ShuntLab-Offline.html">Offline simulator <small>HTML</small></a>
-     <button data-export="results">Configurations &amp; results <small>CSV</small></button>
+     <a class="offline" href="ShuntLab-Offline.html?v=1.7.1" download="ShuntLab-Offline.html">Offline simulator <small>HTML</small></a>
+     <button data-export="results">Instantaneous results &amp; settings <small>CSV</small></button>
      <button data-export="curves">Curve data <small>CSV</small></button>
      <button data-export="figure">Chart image <small>SVG</small></button>
     </div></div>
@@ -133,7 +133,7 @@
        <div id="bodyMass"></div>
        <div class="iap-result"><span>Resting upper IAP</span><strong id="iapRest" aria-live="polite"></strong></div>
        <p class="hint" id="bmiNote"></p>
-       <div class="vp-graphs"><button class="viewPlot" data-plot="27">Tip IAP vs BMI</button><button class="viewPlot" data-plot="19">Flow vs BMI</button></div>
+       <div class="vp-graphs"><button class="viewPlot" data-plot="27">Tip IAP vs BMI</button><button class="viewPlot" data-plot="19">Flow vs BMI</button><button class="viewPlot" data-bmi-open>ICP vs BMI</button></div>
       </div>
       <details id="cobbCompare">
        <summary>Compare IAP with Cobb et al.</summary>
@@ -214,22 +214,22 @@
    <div class="metrics" aria-live="polite" aria-atomic="true" id="metrics"></div>
    <section class="panel vp-summary pulse-summary" id="pulseSummary" hidden>
     <div class="row"><h2 id="beatTitle">Cardiac cycle</h2><span id="beatTime"></span></div>
-    <div class="vp-numbers"><div>Current ICP<strong id="beatICP"></strong></div><div>Flow now<strong id="beatFlow"></strong></div><div>Mean flow<strong id="beatAvg"></strong></div></div>
+    <div class="vp-numbers"><div>Current ICP<i data-definition="Current ICP"></i><strong id="beatICP"></strong></div><div>Flow now<i data-definition="Flow now"></i><strong id="beatFlow"></strong></div><div>Mean flow<i data-definition="Mean flow"></i><strong id="beatAvg"></strong></div></div>
     <p id="beatRange"></p>
     <div class="vp-graphs"><button data-plot="23">Plot ICP</button><button data-plot="24">Plot flow</button></div>
    </section>
    <section class="panel vp-summary" id="vpSummary" hidden>
     <div class="row"><h2 id="vpTitle">VP pressures</h2><span id="vpState"></span></div>
-    <div class="vp-numbers"><div>Intracranial<strong id="icpNow"></strong></div><div>Upper IAP<strong id="upperNow"></strong></div><div>Tip IAP<strong id="iapNow"></strong></div></div>
+    <div class="vp-numbers"><div>Intracranial<i data-definition="ICP"></i><strong id="icpNow"></strong></div><div>Upper IAP<i data-definition="Upper IAP"></i><strong id="upperNow"></strong></div><div>Tip IAP<i data-definition="Tip IAP"></i><strong id="iapNow"></strong></div></div>
     <p id="vpBalance"></p>
-    <div class="vp-graphs"><button data-plot="18">ICP vs angle</button><button data-plot="17">IAP vs angle</button><button data-plot="27">Tip IAP vs BMI</button><button data-plot="19">Flow vs BMI</button><button data-plot="20">Valsalva</button><button data-plot="22">Pressure head</button></div>
+    <div class="vp-graphs"><button data-plot="18">ICP vs angle</button><button data-plot="17">IAP vs angle</button><button data-plot="27">Tip IAP vs BMI</button><button data-plot="19">Flow vs BMI</button><button class="viewPlot" data-bmi-open>Dynamic ICP vs BMI</button><button data-plot="20">Valsalva</button><span class="head-link"><button data-plot="22">Pressure head</button><i data-definition="Pressure head"></i></span></div>
    </section>
-   <div class="course-banner" id="historyFlag" hidden>Separate closing pressures apply in <a href="#course">ICP &amp; volume</a>. The simulator uses the opening threshold for single-point calculations.</div>
+   <div class="course-banner" id="historyFlag" hidden>Separate closing pressures apply in <a href="#course">ICP &amp; volume</a> and Dynamic ICP. The simulator uses the opening threshold for single-point calculations.</div>
    <section class="panel posturePanel" aria-label="Posture and device effects">
     <svg id="sketch" viewBox="0 0 96 92" role="img"></svg>
-    <div><span>Vertical drop</span><strong id="dropNow"></strong><small id="angleNow"></small></div>
-    <div><span>Opening pressure</span><strong id="thresholdNow"></strong><small id="partsNow"></small><small id="offsetNow" hidden></small></div>
-    <div><span>Anti-siphon</span><strong id="asdNow"></strong><small id="asdMeta"></small><button class="textbtn" id="quickASD"></button></div>
+    <div><span>Vertical drop<i data-definition="Vertical drop"></i></span><strong id="dropNow"></strong><small id="angleNow"></small></div>
+    <div><span>Opening pressure<i data-definition="Opening pressure"></i></span><strong id="thresholdNow"></strong><small id="partsNow"></small><small id="offsetNow" hidden></small></div>
+    <div><span>Anti-siphon<i data-definition="Anti-siphon"></i></span><strong id="asdNow"></strong><small id="asdMeta"></small><button class="textbtn" id="quickASD"></button></div>
    </section>
    <div id="warnings" hidden role="status"></div>
    <section class="panel chart" id="chartPanel">
@@ -243,10 +243,42 @@
       <button id="expand" class="iconbtn" aria-label="Expand chart" title="Expand chart"><i data-icon="expand"></i></button>
      </div>
     </div>
+    <div id="bmiPanel" hidden>
+     <div class="bmi-line">
+      <div class="bmi-choice" role="group" aria-label="ICP response to BMI">
+       <button data-mode="fixed">Fixed ICP</button><button data-mode="dynamic">Dynamic ICP</button>
+      </div>
+      <div class="unitbox" id="bmiMetricBox" hidden>
+       <select id="bmiMetric" aria-label="Result to plot against BMI">
+        <option value="flow">Shunt flow</option><option value="proximal">ICP</option>
+        <option value="native">Native absorption</option><option value="volume">CSF volume</option>
+       </select><i data-icon="chev"></i>
+      </div>
+     </div>
+     <p class="hint" id="fixedHint">BMI changes the outlet pressure while ICP stays fixed. Select Dynamic ICP to include production, absorption and drainage.</p>
+     <div id="bmiDynamic" hidden>
+      <div class="bmi-line">
+       <div class="bmi-choice" role="group" aria-label="When to calculate the response">
+        <button data-horizon="equilibrium">Equilibrium</button><button data-horizon="time">At time</button>
+       </div>
+       <a class="dynamic-link" id="bmiEdit" href="#course">Edit CSF settings</a>
+      </div>
+      <div id="bmiTimer" hidden>
+       <label for="bmiMinutes">Elapsed time</label>
+       <input class="range" id="bmiRange" aria-label="Elapsed minutes" type="range" min="0" max="240" step="0.1" value="30">
+       <input type="number" id="bmiMinutes" value="30" min="0" max="240" step="any" inputmode="decimal" aria-label="Elapsed time in minutes"> min
+      </div>
+      <p id="bmiGuide" class="hint"></p>
+     </div>
+     <div class="vp-graphs" id="bmiEnable" hidden>
+      <button data-bmi-enable="0">Enable VP &amp; BMI in A</button><button data-bmi-enable="1">Enable VP &amp; BMI in B</button>
+     </div>
+    </div>
     <div class="legend"><button data-line="0" aria-pressed="true"><span></span>Configuration A</button><button data-line="1" aria-pressed="true"><span></span>Configuration B</button><div class="key"><b></b>Current values</div></div>
     <div id="graph" tabindex="0" role="group" aria-label="Comparison plot. Use left or right arrow keys to inspect points, Escape to clear.">
-     <svg id="svg" xmlns="http://www.w3.org/2000/svg" role="img"></svg><div id="hover" hidden></div>
+     <svg id="svg" xmlns="http://www.w3.org/2000/svg" role="img"></svg><div id="hover" hidden></div><div id="axisHelp"></div>
     </div>
+    <div id="bmiReadout" hidden aria-live="polite"></div>
     <div id="graphNote" hidden></div>
    </section>
    <section class="panel balance">
@@ -262,14 +294,14 @@
   <div id="table"></div>
   <details><summary>All inputs<i data-icon="chev"></i></summary><div id="inputsTable"></div></details>
  </section>
- <div class="notice"><i data-icon="flask"></i><div><strong>Educational use only.</strong> The simulator assumes imposed pressures and unlimited fluid. The time course models a finite volume. The optional pulse has no valve lag or pressure feedback. They cannot predict in vivo drainage or guide treatment. <a href="#evidence">Read the assumptions and limitations</a></div></div>
+ <div class="notice"><i data-icon="flask"></i><div><strong>Educational use only.</strong> Fixed-ICP calculations assume imposed pressures and unlimited fluid. Dynamic ICP and the time course use a finite volume. The optional pulse has no valve lag or pressure feedback. They cannot predict in vivo drainage or guide treatment. <a href="#evidence">Read the assumptions and limitations</a></div></div>
 </section>
 <section id="course" class="page" hidden aria-label="ICP and CSF volume over time"></section>
 <section id="examples" class="page reading" hidden></section>
 <section id="evidence" class="page reading" hidden></section>
 <noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
 </main>
-<footer class="wrap"><span>ShuntLab 1.6.0 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<footer class="wrap"><span>ShuntLab 1.7.1 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 </body></html>

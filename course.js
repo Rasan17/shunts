@@ -51,8 +51,24 @@ export function venousBoundary(s){
  return {sinus,nativeEq:s.nativeOn&&s.production>0?sinus+s.production*s.rout:null};
 }
 export function solveCourse(input,duration=30){
+ return integrate(input,duration,false);
+}
+// Each BMI is a fresh resting run. null selects the reachable t→∞ limit.
+// Follow the same valve history, volume floor and ideal ASD switch as the
+// full time series. Avoid constructing hundreds of samples per chart point.
+export function bmiResponse(input,minutes=null){
+ if(minutes!==null&&(!Number.isFinite(minutes)||minutes<0||minutes>courseBounds.duration[1]))
+  throw RangeError('Choose a time from 0 to 240 minutes.');
+ return integrate(input,minutes,true);
+}
+function integrate(input,duration,compact){
+ const limit=compact&&duration===null;
+ const target=duration;
+ if(limit)duration=Infinity;
+ // Start at the right-hand state, including any instantaneous valve event.
+ if(compact&&!limit&&duration<courseBounds.duration[0])duration=courseBounds.duration[0];
  const s=effectiveSetup({...courseDefaults,...input});
- validateCourse(s,duration);
+ validateCourse(s,limit?courseBounds.duration[0]:duration);
  const {sinus,nativeEq}=venousBoundary(s);
  const m=resting(s),lim=limits(s.shuntOn?s:{...s,splitClose:false},m);
  if(!lim.valid)throw RangeError('Each closing pressure must lie between zero and its opening pressure. Check both endpoints or unlink the closing gaps.');
@@ -87,8 +103,20 @@ export function solveCourse(input,duration=30){
   const free=(x-a)/R;
   return s.asd&&U>0?Math.min(free,(x-b)/U):free;
  };
- const tolerance=1e-12;
+ const tolerance=F>0?Math.min(1e-12,F*1e-6):1e-12;
  let stopped='',boundary=false;
+ function result(pressure,flow,native,status,reason=''){
+  const common={P0,distal:m.distal,production:F,compliance:C,sinus,opening:lim.opening,closing:lim.closing,
+   impossible:m.impossible,status,reason};
+  if(reason)return common;
+  const volume=V0+C*(pressure-P0);
+  const storage=F-native-flow;
+  if(!Number.isFinite(pressure+volume+native+flow)||volume< -1e-8||flow<0||native<0)
+   throw Error('Invalid CSF balance. Check the inputs.');
+  if(limit&&Math.abs(storage)>1e-7)throw Error('No reliable equilibrium. Check the pressure and flow settings.');
+  const re=flow*4*1000/(6e7*Math.PI*(s.dia/1000)*(s.mu/1000));
+  return {...common,proximal:pressure,flow,native,storage,volume:Math.max(0,volume),re};
+ }
  // dP/dt=(F-N-Q)/C. N and Q are affine between breakpoints.
  // Use an exponential solution on each segment and localise the next event
  // with log1p. The graph sample count never enters the integration.
@@ -123,7 +151,30 @@ export function solveCourse(input,duration=30){
   if(direction&&next!==undefined){
    const lin=(next-p)/rate;
    if(k===0)hit=lin;
-   else if(k*lin<1)hit=-Math.log1p(-k*lin)/k;
+   else{
+    // Test the flux on the approached side at the event itself. Subtraction
+    // in k*lin can otherwise turn an asymptotic approach into a false opening
+    // when starting just below a native equilibrium at the opening threshold.
+    const qEdge=direction<0&&open&&s.asd&&U===0&&next===b?Math.max(0,(next-a)/R):through(next,open);
+    const nEdge=absorption(next),edge=F-nEdge-qEdge;
+    const roundoff=32*Number.EPSILON*Math.max(F,nEdge,qEdge);
+    if(direction*edge>roundoff){
+     hit=k*lin<.5?-Math.log1p(-k*lin)/k:-Math.log(Math.abs(edge/diff))/k;
+    }
+   }
+  }
+  if(limit&&!Number.isFinite(hit)){
+   // On the last branch P' = rate − k(P − p). No sampling horizon
+   // or rounded pressure tolerance is used as a proxy for equilibrium.
+   if(direction&&k===0)return result(null,null,null,'Unbounded','No finite equilibrium with production and no outflow.');
+   const change=direction?rate/k:0;
+   const eq=p+change;
+   if(eq<=floor)return result(null,null,null,'Depleted','Zero CSF volume reached before a usable equilibrium.');
+   const native=absorption(eq);
+   // Use the approached branch at the one-sided, singular ASD limit.
+   const flow=sliding?q:open&&s.asd&&U===0&&eq===b&&direction<0?Math.max(0,(eq-a)/R):through(eq,open);
+   const status=!s.shuntOn?'Off':sliding?'ASD balance':open?'Open':'Closed';
+   return result(eq,flow,native,status);
   }
   const rem=duration-t,atKnot=hit<=rem;
   const dt=atKnot?hit:rem,end=atKnot?nextTime(t,dt,duration):duration;
@@ -163,6 +214,11 @@ export function solveCourse(input,duration=30){
   return {t:u,p:v.p,volume,produced:F*u,absorbed:v.absorbed,shunted:v.shunted,residual,
    flow:seg.sliding?seg.q:through(v.p,isOpen),native:absorption(v.p),
    status:!s.shuntOn?'Off':seg.sliding?'ASD balance':isOpen?'Open':'Closed'};
+ }
+ if(compact){
+  if(stopped&&(limit||t<=target))return result(null,null,null,'Depleted',stopped);
+  const z=at(target);
+  return result(z.p,z.flow,z.native,z.status);
  }
  const times=new Set([0,t,...events.map(e=>e.t)]);
  for(let j=1;j<240;j++)times.add(t*j/240);

@@ -503,3 +503,64 @@ dialog::backdrop{background:#0e263e61}
 #cobbCompare th,#cobbCompare td{width:auto;padding:.42rem .25rem}
 #cobbCompare tbody th{background:transparent;font-weight:500}
 #cobbCompare tbody tr:last-child>*{border-top:2px solid #c8dbdf;background:white;color:#144b53;font-weight:600}
+
+/* The BMI controls affect only this comparison. */
+#chartPanel{scroll-margin-top:.8rem}
+#bmiPanel{margin:.9rem 0 .2rem;padding:.8rem;border-radius:10px;background:#f2f8f9;border:1px solid #d5e6e9}
+.bmi-line,.bmi-choice,#bmiTimer{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.bmi-line{justify-content:space-between}
+#bmiDynamic,#bmiTimer,#bmiEnable{margin-top:.6rem}
+.bmi-choice{gap:2px;padding:3px;background:#e3edf1;border-radius:9px}
+.bmi-choice button,#bmiMetric,#bmiMinutes{font-size:.9rem;font-weight:600;border-radius:6px;color:#37506a}
+.bmi-choice button{padding:.42rem .85rem}
+.bmi-choice button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #22446020;color:#006e70}
+#bmiMetric,#bmiMinutes{padding:.4rem 1.6rem .4rem .6rem;background:#fff;border:1px solid #c9dbe3}
+#bmiMinutes{width:5.2rem;padding-right:.3rem}
+#bmiTimer{font-size:.88rem}
+#bmiRange{flex:1;min-width:60px}
+#bmiPanel .hint,#bmiReadout .hint{font-size:.875rem;color:#425c70;margin:.55rem 0 0}
+#bmiEdit{margin:0;font-size:.9rem}
+#bmiReadout table{margin:.75rem 0}
+#bmiReadout td,#bmiReadout th{padding:.38rem .7rem;font-size:.88rem}
+#bmiReadout tbody th{background:transparent;font-weight:500}
+#bmiReadout .bmi-key>*{background:#f1f8f9;color:#145058;font-weight:650}
+.show-dynamic #metrics:before{content:"Instantaneous values at imposed pressures";grid-column:1/-1;font-size:.9rem;color:#445974;font-weight:600}
+.show-dynamic #mobileResult:before{content:"Instant";font-size:.8rem}
+.show-dynamic .balance h2:before,.show-dynamic .compare h2:before{content:"Instantaneous";font-size:.86rem;color:#546779}
+.show-dynamic .compare h2,.show-dynamic .balance h2{flex-wrap:wrap}
+.chart.big:has(#bmiPanel:not([hidden])){overflow:auto}
+.chart.big:has(#bmiPanel:not([hidden])) #graph{min-height:260px;flex:1 0 260px}
+.chart.big #bmiReadout{display:none}
+@media(max-width:760px){#chartPanel{scroll-margin-top:4.5rem}}
+@media(max-width:600px){
+ #bmiPanel{padding:.6rem}
+ #bmiPanel .bmi-choice,#bmiPanel .unitbox,#bmiPanel select{width:100%}
+ .bmi-choice button{flex:1;padding:.45rem .2rem;font-size:.875rem}
+ #bmiTimer label{width:100%}
+ #bmiReadout td,#bmiReadout th{padding:.4rem .25rem;font-size:.835rem;overflow-wrap:anywhere}
+ #bmiReadout td{width:23%}
+}
+
+/* Touch and keyboard help shares the same native dialog as parameter help. */
+button.term-info,.vp-graphs button.term-info{
+ display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;
+ width:1.625rem;height:1.625rem;padding:0;margin:-.15rem 0 -.1rem .08rem;
+ color:#50728a;background:none;border:none;border-radius:50%;flex:none
+}
+button.term-info .i-info,#studyChart button.term-info .i-info,.tc-plot button.term-info .i-info{
+ width:1.04rem;height:1.04rem;margin:0;display:block;stroke-width:1.95
+}
+button.term-info:hover,button.term-info:focus-visible,.vp-graphs button.term-info:hover{background:#dff3f2;color:#006f73}
+#axisHelp button{position:absolute;z-index:1;margin:0;width:26px;height:26px;background:transparent}
+#axisHelp button:hover,#axisHelp button:focus-visible{background:#dff3f2}
+#axisHelp .ico{pointer-events:none}
+.head-link{display:inline-flex;align-items:center;gap:0}
+#modalBody .term-example{font-size:.95rem;border-top:1px solid var(--line);padding-top:1rem;font-weight:650;color:var(--teal)}
+#modalBody p.math{color:#115768}
+.tc-plot h2,.tc-plot .row{flex-wrap:wrap}
+.tc-plot h2{gap:.25rem}
+#bmiReadout .term-info{vertical-align:middle}
+.term:last-child span{white-space:normal}
+#comparisonNames,#table td,#inputsTable td,#studyRows th{overflow-wrap:anywhere}
+@media(max-width:1060px){.metric-head{gap:.28rem}.term span{overflow-wrap:anywhere}}
+@media(max-width:600px){.posturePanel span{overflow-wrap:anywhere}.metric-head{overflow-wrap:anywhere}.tc-plot h2{font-size:1rem}.vp-numbers>div{overflow-wrap:anywhere}}

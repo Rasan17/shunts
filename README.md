@@ -1,4 +1,4 @@
-# ShuntLab 1.6.0
+# ShuntLab 1.7.1
 
 An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrodynamics, developed with **Dr Ganesalingam Narenthiran* MB ChB FEBNS FRCS(SN)* · [g_narenthiran@hotmail.com](mailto:g_narenthiran@hotmail.com) · 13 December 2026
 
@@ -6,9 +6,25 @@ An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrody
 
 ## Run the model
 
-For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, 28 simulator graphs, two time-course charts, 22 worked examples, four device comparison views and 22 journal references. No installation or internet connection is required.
+For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, 28 simulator graphs, two time-course charts, 23 worked examples, four device comparison views and 22 journal references. No installation or internet connection is required.
 
 Choose **Load scenario → Flat vs upright** to see how a 50 cm vertical drop and a 20 cmH₂O gravitational threshold change the driving pressure. Edit configurations A and B independently. Select a graph axis to vary one parameter while the others stay fixed. The markers indicate the values selected in the controls. Export the results and curve data as CSV or the chart as SVG.
+
+## Version 1.7.1
+
+Use the ⓘ buttons next to graph axes, pressure terms, comparison rows and time-course controls to read definitions, units and equations. The pressure-head, proximal, distal and net-drive explanations show the active configuration’s instantaneous calculation. Enter or Space opens a definition and Escape closes it. These controls stay out of CSV and SVG exports.
+
+## Version 1.7.0
+
+[Load the dynamic BMI comparison](https://csf-shunt-lab.valiantolm8.chatgpt.site/#bmi) or choose **Load scenario → BMI with dynamic ICP**. For your own configurations choose **VP pressures → BMI adjustment → Flow vs BMI**. Switch between **Fixed ICP** (default) and **Dynamic ICP**. Both the custom baseline and the published regression are available.
+
+- **At time** follows the shared ICP and volume solver for 0–240 minutes at each BMI. Use **Edit CSF settings** to adjust starting ICP and volume, production, compliance, native absorption, sinus pressure, outflow resistance, shunt and valve history. Return to the BMI graph to see the result.
+- **Equilibrium** follows valve, diaphragm and absorption changes to the reachable limiting pressure. For an affine branch with combined conductance G > 0, the time constant is C/G and the limiting pressure is P + (F − N − Q)/G. If a threshold is reached first, the model switches branches and repeats. Approaching a threshold asymptotically does not trigger a spurious opening. Missing points indicate unavailable results, including volume depletion or no finite equilibrium.
+- Plot shunt flow, ICP, native absorption or CSF volume. **Export → Curve data** includes both configurations, units, settings, volume, rates, status and flags. The main simulator cards and configuration export retain the instantaneous calculation.
+- In the example, A at BMI 25 approaches 10.171 cmH₂O with 0.122 mL/min through the shunt and 0.208 mL/min native absorption. In B at BMI 35, native absorption is off. Starting at 12 cmH₂O, ICP rises until the valve opens at about 6.71 min and tends to 14.677 cmH₂O at 0.33 mL/min. Inspect both curves at the same BMI to isolate the effect of native absorption.
+- The dynamic curves use independent resting runs with fixed posture and constant compliance. They exclude pulse and Valsalva. BMI influences the outlet pressure through a population association. The calculation cannot predict individual responses to weight change or establish a clinical BMI threshold.
+
+**Proximal pressure** is the inlet pressure, represented by ventricular ICP in VP mode. **Pressure head** is the proximal pressure plus the hydrostatic contribution minus the outlet pressure, before any valve threshold or anti-siphon effect.
 
 ## Version 1.6.0
 
