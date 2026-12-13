@@ -1,6 +1,6 @@
 // Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 export const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-export const release='ShuntLab 1.4.4';
+export const release='ShuntLab 1.5.0';
 export function display(x,d=2){
  return (Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d)).replaceAll('-','−');
 }
@@ -10,7 +10,40 @@ export const vpDefaults={vp:false,pelvis:false,bmiOn:true,vals:false,
  icp0:12,icp90:-10,iap0:5,iap90:2,refSpan:40,depth0:0,depth90:20,
  transmission:100,bmi:25,effort:100,icpRise:30,iapRise:40};
 export const motionDefaults={pulse:false,pp:4,bpm:75,time:0.2,retro:false,pillow:20,erectFlex:30};
-export const base={...motionDefaults,...vpDefaults,prox:10,dist:0,distLinked:false,dist90:20,offset:0,height:0,span:50,linked:true,angle:0,open:5,g0:0,g90:20,
+// Catalogue values are nominal vertical contributions in cmH2O.
+// "spring" denotes an engineering approximation, not an empirical fit.
+export const devices={
+ ideal:{name:'Generic · idealised'},
+ paedi:{name:'paediSHUNTASSISTANT',ratings:[10],ref:5},
+ sa:{name:'SHUNTASSISTANT · original',ratings:[15,20,25,30,35],ref:5},
+ sa2:{name:'SHUNTASSISTANT 2.0',ratings:[10,15,20,25,30,35],ref:5},
+ prosa:{name:'proSA',spring:true,ref:5},
+ blue:{name:'M.blue',spring:true,dp:[0,5,10,15],ref:20}
+};
+export function profile(s){
+ const key=s.device===undefined?'ideal':s.device;
+ if(typeof key!=='string'||!Object.hasOwn(devices,key))throw RangeError('Unknown gravity profile.');
+ return devices[key];
+}
+export function configure(s,device){
+ const d=profile({device});
+ if(d===devices.ideal)return {...s,device};
+ const open=d.dp&&!d.dp.includes(s.open)?5:s.open;
+ const g90=d.ratings?!d.ratings.includes(s.g90)?d.ratings.length===1?10:20:s.g90:Math.min(40,s.g90);
+ // An integrated unit cannot straddle a separate diaphragm.
+ return {...s,device,open,g0:0,g90,gravityAfter:d.dp?false:s.gravityAfter};
+}
+export function permittedAxis(states,key){
+ if(!['open','g0','g90'].includes(key))return true;
+ return states.every(s=>{
+  const d=profile(s);
+  return key==='open'?!d.dp:key==='g0'?!d.ref:!d.ratings;
+ })&&!(key==='g90'&&states.some(s=>profile(s).spring)&&states.some(s=>s.g90>40));
+}
+export function activation(s){
+ return profile(s).spring?Math.asin(1-s.g90/40)*180/Math.PI:0;
+}
+export const base={device:'ideal',...motionDefaults,...vpDefaults,prox:10,dist:0,distLinked:false,dist90:20,offset:0,height:0,span:50,linked:true,angle:0,open:5,g0:0,g90:20,
  len:60,dia:1.2,mu:.7,extra:0,asd:false,position:20,tissue:5,gravityAfter:false,independentDrop:false,dropShare:20};
 const upright={...base,angle:90};
 const vpUpright={...upright,vp:true};
@@ -102,6 +135,9 @@ export function inputText(f,k,baseValue,editing=false){
  const label=value.toFixed(['dia','mu','extra'].includes(f.id)?2:0);
  return Number(label)===value?label:String(value);
 }
+export function controlRangeFor(s,f){
+ return f.id==='g90'&&profile(s).spring?{...f,max:40}:f;
+}
 export function roundingRisk(s,k){
  if(k===1)return false;
  const regime=m=>m.net<=0?'no drive':m.flow===0?'closed':m.asdLoss>0?'limiting':'open';
@@ -109,7 +145,9 @@ export function roundingRisk(s,k){
  for(const f of parameters){
   if(vpFields.includes(f)&&!s.vp||motionFields.includes(f)&&!motionActive(s,f.id))continue;
   if(!['P','R'].includes(f.unit))continue;
-  const v=inputValue(f,k,Number(inputText(f,k,s[f.id]))).value;
+  // Catalogue selects store exact nominal values even when displayed in mmHg.
+  if(!permittedAxis([s],f.id))continue;
+  const v=inputValue(controlRangeFor(s,f),k,Number(inputText(f,k,s[f.id]))).value;
   if(v===s[f.id])continue;
   rounded[f.id]=v;
   if(regime(simulate({...s,[f.id]:v}))!==current)return true;
@@ -120,6 +158,10 @@ const snap=v=>Math.abs(v)<1e-10?0:v;
 // The interface enforces these bounds, but callers may also use the module directly.
 function validate(s){
  if(!s||typeof s!=='object')throw new TypeError('Supply a shunt configuration.');
+ const d=profile(s);
+ if(d.ref&&(s.g0!==0||(d.ratings?!d.ratings.includes(s.g90):s.g90>40)))
+  throw RangeError('Invalid gravity setting for '+d.name+'.');
+ if(d.dp&&(!d.dp.includes(s.open)||s.gravityAfter))throw RangeError('Invalid integrated M.blue configuration.');
  for(const f of fields){
   const v=s[f.id];
   if(!Number.isFinite(v)||v<f.min||v>f.max)throw new RangeError('Invalid '+f.id+' input.');
@@ -188,8 +230,13 @@ export function simulate(s){
  // incremental load on negative inclinations. Keep the baseline G0 separate.
  const flexion=neckAngle(s),valveAngle=s.angle+s.offset+flexion;
  const verticalAngle=valveAngle-90;
- const weight=Math.sin(Math.max(0,Math.min(valveAngle,180-valveAngle))*Math.PI/180);
- const gravity=s.g0+(s.g90-s.g0)*weight;
+ const projection=Math.sin(Math.max(0,Math.min(valveAngle,180-valveAngle))*Math.PI/180);
+ const spring=profile(s).spring;
+ // A 40 cmH2O full-scale load opposed by a constant preload. Use the
+ // complement form to retain small upright settings at exactly 90 degrees.
+ const gravity=spring?Math.max(0,s.g90-40*(1-projection)):s.g0+(s.g90-s.g0)*projection;
+ // A freely chosen closing gap follows the same fractional activation.
+ const weight=spring?(s.g90?gravity/s.g90:projection):projection;
  const distal=vp?vp.distal:s.probe?.key==='dist'?s.probe.x:s.distLinked?s.dist+(s.dist90-s.dist)*tilt:s.dist;
  const threshold=s.open+gravity;
  const gradient=proximal-distal,head=gradient+height;
@@ -220,7 +267,7 @@ export function simulate(s){
  const re=1000*velocity*diameter/viscosity;
  return {...vp,meanICP,pulsation,flexion,verticalAngle,proximal,tube,total,gradient,head,threshold,net,flow,hour:60*flow,tubeLoss:tube*flow,
  valveLoss:s.extra*flow,re,velocity,dropFraction,beforeASD,segmentInvalid,height,gravity,free,drop,distance,upstream,margin,asdLoss,
- valveAngle,weight,distal,unallocated,singular,spanInvalid,
+ valveAngle,projection,weight,distal,unallocated,singular,spanInvalid,
  impossible:spanInvalid||segmentInvalid||Math.abs(height)>s.len+1e-9};
 }
 // Scale estimates only. Do not add them to pressure losses or filter the beat.

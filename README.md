@@ -1,4 +1,4 @@
-# ShuntLab 1.4.4
+# ShuntLab 1.5.0
 
 An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrodynamics, developed with **Dr Ganesalingam Narenthiran** · [g_narenthiran@hotmail.com](mailto:g_narenthiran@hotmail.com) · 13 December 2026
 
@@ -6,9 +6,20 @@ An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrody
 
 ## Run the model
 
-For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, 27 simulator graphs, two time-course charts, 21 worked examples and 21 references. No installation or internet connection is required.
+For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, 27 simulator graphs, two time-course charts, 21 worked examples, four device comparison views and 22 journal references. No installation or internet connection is required.
 
 Choose **Load scenario → Flat vs upright** to see how a 50 cm vertical drop and a 20 cmH₂O gravitational threshold change the driving pressure. Edit configurations A and B independently. Select a graph axis to vary one parameter while the others stay fixed. The markers indicate the values selected in the controls. Export the results and curve data as CSV or the chart as SVG.
+
+## Version 1.5.0
+
+Choose **Gravity device** separately in A and B. Try SHUNTASSISTANT 2.0 and proSA with both gravity settings at 20 cmH₂O and fixed DP at 5. At 30° with neutral alignment the ideal combined pressures are 15 and 5 cmH₂O. At 90° both are 25. Named profiles enforce catalogue ratings and only permit continuous sweeps shared by both configurations. Edit named settings in the simulator. The time course shares the selected angular law and permits hypothetical closing gaps.
+
+- **Fixed profiles** include paediSHUNTASSISTANT (10), original SHUNTASSISTANT (15–35 in steps of 5) and SHUNTASSISTANT 2.0 (10–35 in steps of 5). The separate differential pressure is added to the sine projection.
+- **Adjustable profiles** include proSA and integrated M.blue (0–40). We estimate gravitational pressure as max(0, 40 max(0, sin α) − (40 − G₉₀)) in cmH₂O. The opposing spring approximation gives the 30° onset illustrated by MIETHKE for proSA at 20. Its extension to other settings and M.blue is hypothetical. M.blue uses a fixed integrated DP of 0, 5 or 10, with the 15 variant distinguished because it appears in Figs. 21–22 of the V04 manual but is omitted from the operating description.
+- **Compare data** opens interactive reference charts with linked source documents and CSV export. Angle examples use approximate manufacturer illustrations. Pressure versus flow uses nominal vertical ratings at 5 mL/h (20 mL/h for M.blue) and the simulator’s simplifying zero-flow threshold assumption. Additional valve resistance is user specified. No curve has been fitted.
+- **Bench flow** shows static means at four pressures and inclinations from [Kimura et al., Table 1](https://doi.org/10.1007/s00701-016-2912-3) for the original SA and proSA at 20. The comparator uses the control rig at 60 cmH₂O to estimate series resistance. Discrepancies include the assumed rig resistance, valve effects and measurement variation. The panel uses source units throughout. It never overwrites the simulator settings.
+
+These are educational engineering approximations. The device names identify the source of nominal settings. No individual device or clinical shunt performance has been validated.
 
 ## Version 1.4.4
 
@@ -29,7 +40,7 @@ Choose **Load scenario → Flat vs upright** to see how a 50 cm vertical drop an
 
 Choose **Load scenario → Rest vs Valsalva**, select B and change the strain fraction under **VP pressures**. The controls and configuration CSV report the signed change in net drive before the diaphragm. At 50%, the illustrative +30 and +40 cmH₂O rises become +15 and +20 cmH₂O, reducing drive by 5 cmH₂O. Equal rises cancel in this difference but may change the diaphragm margin. A snapshot cannot resolve brief valve transitions. The pressure and flow equations are unchanged.
 
-[Yiangou et al. (2024)](https://doi.org/10.1080/01658107.2023.2281433) reported a seated phase I mean ICP increase of 29.4 ± 13.5 mmHg over the first two seconds (mean ± SD, 17 manoeuvres in three participants). The adjustable examples represent no measured ICP/IAP pair. Reference 14 remains in the 21-article bibliography.
+[Yiangou et al. (2024)](https://doi.org/10.1080/01658107.2023.2281433) reported a seated phase I mean ICP increase of 29.4 ± 13.5 mmHg over the first two seconds (mean ± SD, 17 manoeuvres in three participants). The adjustable examples represent no measured ICP/IAP pair. Reference 14 remains in the 22-article bibliography.
 
 The displayed date and DC.date identify the release date. The test suite checks the hosted page structure, versioned imports, time-course modules and inline bibliography numbers against the same data that generate the standalone file and RIS.
 
@@ -139,7 +150,7 @@ ShuntLab treats the inlet and outlet as reservoirs with imposed pressures at eac
 
 - ΔP = P<sub>proximal</sub> − P<sub>distal</sub> + ρgh − P<sub>opening</sub> − P<sub>gravity</sub>
 - R<sub>tube</sub> = 128μL / (πd⁴)
-- P<sub>gravity</sub> = G₀ + (G₉₀ − G₀) max(0, sin(θ + δ + φ))
+- Generic and fixed profiles only · P<sub>gravity</sub> = G₀ + (G₉₀ − G₀) max(0, sin(θ + δ + φ))
 - Q₀ = max(0, ΔP) / (R<sub>tube</sub> + R<sub>open valve</sub>)
 
 At zero offset and zero neck contribution the body and valve tilt together. The gravitational response extends the ideal sine law in [Huang et al. (2022)](https://doi.org/10.1016/j.bj.2021.08.001). The pressure-sensitive device is an educational approximation. [Francel et al. (2001)](https://doi.org/10.1007/s003810000415) measured position effects in specific valve assemblies. Those data do not calibrate this model.
@@ -184,6 +195,6 @@ node --test model.test.js
 | [bundle.mjs](bundle.mjs) | Generates the offline HTML and bibliography |
 | [model.test.js](model.test.js) | Tests calculations, extreme inputs, graph values and output files |
 
-For an additional independent numerical check, run `python3 verify.py .` in the project root. This creates a new results directory in the current folder. It compares the model with a radius-based SI calculation and a bisection solver for the pressure constraints across 200,000 seeded bench configurations, 50,000 seeded VP configurations, 50,000 seeded configurations varying cardiac and head settings and 36 worked configurations. Python 3 and Node.js are required. There are no third-party dependencies.
+For an additional independent numerical check, run `python3 verify.py .` in the project root. This creates a new results directory in the current folder. It compares the model with a radius-based SI calculation and a bisection solver for the pressure constraints across 200,000 seeded bench configurations, 50,000 seeded VP configurations, 50,000 seeded configurations varying cardiac and head settings plus 50,000 named-device cases and 36 worked configurations. Python 3 and Node.js are required. There are no third-party dependencies.
 
 The tests check mathematical consistency and file integrity. They do not establish clinical validity.

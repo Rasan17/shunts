@@ -34,6 +34,8 @@ def solve(s):
     vertical=(s['angle']-90)+s['offset']+flex
     scale=max(0,math.cos(math.radians(vertical))) if abs(vertical)<90 else 0
     threshold=s['open']+s['g0']*(1-scale)+s['g90']*scale
+    if s.get('device') in ('prosa','blue'):
+        threshold=s['open']+max(0,40*scale-(40-s['g90']))
     head=1000*9.80665*h
     up=(s['prox']-threshold)*pa
     end=((1-tilt)*s['dist']+tilt*s['dist90'] if s['distLinked'] else s['dist'])*pa
@@ -142,6 +144,19 @@ def motionstate(i):
     return v
 for k in range(50):
     batch([motionstate(k*1000+i) for i in range(1000)])
+# Independent catalogue controls with mixed postures, pulse and valve order.
+def namedstate(i):
+    v=motionstate((i*13+i//5)//7)
+    device=['paedi','sa','sa2','prosa','blue'][i%5]
+    v.update(device=device,g0=0)
+    if device=='paedi':v.update(g90=10)
+    elif device=='sa':v.update(g90=gen.randrange(15,40,5))
+    elif device=='sa2':v.update(g90=gen.randrange(10,40,5))
+    else:v.update(g90=gen.uniform(0,40))
+    if device=='blue':v.update(open=gen.choice([0,5,10,15]),gravityAfter=False)
+    return v
+for k in range(50):
+    batch([namedstate(k*1000+i) for i in range(1000)])
 # Default upright example, gravity accessory zeroed, independent of trial generator
 edge={**base,'angle':90,'g90':0,'position':0,'asd':True}
 probes={

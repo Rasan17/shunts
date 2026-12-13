@@ -1,4 +1,4 @@
-import {base,display,release,geometryWarning} from './model.js';
+import {profile,base,display,release,geometryWarning} from './model.js';
 import {courseDefaults,courseBounds,solveCourse,resting,limits,setTotals,venousBoundary} from './course.js';
 import {icon} from './icons.js';
 
@@ -187,7 +187,9 @@ export function createTrends(host){
   $('tilt').style.setProperty('--pos',s.angle/90*100+'%');
   page.querySelectorAll('[data-deg]').forEach(el=>el.setAttribute('aria-pressed',+el.dataset.deg===s.angle));
   setText('body','Unit '+format(m.valveAngle,1)+'° from horizontal · '+format(m.verticalAngle,1)+'° from vertical. '+(s.retro?'Neck contribution '+format(m.flexion,1)+'°.':'Body-fixed unit.'));
-  setText('split','Fixed DP '+format(s.open/factor)+' + gravity '+format(s.g0/factor)+' / '+format(s.g90/factor)+' '+unit+' at 0° / 90°. Editing totals preserves fixed DP where possible.');
+  const d=profile(s);
+  $('o0').disabled=$('o90').disabled=!!d.ref;
+  setText('split',d.name+' · Fixed DP '+format(s.open/factor)+' + gravity '+format(s.g0/factor)+' / '+format(s.g90/factor)+' '+unit+' at 0° / 90°. '+(d.ref?'Edit this profile under Valves & ASD. Closing and hysteresis are hypothetical.':'Editing totals preserves fixed DP where possible.'));
  }
  const residualText=x=>x===0?'0':x.toExponential(2).replaceAll('-','−');
  function mark(){

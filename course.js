@@ -1,6 +1,6 @@
 // One well-mixed cranial CSF compartment. Pressure is in cmH2O, volume
 // in mL and time in min. This model describes a trend at fixed posture.
-import {simulate} from './model.js';
+import {simulate,profile} from './model.js';
 export const courseDefaults={initial:10,followICP:true,volume:120,production:.33,
  compliance:1,nativeOn:true,sinus:5,rout:15,
  // Constructed so the unshunted, illustrative VP starting pressures balance
@@ -22,6 +22,7 @@ export function limits(s,m){
 // Total endpoints are just another way to enter the same two thresholds.
 // Keep fixed DP unchanged whenever possible. Disallow impossible decompositions.
 export function setTotals(s,low,high){
+ if(profile(s).ref)throw RangeError('Edit the device settings under Valves & ASD.');
  const minDP=Math.max(0,low-60,high-60),maxDP=Math.min(35,low,high);
  if(!Number.isFinite(low+high)||minDP>maxDP)throw RangeError('Use totals from 0 to 95 cmH₂O with a difference of at most 60 cmH₂O.');
  const open=Math.min(maxDP,Math.max(minDP,s.open));

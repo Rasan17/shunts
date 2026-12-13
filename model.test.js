@@ -114,10 +114,10 @@ test('RIS asset and clipboard have identical tagged content and verified identif
  expected.push('29288392 10.1007/s00701-017-3439-y','18300901 10.1227/01.NEU.0000311071.33615.E1','36098768 10.1007/s00381-022-05659-5','38487358 10.1080/01658107.2023.2281433','24575741 10.1080/02640414.2014.889845');
  expected.push('20938063 10.1088/0967-3334/31/11/008','34528096 10.1093/neuros/nyab336');
  expected.push('632857 10.3171/jns.1978.48.3.0332','35618965 10.1186/s40635-022-00452-9','32299464 10.1186/s12987-020-00189-1');
- expected.push('24052030 10.1152/japplphysiol.00711.2013');
+ expected.push('24052030 10.1152/japplphysiol.00711.2013','27553048 10.1007/s00701-016-2912-3');
  assert.deepEqual(refs.map(r=>r.pmid+' '+r.doi),expected);
  assert.equal(ris().match(/^TY  - JOUR/gm).length,expected.length);assert.equal(ris().match(/^ER  - /gm).length,expected.length);
- assert.equal(ris().match(/^AU  - /gm).length,108);assert.match(ris(),/Gándara/);
+ assert.equal(ris().match(/^AU  - /gm).length,114);assert.match(ris(),/Gándara/);
 });
 test('Standalone has inline scripts and no external asset dependencies',()=>{
  const s=fs.readFileSync(new URL('./ShuntLab-Offline.html',import.meta.url),'utf8');
@@ -394,7 +394,7 @@ test('The hosted page, imported modules and standalone download identify the sam
  assert.ok(page.includes('href="ShuntLab-Offline.html?v='+version+'"'));
  assert.ok(page.includes('src="app.js?v='+version+'"'));
  const {imports}=JSON.parse(page.match(/<script type="importmap">(.+?)<\/script>/)[1]);
- for(const name of ['model','icons','references','plot','reading','course','trends']){
+ for(const name of ['model','icons','references','plot','reading','course','trends','devices']){
   const path='./'+name+'.js';
   assert.equal(imports[path],path+'?v='+version);
  }
@@ -1072,4 +1072,85 @@ test('Published Valsalva increments, velocity units and supporting reference are
  assert.equal(cmPerSecond.toFixed(1),'57.8');
  assert.ok(read('reading.js').includes('0.578 m/s (57.8 cm/s)'));
  assert.ok(read('reading.js').includes('https://doi.org/10.1017/jfm.2023.99'));
+});
+
+import {devices,configure,permittedAxis,activation,controlRangeFor} from './model.js';
+import {experiment,brochure,referenceFlow,comparisonCSV,instructions} from './devices.js';
+test('Catalogue settings survive device changes, boundaries and converted display',()=>{
+ for(const [device,d] of Object.entries(devices)){
+  for(const g90 of [0,9,10,15,20,24.95,25,30,35,40,60]){
+   const s=configure({...base,g90,open:7.2,g0:2,gravityAfter:true},device);
+   assert.doesNotThrow(()=>roundingRisk(s,HG));
+   assert.equal(s.g0,d.ref?0:2);
+   if(d.ratings)assert.ok(d.ratings.includes(s.g90));
+   if(d.dp){assert.equal(s.open,5);assert.equal(s.gravityAfter,false)}
+   if(d.spring)assert.equal(s.g90,Math.min(40,g90));
+   near(simulate(s).threshold,s.g0+s.open);
+   near(simulate({...s,angle:90}).threshold,s.g90+s.open);
+   if(d.ref)assert.throws(()=>setTotals(s,1,12));
+  }
+ }
+ for(const opt of [{device:'missing'},{device:'toString'},{device:'sa2',g90:21},{device:'sa',g90:10},{device:'paedi'},{device:'prosa',g90:40.01},{device:'blue',open:1},{device:'blue',gravityAfter:true},{device:'sa',g0:1}])assert.throws(()=>check(opt));
+ for(const open of [0,5,10,15])near(check({device:'blue',open,angle:90}).threshold,open+20);
+ const f=controlRangeFor({device:'prosa'},fields.find(f=>f.id==='g90'));
+ assert.equal(f.max,40);assert.equal(inputValue(f,HG,29.43).value,40);
+ assert.equal(inputValue(f,HG,29.44),null);
+});
+test('Spring onset, signed posture, retromastoid flexion and fixed-unit projection',()=>{
+ const s={device:'prosa',angle:30};
+ near(activation({...base,...s}),30);near(check(s).threshold,5);
+ near(check({...s,device:'sa'}).threshold,15);
+ near(check({...s,angle:45}).gravity,20*Math.SQRT2-20);
+ near(check({...s,angle:0,retro:true,pillow:45}).gravity,20*Math.SQRT2-20);
+ near(check({...s,angle:90,offset:45}).gravity,20*Math.SQRT2-20);
+ near(check({...s,angle:90,offset:85}).gravity,0);
+ near(check({...s,angle:20,offset:-45}).gravity,0);
+ for(const device of ['prosa','blue'])for(let g90=0;g90<=40;g90++)for(let angle=0;angle<=90;angle++){
+  const m=check({device,angle,g90});
+  near(m.gravity,Math.max(0,40*Math.cos((90-angle)*Math.PI/180)-(40-g90)));
+  assert.ok(m.weight>=0&&m.weight<=1);
+ }
+});
+test('Profile and time course share opening, closing weight and conservation',()=>{
+ for(const device of Object.keys(instructions))for(const angle of [0,30,45,90]){
+  const s={...configure({...base,...courseDefaults},device),angle,splitClose:true,parallelClose:false,close0:3,close90:10,asd:true,position:50};
+  const m=simulate(s),r=solveCourse(s,60);
+  near(r.lim.opening,m.threshold);near(r.lim.closing,3+7*m.gravity/s.g90);
+  assert.ok(r.lim.closing<=r.lim.opening);
+  assert.ok(r.samples.every(z=>Math.abs(z.residual)<1e-8));
+ }
+});
+test('Profiles only offer compatible sweeps and include exact activation knots',()=>withChart(({draw,curveRows,imageString})=>{
+ const a={...base,device:'prosa',g90:17,retro:true,pillow:10,erectFlex:41,asd:true,independentDrop:true,dropShare:25};
+ const b={...base,device:'blue',pulse:true,angle:43,offset:11};
+ for(const states of [[a,b],[a,configure(base,'paedi')],[b,configure(base,'sa2')]])for(const d of [1,HG])for(const [i,p] of plots.entries()){
+  const ok=permittedAxis(states,p.key);
+  assert.equal(!!draw(states,i,d===1?'cmH₂O':'mmHg',d,[true,true]),ok);
+  if(!ok){assert.equal(curveRows(),null);continue}
+  const [, ...rows]=curveRows();
+  assert.ok(rows.every(row=>row.slice(0,3).every(Number.isFinite)));
+  if(p.key==='g90')assert.ok(rows.at(-1)[0]*d<=40+1e-9);
+  if(p.key==='angle'&&p.y==='threshold'&&states[0]===a)
+   assert.ok(rows.some(row=>Math.abs(row[0]-(activation(a)-10)/(1+31/90))<1e-9));
+  if(p.key==='angle')assert.ok(imageString().includes(devices[states[0].device].name));
+ }
+}));
+test('Published examples keep rating references, theoretical values and static means separate',()=>{
+ near(brochure('sa2').at(30),17.5);near(brochure('prosa').at(30),0);near(brochure('blue').at(90),25);
+ for(const k of Object.keys(instructions)){
+  const ref=referenceFlow(configure({...base,extra:6},k));
+  const [a,b]=ref.points;
+  if(k==='blue'){near(a.x,20);near(a.lo,25);near(a.y,27);assert.equal(b,undefined)}
+  else{near(a.x,5);near(b.x,20);near(a.y-a.lo,.5);near(b.lo-a.lo,1);near(b.hi-a.lo,2)}
+  assert.ok(!/NaN|undefined|Infinity/.test(comparisonCSV(ref)));
+ }
+ for(const k of ['sa','prosa'])for(const [i,p] of [10,20,30,40].entries())for(const [j,x] of [0,30,60,90].entries()){
+  const one=experiment(k,'tilt',p).points[j],two=experiment(k,'pressure',x).points[i];
+  near(one.y,two.y);near(one.lo,two.lo);
+ }
+ near(experiment('prosa','tilt',20).points[1].lo,2.4);
+ near(experiment('sa','pressure',60).points[1].lo,.1);
+ near(experiment('prosa','tilt',20).at(30),21.5/3);
+ near(experiment('sa','tilt',20).at(30),21.5/6);
+ assert.throws(()=>experiment('sa2','tilt',20));
 });

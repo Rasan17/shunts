@@ -104,7 +104,12 @@ export const refs = [
  title:"Postural effects on intracranial pressure: modeling and clinical evaluation",
  authors:["Qvarlander, Sara","Sundström, Nina","Malm, Jan","Eklund, Anders"],
  journal:"Journal of Applied Physiology (1985)",year:2013,volume:115,issue:10,start:1474,end:1480,
- note:"Model III considers jugular collapse at higher inclinations. The authors compared predicted ICP with measurements in 27 patients with normal pressure hydrocephalus at 0–71°. The simulator uses a simpler sinus pressure assumption."}
+ note:"Model III considers jugular collapse at higher inclinations. The authors compared predicted ICP with measurements in 27 patients with normal pressure hydrocephalus at 0–71°. The simulator uses a simpler sinus pressure assumption."},
+ {pmid:"27553048",doi:"10.1007/s00701-016-2912-3",
+ title:"In vitro performance of the fixed and adjustable gravity-assisted unit with and without motion-evidence of motion-induced flow",
+ authors:["Kimura, Takaoki","Schulz, Matthias","Shimoji, Kazuaki","Miyajima, Masakazu","Arai, Hajime","Thomale, Ulrich-Wilhelm"],
+ journal:"Acta Neurochirurgica",year:2016,volume:158,issue:10,start:2011,end:2018,
+ note:"Static flow at four inclinations for the original SHUNTASSISTANT and proSA. Vertical movement also affected flow. The simulator omits inertial movement of the valve mechanism."}
 ];
 export function ris(){
  return refs.map(r=>["TY  - JOUR",...r.authors.map(a=>"AU  - "+a),"TI  - "+r.title,

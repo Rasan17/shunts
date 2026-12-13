@@ -454,3 +454,39 @@ dialog::backdrop{background:#0e263e61}
 @media(max-width:1060px){nav{gap:1rem}nav a{font-size:.87rem}nav .ico{display:none}.tc-stats{grid-template-columns:repeat(2,1fr)}.tc-layout{grid-template-columns:323px minmax(0,1fr);gap:.75rem}.tc-controls{padding:.85rem}.tc-field{grid-template-columns:minmax(0,1fr) 4.9rem minmax(3rem,auto)}}
 @media(max-width:790px){.tc-layout{display:flex;flex-direction:column}.tc-controls,.tc-output{width:100%}.tc-plot,.tc-toolbar,.tc-cursor{padding:.8rem}.tc-controls .config button{font-size:.86rem}#course .actions{gap:.45rem}.tc-layout{gap:.8rem}}
 @media(max-width:600px){nav{display:grid;grid-template-columns:1fr 1fr;gap:.1rem 1rem;width:100%;height:4.75rem}nav a{font-size:.89rem;justify-content:center}nav a[aria-current]:after{bottom:.15rem}.tc-field input{font-size:1rem}.tc-plot h2{font-size:1rem}.tc-plot .row span{font-size:.9rem}.tc-stats strong{font-size:.95rem}#simulator .actions .button{font-size:.84rem;padding:0 .55rem}#simulator .actions{gap:.42rem;justify-content:flex-start}#scenarios{width:min(90vw,320px);left:0;right:auto}#exports{right:0;left:auto}}
+
+/* Device profiles and published comparison data */
+.profile-box{border:1px solid #d6e5eb;background:#f5f9fb;border-radius:10px;padding:.8rem .85rem;margin:0 0 1rem;min-width:0}
+.profile-box label,.study-controls label{font-size:.875rem;font-weight:600;display:block}
+.profile-box select,.study-controls select{display:block;background:white;border:1px solid #bfcfdd;border-radius:7px;padding:.47rem .43rem;margin:.32rem 0 0;width:100%;max-width:100%;min-width:0;color:#19374b;font-size:.9rem;font-weight:500}
+.profile-box #profile{font-weight:600}
+#profileNote{margin:.65rem 0 .4rem}
+#integrated,#nominal{margin-top:.65rem}
+.profile-box .labelfield{gap:.24rem}
+.profile-box .labelfield label{font-size:.825rem}
+#named .field{margin:.7rem 0 0}
+#named .labelfield input{width:4rem}
+#comparisonNames{margin-top:.6rem;white-space:pre-wrap}
+.bench{padding:1.25rem 1.4rem;min-width:0;scroll-margin-top:1.2rem}
+.bench .row{flex-wrap:wrap;gap:.5rem}
+.study-controls{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0}
+.study-controls label{min-width:0;flex:1 1 11rem;color:var(--muted);font-size:.8rem}
+.study-controls select{font-size:.85rem;min-height:2.35rem;text-overflow:ellipsis}
+.study-name{font-size:.91rem;font-weight:600;color:#1d405e}
+#benchLegend,#benchLegend span{display:flex;align-items:center;gap:.42rem;flex-wrap:wrap}
+#benchLegend{font-size:.85rem;color:var(--muted);margin:.55rem 0 1rem;column-gap:1.15rem}
+#benchLegend span:before{content:"";width:1.32rem;border-top:3px solid #007f80}
+#benchLegend span+span:before{width:8px;height:8px;border-radius:50%;border:2px solid #7342c2}
+#studyChart{font-size:.81rem;color:#455b73}
+#studyChart svg{width:100%;display:block;max-height:19rem;margin:.3rem auto .85rem}
+#benchNoteText{line-height:1.57;font-size:.87rem}
+.bench details{margin-top:.85rem;border-top:1px solid var(--line);padding-top:.78rem}
+.bench summary{font-size:.86rem;color:var(--teal);justify-content:space-between}
+.bench summary:after{content:'+'}.bench details[open] summary:after{content:'−'}
+.bench details .hint{margin-top:.6rem}
+.bench a{text-decoration:underline;text-underline-offset:.16em}
+#manuals a{display:block;margin-top:.5rem;font-size:.87rem}
+#studyRows table{table-layout:fixed;width:100%}
+#studyRows td,#studyRows th{font-size:.81rem;padding:.55rem .2rem;white-space:normal;overflow-wrap:anywhere}
+#morePlots button:disabled,.tc-field input:disabled{opacity:.53;cursor:default}
+@media(max-width:560px){.bench{padding:1rem .88rem}.study-controls label{flex-basis:100%}.profile-box{padding:.72rem}.profile-box .labelfield{flex-wrap:wrap}.bench h2{font-size:1rem}}

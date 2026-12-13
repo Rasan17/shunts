@@ -1,4 +1,4 @@
-import {plots,neckAngle,axisValue,sweepState,simulate,display,flags,release} from './model.js';
+import {profile,activation,permittedAxis,plots,neckAngle,axisValue,sweepState,simulate,display,flags,release} from './model.js';
 const colors=['#009693','#8055d7'], dark=['#007873','#6b43ba'];
 const graph=document.querySelector('#graph'), svg=document.querySelector('#svg'),tip=document.querySelector('#hover');
 const n=display;
@@ -81,7 +81,7 @@ function summary(s){
   (s.bmiOn?', BMI '+s.bmi+' kg/m² (0.31 mmHg per unit from 25)':', BMI off')+
   ', Valsalva '+(s.vals?s.effort:0)+'% of ICP/IAP rises '+s.icpRise+'/'+s.iapRise+' cmH₂O':
   'P '+s.prox+' / '+s.dist+(s.distLinked?' to '+s.dist90:' fixed')+' cmH₂O, '+(s.linked?'upright span '+s.span:'manual h '+s.height)+' cm';
- return pressure+', body '+s.angle+'°, DP '+s.open+
+ return profile(s).name+' · '+pressure+', body '+s.angle+'°, DP '+s.open+
   ', G '+s.g0+'/'+s.g90+' cmH₂O, offset '+(s.offset>0?'+':'')+s.offset+'°'+
   (s.offset>0?' anterior':s.offset<0?' posterior':' aligned')+
   (s.retro?', retromastoid, neck '+s.pillow+'/'+s.erectFlex+'° (supine/erect), current flexion '+neckAngle(s)+'°':', body fixed')+
@@ -94,6 +94,7 @@ export function draw(states,index,unit,divisor,visible){
  context=undefined;clear();
  const p=plots[index];
  if(!p?.field||!Number.isFinite(divisor)||divisor<=0)return unavailable('Chart unavailable. Select a valid plot and pressure unit.');
+ if(!permittedAxis(states,p.key))return unavailable('Choose a continuous control shared by both device profiles.');
  let factor=p.field.unit==='P'||p.field.unit==='R'?divisor:1, yfactor=p.y==='flow'?1:divisor;
  let xunit=p.field.unit==='P'?unit:p.field.unit==='R'?unit+'·min/mL':p.field.unit;
  let yunit=p.y==='flow'?'mL/min':p.y==='total'?unit+'·min/mL':unit;
@@ -102,7 +103,7 @@ export function draw(states,index,unit,divisor,visible){
  if(!Number.isFinite(w+h)||w<120||h<100)return unavailable('More space is needed to draw this chart. Expand the chart or widen the window.');
  let small=w<480,tiny=w<360;
  const vpAxis=states.some(s=>s.vp||(s.pulse&&p.key==='prox'))&&['prox','dist','height'].includes(p.key);
- const lower=(vpAxis?-120:p.field.min)/factor,upperBound=(vpAxis?400:p.field.max)/factor;
+ const lower=(vpAxis?-120:p.field.min)/factor,upperBound=(vpAxis?400:p.key==='g90'&&states.some(s=>profile(s).spring)?40:p.field.max)/factor;
  // Never invent values outside the control limits to pad a collapsed axis.
  if(!usable(lower,upperBound))return unavailable('Chart unavailable. This control has no usable range. Choose another plot.');
  states=states.map(s=>({...s}));
@@ -123,6 +124,7 @@ export function draw(states,index,unit,divisor,visible){
  states.forEach((s,i)=>{
   if(pointActive[i])add(xs[i]);
   if(opposite)add(s[opposite]/factor);
+  if(p.key==='g90'&&profile(s).spring)add(40*(1-simulate(s).projection)/factor);
   // Include alignment extrema even when they fall between the regular ticks.
   if(p.key==='time'&&s.pulse){
    // Seed every peak, trough and mean crossing before solving branch changes.
@@ -131,11 +133,12 @@ export function draw(states,index,unit,divisor,visible){
   if(p.key==='angle'||p.key==='offset'||(p.key==='flexion'&&s.retro)){
    const bias=p.key==='angle'?s.offset+(s.retro?s.pillow:0):s.angle+(p.key==='offset'?neckAngle(s):s.offset);
    const rate=p.key==='angle'&&s.retro?1+(s.erectFlex-s.pillow)/90:1;
-   if(rate>0)for(const a of [0,90,180])add((a-bias)/rate);
-   if(p.key==='angle'&&(bias!==0||s.vp||s.retro)&&p.y==='flow'){
+   const knee=activation(s);
+   if(rate>0)for(const a of [0,knee,90,180-knee,180])add((a-bias)/rate);
+   if(p.key==='angle'&&(bias!==0||s.vp||s.retro||profile(s).spring)&&p.y==='flow'){
     // In each valve branch D, M and the cap test have terms b sin θ + c cos θ.
     // The pelvic depth can contribute both terms, even for an aligned valve.
-    const delta=bias*Math.PI/180,g=s.g90-s.g0;
+    const delta=bias*Math.PI/180,g=profile(s).spring?40:s.g90-s.g0;
     const z=s.vp&&s.pelvis?s.depth90:0,c=s.vp&&s.pelvis?s.depth0:0;
     const h=s.vp?s.refSpan+z:s.linked?s.span:0;
     const inlet=s.vp?s.icp90-s.icp0:0;
@@ -152,7 +155,7 @@ export function draw(states,index,unit,divisor,visible){
       for(let j=1;j<knots.length;j++){
        let l=knots[j-1],r=knots[j];
        const midAxis=bias+rate*(l+r)/2;
-       const load=midAxis>0&&midAxis<180?scale*g*rate:0;
+       const load=midAxis>knee&&midAxis<180-knee?scale*g*rate:0;
        const deriv=x=>b*Math.cos(x*rad)-k*Math.sin(x*rad)-load*Math.cos((bias+rate*x)*rad);
        const sign=deriv(l)>0;
        if(sign===(deriv(r)>0))continue;
@@ -169,7 +172,7 @@ export function draw(states,index,unit,divisor,visible){
      const bm=inlet+h*f-uG*B,cm=f*c-uG*C;
      for(const [b,k] of [[bd,cd],[bm,cm],[bm*total-bd*upstream,cm*total-cd*upstream]]){
       const a=(Math.atan2(b,k)*180/Math.PI+180)%180;
-      if((a+bias>0&&a+bias<180)===loaded)add(a);
+      if((a+bias>knee&&a+bias<180-knee)===loaded)add(a);
      }
     }
    }
@@ -181,7 +184,7 @@ export function draw(states,index,unit,divisor,visible){
   const s=states[i];
   if(x===xs[i])return s;
   const v=opposite&&x===s[opposite]/factor?s[opposite]:x*factor;
-  return sweepState(s,p,v);
+  return sweepState(s,p,p.key==='g90'&&profile(s).spring?Math.min(40,v):v);
  };
  const at=states.map((s,i)=>{
   const cache=new Map([[xs[i],simulate(s)]]);
@@ -286,6 +289,7 @@ export function draw(states,index,unit,divisor,visible){
  svg.innerHTML=a;
  context={min,max,left,right,btm,upper,value,X,Y,visible,xunit,yunit,p,grid,factor,yfactor,xs,w,h,xlabel,ylabel,series,gaps,states,stateAt,opposite};
  const notes=[];
+ if(states.some(s=>profile(s).ref))notes.push('Nominal threshold model. Discrete valve options are set in Valves & ASD. Only shared continuous controls can be swept.');
  if(limited)notes.push('Sampling limit reached. Select the exact input to calculate flow or resistance in steep intervals.');
  if(opposite)states.forEach((s,i)=>{
   if(!visible[i])return;
