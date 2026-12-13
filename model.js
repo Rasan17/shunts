@@ -1,6 +1,6 @@
 // Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 export const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-export const release='ShuntLab 1.1.3';
+export const release='ShuntLab 1.1.4';
 export function display(x,d=2){
  return (Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d)).replaceAll('-','−');
 }
@@ -50,6 +50,28 @@ export function inputValue(f,k,x){
  if(!Number.isFinite(x)||x<min||x>max)return null;
  const value=x<=lo?f.min:x>=hi?f.max:Math.max(f.min,Math.min(f.max,x*k));
  return {value,limited:x<lo||x>hi};
+}
+// Base-unit fields round-trip directly. In converted fields the compact
+// label is for display only. Editing always starts from the stored setting.
+export function inputText(f,k,baseValue,editing=false){
+ const value=baseValue/k;
+ if(editing)return String(value);
+ if(k!==1)return value.toFixed(2);
+ const label=value.toFixed(['dia','mu','extra'].includes(f.id)?2:0);
+ return Number(label)===value?label:String(value);
+}
+export function roundingRisk(s,k){
+ if(k===1)return false;
+ const regime=m=>m.net<=0?'no drive':m.flow===0?'closed':m.asdLoss>0?'limiting':'open';
+ const current=regime(simulate(s)),rounded={...s};
+ for(const f of fields){
+  if(!['P','R'].includes(f.unit))continue;
+  const v=inputValue(f,k,Number(inputText(f,k,s[f.id]))).value;
+  if(v===s[f.id])continue;
+  rounded[f.id]=v;
+  if(regime(simulate({...s,[f.id]:v}))!==current)return true;
+ }
+ return regime(simulate(rounded))!==current;
 }
 const snap=v=>Math.abs(v)<1e-10?0:v;
 // The interface enforces these bounds, but callers may also use the module directly.
@@ -126,12 +148,13 @@ export function axisValue(s,p){
  if(p.key==='dist')return simulate(s).distal;
  return s[p.key]
 }
-export function sweep(s,p,x){
+export function sweepState(s,p,x){
  const v={...s,[p.key]:Math.max(p.field.min,Math.min(p.field.max,x))};
  if(p.key==='height')v.linked=false;
  if(p.key==='dist')v.distLinked=false;
- return simulate(v);
+ return v;
 }
+export function sweep(s,p,x){return simulate(sweepState(s,p,x))}
 export function sample(s,plot,x){return sweep(s,plot,x)[plot.y]}
 // The sign controls hydrostatic head. Geometry depends on magnitude only.
 export function geometryWarning(m){

@@ -496,7 +496,7 @@ dialog::backdrop{background:#0e263e61}
 <section id="evidence" class="page reading" hidden></section>
 <noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
 </main>
-<footer class="wrap"><span>ShuntLab 1.1.3 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<footer class="wrap"><span>ShuntLab 1.1.4 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
@@ -504,7 +504,7 @@ dialog::backdrop{background:#0e263e61}
 const mod_model=(()=>{
 // Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-const release='ShuntLab 1.1.3';
+const release='ShuntLab 1.1.4';
 function display(x,d=2){
  return (Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d)).replaceAll('-','−');
 }
@@ -554,6 +554,28 @@ function inputValue(f,k,x){
  if(!Number.isFinite(x)||x<min||x>max)return null;
  const value=x<=lo?f.min:x>=hi?f.max:Math.max(f.min,Math.min(f.max,x*k));
  return {value,limited:x<lo||x>hi};
+}
+// Base-unit fields round-trip directly. In converted fields the compact
+// label is for display only. Editing always starts from the stored setting.
+function inputText(f,k,baseValue,editing=false){
+ const value=baseValue/k;
+ if(editing)return String(value);
+ if(k!==1)return value.toFixed(2);
+ const label=value.toFixed(['dia','mu','extra'].includes(f.id)?2:0);
+ return Number(label)===value?label:String(value);
+}
+function roundingRisk(s,k){
+ if(k===1)return false;
+ const regime=m=>m.net<=0?'no drive':m.flow===0?'closed':m.asdLoss>0?'limiting':'open';
+ const current=regime(simulate(s)),rounded={...s};
+ for(const f of fields){
+  if(!['P','R'].includes(f.unit))continue;
+  const v=inputValue(f,k,Number(inputText(f,k,s[f.id]))).value;
+  if(v===s[f.id])continue;
+  rounded[f.id]=v;
+  if(regime(simulate({...s,[f.id]:v}))!==current)return true;
+ }
+ return regime(simulate(rounded))!==current;
 }
 const snap=v=>Math.abs(v)<1e-10?0:v;
 // The interface enforces these bounds, but callers may also use the module directly.
@@ -630,12 +652,13 @@ function axisValue(s,p){
  if(p.key==='dist')return simulate(s).distal;
  return s[p.key]
 }
-function sweep(s,p,x){
+function sweepState(s,p,x){
  const v={...s,[p.key]:Math.max(p.field.min,Math.min(p.field.max,x))};
  if(p.key==='height')v.linked=false;
  if(p.key==='dist')v.distLinked=false;
- return simulate(v);
+ return v;
 }
+function sweep(s,p,x){return simulate(sweepState(s,p,x))}
 function sample(s,plot,x){return sweep(s,plot,x)[plot.y]}
 // The sign controls hydrostatic head. Geometry depends on magnitude only.
 function geometryWarning(m){
@@ -653,7 +676,7 @@ function flags(s,m){
  return a;
 }
 
-return {PA_CM,release,display,base,cases,fields,inputRange,inputValue,simulate,plots,axisValue,sweep,sample,geometryWarning,flags,PA_HG,HG};
+return {PA_CM,release,display,base,cases,fields,inputRange,inputValue,inputText,roundingRisk,simulate,plots,axisValue,sweepState,sweep,sample,geometryWarning,flags,PA_HG,HG};
 })();
 const mod_icons=(()=>{
 const icons={
@@ -750,7 +773,7 @@ function ris(){
 return {refs,ris};
 })();
 const mod_plot=(()=>{
-const {plots,axisValue,sweep,simulate,display,flags,release}=mod_model;
+const {plots,axisValue,sweepState,simulate,display,flags,release}=mod_model;
 const colors=['#009693','#8055d7'], dark=['#007873','#6b43ba'];
 const graph=document.querySelector('#graph'), svg=document.querySelector('#svg'),tip=document.querySelector('#hover');
 const n=display;
@@ -792,6 +815,40 @@ function transitions(seed,add,at,asd){
   left=right;
  }
 }
+// A true jump has positive unrestricted flow on both sides and a
+// zero-resistance diaphragm crossing. Ordinary zero-drive roots are continuous.
+// In a position sweep the right-hand limit at f=0 can be positive, even though
+// the first positive sample itself has a small nonzero upstream resistance.
+function jump(a,b,inletJump){
+ return a.free>0&&b.free>0&&(a.margin>0)!==(b.margin>0)&&
+        ((a.singular&&b.singular)||inletJump);
+}
+// Refine the numerical curve independently of screen pixels and visibility.
+// The transition finder already split branches and inserted their limits.
+// Bound both recursion and the total size of the exported array.
+function refine(coords,at,p,inlet){
+ if(p.y!=='flow'&&p.y!=='total')return false;
+ if(!['position','extra','len','dia','mu','angle','offset'].includes(p.key))return false;
+ let limited=false;
+ function visit(lo,hi,depth){
+  const mid=lo+(hi-lo)/2;
+  if(mid===lo||mid===hi)return;
+  const curved=at.some((get,i)=>{
+   const a=get(lo),b=get(hi);
+   if(p.y==='flow'&&jump(a,b,inlet[i]))return false;
+   const v=get(mid)[p.y];
+   return Math.abs(v-(a[p.y]+b[p.y])/2)>0.00018+0.00001*Math.abs(v);
+  });
+  if(!curved)return;
+  if(depth>=40||coords.size>=8192){limited=true;return}
+  coords.add(mid);
+  visit(lo,mid,depth+1);
+  visit(mid,hi,depth+1);
+ }
+ const knots=Array.from(coords).sort((a,b)=>a-b);
+ for(let j=1;j<knots.length;j++)visit(knots[j-1],knots[j],0);
+ return limited;
+}
 function summary(s){
  return 'P '+s.prox+' / '+s.dist+(s.distLinked?' to '+s.dist90:' fixed')+
   ' cmH₂O, body '+s.angle+'°, '+(s.linked?'upright span '+s.span:'manual h '+s.height)+' cm, DP '+s.open+
@@ -814,6 +871,7 @@ function draw(states,index,unit,divisor,visible){
  const lower=p.field.min/factor,upperBound=p.field.max/factor;
  // Never invent values outside the control limits to pad a collapsed axis.
  if(!usable(lower,upperBound))return unavailable('Chart unavailable. This control has no usable range. Choose another plot.');
+ states=states.map(s=>({...s}));
  const xs=states.map(s=>axisValue(s,p)/factor);
  let lo=Math.max(lower,Math.min(p.from/factor,...xs));
  let hi=Math.min(upperBound,Math.max(p.to/factor,...xs));
@@ -824,11 +882,13 @@ function draw(states,index,unit,divisor,visible){
  let max=Math.min(upperBound,Math.max(hi,Math.ceil(hi/dx-1e-8)*dx));
  // X, pointer inspection and sampling all require a strictly positive span.
  if(!usable(min,max)){min=lo;max=hi}
+ const opposite=p.key==='g0'?'g90':p.key==='g90'?'g0':null;
  const pointActive=states.map(s=>s.asd||!['position','tissue'].includes(p.key));
  const coords=new Set(Array.from({length:241},(_,i)=>i===240?max:min+(max-min)*i/240));
  const add=x=>{if(Number.isFinite(x)&&x>=min&&x<=max)coords.add(x)};
  states.forEach((s,i)=>{
   if(pointActive[i])add(xs[i]);
+  if(opposite)add(s[opposite]/factor);
   // Include alignment extrema even when they fall between the regular ticks.
   if(p.key==='angle'||p.key==='offset'){
    const bias=p.key==='angle'?s.offset:s.angle;
@@ -847,19 +907,28 @@ function draw(states,index,unit,divisor,visible){
    }
   }
  });
- // At the actual marker preserve the unrounded state, including unit conversion.
+ // Use one construction for calculation and CSV flags. Preserve both
+ // operating points and equality at an exactly converted gravity endpoint.
+ const stateAt=(i,x)=>{
+  const s=states[i];
+  if(x===xs[i])return s;
+  const v=opposite&&x===s[opposite]/factor?s[opposite]:x*factor;
+  return sweepState(s,p,v);
+ };
  const at=states.map((s,i)=>{
   const cache=new Map([[xs[i],simulate(s)]]);
   return x=>{
-   if(!cache.has(x))cache.set(x,sweep(s,p,x*factor));
+   if(!cache.has(x))cache.set(x,simulate(stateAt(i,x)));
    return cache.get(x)
   }
  });
  const seed=Array.from(coords).sort((a,b)=>a-b);
  if(p.y==='flow')states.forEach((s,i)=>transitions(seed,add,at[i],s.asd));
+ const inlet=at.map(get=>p.key==='position'&&min===0&&get(0).singular&&get(0).margin===0&&get(0).height>0);
+ const limited=refine(coords,at,p,inlet);
  const grid=Array.from(coords).sort((a,b)=>a-b);
  const series=states.map((s,i)=>grid.map(at[i]));
- const value=(i,x)=>(x===xs[i]?simulate(states[i]):sweep(states[i],p,x*factor))[p.y]/yfactor;
+ const value=(i,x)=>simulate(stateAt(i,x))[p.y]/yfactor;
  let high=0,low=0,invalid=false,turbulent=false;
  series.forEach((rows,i)=>{if(visible[i])for(const m of rows){
   high=Math.max(high,m[p.y]/yfactor);low=Math.min(low,m[p.y]/yfactor);
@@ -902,13 +971,8 @@ function draw(states,index,unit,divisor,visible){
  const gaps=[new Set(),new Set()];
  const paths=series.map((rows,i)=>rows.map((m,j)=>{
   const prev=rows[j-1];
-  // At f=0 the margin tolerance shifts the first strictly positive sample
-  // a few ulps off the inlet. Check its limiting state, not just the sample.
-  const inletJump=p.key==='position'&&rows[0].singular&&rows[0].margin===0;
-  if(p.y==='flow'&&j&&(m.singular||prev.singular||inletJump)&&
-     (prev.flow>0)!==(m.flow>0)&&Math.abs(Y(prev.flow)-Y(m.flow))>.05)
-    gaps[i].add(j);
-  return (!j||gaps[i].has(j)?'M':'L')+X(grid[j]).toFixed(2)+' '+Y(m[p.y]/yfactor).toFixed(2)
+  if(p.y==='flow'&&j&&jump(prev,m,inlet[i]))gaps[i].add(j);
+  return (!j||gaps[i].has(j)?'M':'L')+X(grid[j]).toFixed(6)+' '+Y(m[p.y]/yfactor).toFixed(4)
  }).join(''));
  const overlap=visible.every(Boolean)&&paths[0]===paths[1];
  for(let i=0;i<2;i++)if(visible[i]){
@@ -950,8 +1014,15 @@ function draw(states,index,unit,divisor,visible){
  a+='</g><g id="crosshair" pointer-events="none"></g>';
  svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('aria-label',ylabel+' against '+xlabel+'. '+points.map((v,i)=>(i?'B':'A')+' '+n(v.v)+(pointActive[i]?' at '+n(xs[i]):' with ASD off')).join('. '));
  svg.innerHTML=a;
- context={min,max,left,right,btm,upper,value,X,Y,visible,xunit,yunit,p,grid,factor,yfactor,xs,w,h,xlabel,ylabel,series,gaps,states:states.map(s=>({...s}))};
+ context={min,max,left,right,btm,upper,value,X,Y,visible,xunit,yunit,p,grid,factor,yfactor,xs,w,h,xlabel,ylabel,series,gaps,states,stateAt,opposite};
  const notes=[];
+ if(limited)notes.push('Sampling limit reached. Select the exact input to calculate flow or resistance in steep intervals.');
+ if(opposite)states.forEach((s,i)=>{
+  if(!visible[i])return;
+  const bound=s[opposite]/factor,up=p.key==='g0';
+  if(up?max>bound:min<bound)notes.push((i?'B':'A')+' · Hypothetical inverse gravity response where '+p.label.toLowerCase()+
+   (up?' exceeds ':' is below ')+bound+' '+xunit+'.');
+ });
  if(fallback)notes.push('The requested range was too narrow. The chart shows the full control range.');
  if(gaps.some((g,i)=>visible[i]&&g.size))notes.push('Gap at the ideal ASD switch. The filled dot marks closure at equality. The hollow dot shows the open limit.');
  if(p.key==='dist')notes.push('This sweep sets the current outlet pressure directly, at the chosen body angle.');
@@ -1009,7 +1080,7 @@ graph.addEventListener('keydown',e=>{
 });
 function curveRows(){
  if(!context)return null;
- const {grid,xlabel,ylabel,series,states,p,yfactor,gaps}=context;
+ const {grid,xlabel,ylabel,series,states,stateAt,p,yfactor,gaps}=context;
  const segments=[1,1];
  const header=[xlabel,'A '+ylabel,'B '+ylabel,'A segment','B segment','A flags','B flags','Release','A settings (first row)','B settings (first row)'];
  const rows=grid.map((x,j)=>{
@@ -1017,7 +1088,7 @@ function curveRows(){
   gaps.forEach((g,i)=>{if(g.has(j))segments[i]++});
   // Never round or re-evaluate x. The drawn series is the export source.
   return [x,...ms.map(m=>m[p.y]/yfactor),...segments,
-   ...ms.map((m,i)=>flags(states[i],m).join(' | ')),release,
+   ...ms.map((m,i)=>flags(stateAt(i,x),m).join(' | ')),release,
    ...states.map(s=>j?'':summary(s))];
  });
  return [header,...rows];
@@ -1033,7 +1104,7 @@ function exportMarkup(markup){
 function imageString(){
  if(!context)return null;
  clear();
- const {w,h,visible,ylabel,xlabel,states,notes}=context;
+ const {w,h,visible,ylabel,xlabel,states,notes,opposite}=context;
  const contact=document.querySelector('#simulator .credit-details');
  const escapeXML=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
  const creditLine=Array.from(contact.querySelectorAll('a,time'),el=>escapeXML(el.textContent.trim())).join('   ·   ');
@@ -1049,7 +1120,11 @@ function imageString(){
  };
  states.forEach((s,i)=>{if(visible[i]){
   wrap((i?'B':'A')+' · '+summary(s));
-  for(const flag of flags(s,simulate(s)))wrap((i?'B':'A')+' · '+flag);
+  // The axis note describes the inverse interval for a gravity sweep.
+  for(const flag of flags(s,simulate(s))){
+   if(opposite&&flag==='Hypothetical inverse gravity response')continue;
+   wrap((i?'B':'A')+' · '+flag);
+  }
  }});
  notes.forEach(wrap);
  const end=h+97+lines.length*17;
@@ -1153,7 +1228,7 @@ function buildReading(){
   <div class="math">R<sub>tube</sub> = 128 μL / (πd⁴) = 8 μL / (πr⁴)<br>R<sub>total</sub> = R<sub>tube</sub> + R<sub>open valve</sub></div>
   <p>Here μ is dynamic viscosity, L is total tube length, d is internal diameter and r is radius. Flow is fully developed, steady and laminar, with a Newtonian fluid and no slip at the wall [4, 5]. The default viscosity of 0.70 mPa·s is the low end of the range in Bloomfield et al. [5]. The open-valve resistance defaults to zero to isolate the tube. No brand-specific value is built in.</p>
   <p>Lengths and diameters are converted to metres, and viscosity to Pa·s. Divide the SI resistance in Pa·s/m³ by 60,000,000 × 98.0665 to obtain cmH₂O·min/mL. The pressure selector uses 1 mmHg ≈ 1.35951 cmH₂O and converts resistance as well as pressure. Switching units preserves the unrounded state.</p>
-  <p><strong>Entering converted values.</strong> Select a pressure or resistance field in mmHg to see the stored value at full precision. For example, the upper proximal limit of 40 cmH₂O is approximately 29.422365 mmHg. Entering 29.42 keeps that value. Entering 29.43 applies the exact upper limit and shows a notice. This allowance extends only to the first hundredth beyond a converted endpoint. Larger errors restore the previous setting. Use the slider’s Home or End key to select an exact limit.</p>
+  <p><strong>Entering converted values.</strong> Base-unit entries preserve all stored digits. Select a converted pressure or resistance field to see its full value in mmHg. The input comparison and configuration CSV retain full numerical precision. If retyping a rounded pressure could change the flow state, the controls show the full value and a warning. For example, the upper proximal limit of 40 cmH₂O is approximately 29.422365 mmHg. Entering 29.42 keeps that value. Entering 29.43 applies the exact upper limit and shows a notice. This allowance extends only to the first hundredth beyond a converted endpoint. Larger errors restore the previous setting. Use the slider’s Home or End key to select an exact limit.</p>
   <h3>One-way flow</h3>
   <div class="math">Q₀ = max(0, ΔP<sub>net</sub>) / R<sub>total</sub><br>ΔP<sub>tube</sub> = Q × R<sub>tube</sub> &nbsp; · &nbsp; ΔP<sub>valve, resistive</sub> = Q × R<sub>open valve</sub></div>
   <p>The signed pressure margin can be negative. The ideal valve blocks reverse flow. With no diaphragm, Q = Q₀. During forward flow the two resistive pressure drops then sum to the net drive. The opening threshold and open-valve resistance enter the calculation separately. This piecewise linear approximation draws on the near-linear static curves reported by Allin et al. [2].</p>
@@ -1180,6 +1255,7 @@ function buildReading(){
  <section class="panel"><h2>Interpreting the graphs</h2>
  <p>Choose A or B to edit that configuration. Select a horizontal axis to vary a single input across both curves, holding all other inputs fixed within each configuration. The markers represent the actual settings. Select a legend entry to hide or restore its curve. Use the pointer or the left and right arrow keys to inspect the same input on both lines.</p>
  <p>When configurations differ only in the variable on the horizontal axis, the curves coincide and the markers can still be distinct. The angle sweep recalculates opening pressure, any linked height and any linked outlet pressure. A distal-pressure sweep overrides the link for each sampled value. The height sweep holds valve orientation fixed. Its usual range is −10 to 60 cm. It expands to include the selected heights within the full −30 to 80 cm control range. An ASD position sweep leaves a disabled device off. Additional graphs include combined opening against angle and resistance against diameter or length. Curve CSV values retain the precision of the graph data. Plot each segment separately to preserve gaps. Settings in the first data row use the labelled base units. The sweep axes and result rows use the selected units.</p>
+ <p><strong>Reading a steep curve.</strong> The graph adds samples where a straight line would poorly approximate a bend. Select the exact input for a numerical result. In sweeps of either gravitational opening pressure, each CSV row checks whether its upright setting is below its supine setting. A new segment marks a discontinuous ideal ASD switch even if the jump is too small to see at the current scale.</p>
  <h3>Limits of interpretation</h3>
  <ul><li>Fixed pressures and an unlimited fluid supply omit CSF production, absorption, compliance, ventricular collapse and pressure feedback. The hourly figure is a unit conversion. It cannot estimate a patient’s hourly output.</li>
  <li>The valve has no hysteresis, opening transient, pulsatile response, leak or flow-regulating bypass. Anti-siphon action is optional and idealised. Actual gravitational units depend on alignment and design [1, 2].</li>
@@ -1196,7 +1272,7 @@ function buildReading(){
 return {buildReading};
 })();
 const mod_app=(()=>{
-const {HG,cases,fields,simulate,plots,display,flags,geometryWarning,release,inputRange,inputValue}=mod_model;
+const {HG,cases,fields,simulate,plots,display,flags,geometryWarning,release,inputRange,inputValue,inputText,roundingRisk}=mod_model;
 const {ris}=mod_references;
 const {draw,curveRows,imageString}=mod_plot;
 const {icon}=mod_icons;
@@ -1211,8 +1287,6 @@ const clean=x=>Number(x.toFixed(8));
 const resUnit=()=>unit+'·min/mL';
 const scale=f=>['R','P'].includes(f.unit)?factor:1;
 const unitOf=f=>f.unit==='P'?unit:f.unit==='R'?resUnit():f.unit;
-const num=(x,f)=>{const places=(['dia','mu','extra'].includes(f.id)||scale(f)!==1)?2:0;
- return scale(f)===1 && Math.abs(Number(x.toFixed(places))-x)>1e-9 ? String(+x.toFixed(4)) : x.toFixed(places)};
 const get=x=>document.getElementById(x);
 const modal=$('#modal');
 let timer;
@@ -1237,7 +1311,7 @@ $('#close').onclick=()=>modal.close();
 modal.addEventListener('click',e=>{if(e.target===modal){let r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}});
 all('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon));
 buildReading();
-const fieldHTML=f=>'<div class="field"><div class="labelfield"><label for="in-'+f.id+'">'+f.label+'</label><button class="help" aria-label="About '+f.label.toLowerCase()+'" title="'+f.help+'" data-help="'+f.id+'">'+icon('info')+'</button><input id="in-'+f.id+'" type="number" inputmode="decimal" step="any" aria-describedby="u-'+f.id+'"><span class="u '+(f.unit==='R'?'long':'')+'" id="u-'+f.id+'"></span></div><input type="range" id="sl-'+f.id+'" class="range" aria-label="'+f.label+' slider"></div>';
+const fieldHTML=f=>'<div class="field"><div class="labelfield"><label for="in-'+f.id+'">'+f.label+'</label><button class="help" aria-label="About '+f.label.toLowerCase()+'" title="'+f.help+'" data-help="'+f.id+'">'+icon('info')+'</button><input id="in-'+f.id+'" type="number" inputmode="decimal" step="any" aria-describedby="u-'+f.id+' exact-'+f.id+'"><span class="u '+(f.unit==='R'?'long':'')+'" id="u-'+f.id+'"></span></div><input type="range" id="sl-'+f.id+'" class="range" aria-label="'+f.label+' slider"><div class="hint" id="exact-'+f.id+'" hidden></div></div>';
 const field=id=>fields.find(f=>f.id===id);
 for(const [container,keys] of Object.entries({
  tilt:['angle'],heightSettings:['span','height'],fixed:['open'],valve:['g0','g90'],axis:['offset'],outletEnd:['dist90'],
@@ -1278,14 +1352,25 @@ function rangeText(f){
  return 'Range ≈ '+Number(lo.toFixed(6))+' to '+Number(hi.toFixed(6))+' '+unitOf(f)+
   ' ('+f.min+' to '+f.max+' cmH₂O'+(f.unit==='R'?'·min/mL':'')+')';
 }
+// Long numbers can be clipped in compact number fields. Keep a readable
+// copy below the slider, including for touch and screen-reader users.
+function precisionNote(f,risk=false){
+ const k=scale(f),value=states[active][f.id],label=inputText(f,k,value);
+ const exact=inputText(f,k,value,true),note=get('exact-'+f.id);
+ const rounded=Number(label)!==Number(exact);
+ note.hidden=!(label.length>5||rounded&&(risk||Number(label)===0||document.activeElement===get('in-'+f.id)));
+ note.textContent=note.hidden?'':'Full value · '+exact+' '+unitOf(f);
+}
 function syncField(f,keep=false){
  const entry=get('in-'+f.id),slider=get('sl-'+f.id),k=scale(f),value=states[active][f.id]/k;
  const {lo,hi,min,max}=inputRange(f,k);
  entry.min=min;entry.max=max;
  slider.min=lo;slider.max=hi;slider.step='any';slider.value=value;
- if(!keep){entry.value=num(value,f);entry.removeAttribute('aria-invalid')}
+ const label=inputText(f,k,states[active][f.id]);
+ if(!keep){entry.value=label;entry.removeAttribute('aria-invalid')}
  entry.title=rangeText(f);
- slider.setAttribute('aria-valuetext',num(value,f)+' '+unitOf(f));
+ slider.setAttribute('aria-valuetext',String(value)+' '+unitOf(f));
+ precisionNote(f);
  slider.style.setProperty('--pos',((value-lo)/(hi-lo)*100)+'%');
  get('u-'+f.id).textContent=unitOf(f);
 }
@@ -1296,8 +1381,10 @@ for(const f of fields){
  let original,limited=false;
  entry.onfocus=()=>{
   original={state:states[active],value:states[active][f.id]};limited=false;
-  if(scale(f)!==1&&entry.getAttribute('aria-invalid')!=='true'){
-   entry.value=String(states[active][f.id]/scale(f));entry.select();
+  if(entry.getAttribute('aria-invalid')!=='true'){
+   const full=inputText(f,scale(f),original.value,true);
+   if(scale(f)!==1||full.length>5){entry.value=full;entry.select()}
+   precisionNote(f);
   }
  };
  const apply=(value,keep=false)=>{
@@ -1338,7 +1425,7 @@ for(const f of fields){
    toast(f.label+' limited to '+bound+' cmH₂O'+(f.unit==='R'?'·min/mL':'')+
     ' (≈ '+Number((bound/scale(f)).toFixed(6))+' '+unitOf(f)+').',5500);
   }
-  original=undefined;limited=false;syncField(f);
+  original=undefined;limited=false;syncField(f);precisionNote(f,roundingRisk(states[active],factor));
  };
 }
 function chart(){
@@ -1379,9 +1466,9 @@ function rows(){
  ].map(([label,units,key,k])=>[label,units,...vals.map((v,i)=>((!states[i].asd&&['distance','drop','margin'].includes(key))||(key==='asdLoss'&&(!states[i].asd||!v.flow)))?null:v[key]/k)]);
  return {input,output}
 }
-function dataTable(data){
- const cell=x=>x===null?'—':fmt(x);
- return '<table><thead><tr><th scope="col">Quantity</th><th scope="col"><b class="dot a"></b>A</th><th scope="col"><b class="dot b"></b>B</th><th scope="col">B − A</th></tr></thead><tbody>'+data.map(([name,u,a,b])=>'<tr><td>'+name+' <span>'+u+'</span></td><td>'+cell(a)+'</td><td>'+cell(b)+'</td><td>'+(a===null||b===null?'—':(b-a>1e-9?'+':'')+fmt(Math.abs(b-a)<1e-9?0:b-a))+'</td></tr>').join('')+'</tbody></table>';
+function dataTable(data,inputs=false){
+ const cell=x=>x===null?'—':inputs?String(x).replaceAll('-','−'):fmt(x);
+ return '<table><thead><tr><th scope="col">Quantity</th><th scope="col"><b class="dot a"></b>A</th><th scope="col"><b class="dot b"></b>B</th><th scope="col">B − A</th></tr></thead><tbody>'+data.map(([name,u,a,b])=>'<tr><td>'+name+' <span>'+u+'</span></td><td>'+cell(a)+'</td><td>'+cell(b)+'</td><td>'+(a===null||b===null?'—':(b-a>(inputs?0:1e-9)?'+':'')+fmt(!inputs&&Math.abs(b-a)<1e-9?0:b-a))+'</td></tr>').join('')+'</tbody></table>';
 }
 function deviceSummary(s,m){
  const val=x=>Number(x.toFixed(2)),p=x=>val(x/factor),theta=val(s.angle)+'°';
@@ -1444,6 +1531,9 @@ function results(){
  const warnings=[];
  states.forEach((v,i)=>{
   const o=simulate(v);
+  const risk=roundingRisk(v,factor);
+  if(i===active&&factor!==1)for(const f of fields)if(scale(f)!==1)precisionNote(f,risk);
+  if(risk)warnings.push(letter(i)+' · Retyping rounded mmHg values can change the flow state. Use the full values shown with the controls or export the configuration CSV.');
   if(v.g90<v.g0)warnings.push(letter(i)+' · The upright setting is below the supine setting. This inverse response is hypothetical.');
   if(o.impossible)warnings.push(letter(i)+' · '+geometryWarning(o)+'. This configuration is a mathematical extrapolation.');
   if(o.singular)warnings.push(letter(i)+' · At the inlet with zero upstream resistance, the ideal ASD closes at equality and jumps to unrestricted flow above it. Retyping rounded pressures can switch states.');
@@ -1456,7 +1546,7 @@ function results(){
  const term=(label,value,bracket=false)=>'<div class="term"><span>'+label+'</span><b>'+(bracket?signedTerm:fmt)(value/factor,scale(fields[0])===1&&Number.isInteger(value)?0:2)+'</b><small>'+unit+'</small></div>';
  const op=t=>'<span class="op">'+t+'</span>';
  $('#equation').innerHTML=term('Proximal',s.prox)+op('+')+term('Hydrostatic',m.height,true)+op('−')+term('Distal',m.distal,true)+op('−')+term(m.gravity?'Combined':'Opening',m.threshold)+op('=')+term(s.asd?'Pre-ASD':'Net drive',m.net);
- const data=rows();$('#table').innerHTML=dataTable(data.output);$('#inputsTable').innerHTML=dataTable(data.input);
+ const data=rows();$('#table').innerHTML=dataTable(data.output);$('#inputsTable').innerHTML=dataTable(data.input,true);
  chart()
 }
 function render(){

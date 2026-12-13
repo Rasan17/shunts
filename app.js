@@ -1,4 +1,4 @@
-import {HG,cases,fields,simulate,plots,display,flags,geometryWarning,release,inputRange,inputValue} from './model.js';
+import {HG,cases,fields,simulate,plots,display,flags,geometryWarning,release,inputRange,inputValue,inputText,roundingRisk} from './model.js';
 import {ris} from './references.js';
 import {draw,curveRows,imageString} from './plot.js';
 import {icon} from './icons.js';
@@ -13,8 +13,6 @@ const clean=x=>Number(x.toFixed(8));
 const resUnit=()=>unit+'·min/mL';
 const scale=f=>['R','P'].includes(f.unit)?factor:1;
 const unitOf=f=>f.unit==='P'?unit:f.unit==='R'?resUnit():f.unit;
-const num=(x,f)=>{const places=(['dia','mu','extra'].includes(f.id)||scale(f)!==1)?2:0;
- return scale(f)===1 && Math.abs(Number(x.toFixed(places))-x)>1e-9 ? String(+x.toFixed(4)) : x.toFixed(places)};
 const get=x=>document.getElementById(x);
 const modal=$('#modal');
 let timer;
@@ -39,7 +37,7 @@ $('#close').onclick=()=>modal.close();
 modal.addEventListener('click',e=>{if(e.target===modal){let r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}});
 all('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon));
 buildReading();
-const fieldHTML=f=>'<div class="field"><div class="labelfield"><label for="in-'+f.id+'">'+f.label+'</label><button class="help" aria-label="About '+f.label.toLowerCase()+'" title="'+f.help+'" data-help="'+f.id+'">'+icon('info')+'</button><input id="in-'+f.id+'" type="number" inputmode="decimal" step="any" aria-describedby="u-'+f.id+'"><span class="u '+(f.unit==='R'?'long':'')+'" id="u-'+f.id+'"></span></div><input type="range" id="sl-'+f.id+'" class="range" aria-label="'+f.label+' slider"></div>';
+const fieldHTML=f=>'<div class="field"><div class="labelfield"><label for="in-'+f.id+'">'+f.label+'</label><button class="help" aria-label="About '+f.label.toLowerCase()+'" title="'+f.help+'" data-help="'+f.id+'">'+icon('info')+'</button><input id="in-'+f.id+'" type="number" inputmode="decimal" step="any" aria-describedby="u-'+f.id+' exact-'+f.id+'"><span class="u '+(f.unit==='R'?'long':'')+'" id="u-'+f.id+'"></span></div><input type="range" id="sl-'+f.id+'" class="range" aria-label="'+f.label+' slider"><div class="hint" id="exact-'+f.id+'" hidden></div></div>';
 const field=id=>fields.find(f=>f.id===id);
 for(const [container,keys] of Object.entries({
  tilt:['angle'],heightSettings:['span','height'],fixed:['open'],valve:['g0','g90'],axis:['offset'],outletEnd:['dist90'],
@@ -80,14 +78,25 @@ function rangeText(f){
  return 'Range ≈ '+Number(lo.toFixed(6))+' to '+Number(hi.toFixed(6))+' '+unitOf(f)+
   ' ('+f.min+' to '+f.max+' cmH₂O'+(f.unit==='R'?'·min/mL':'')+')';
 }
+// Long numbers can be clipped in compact number fields. Keep a readable
+// copy below the slider, including for touch and screen-reader users.
+function precisionNote(f,risk=false){
+ const k=scale(f),value=states[active][f.id],label=inputText(f,k,value);
+ const exact=inputText(f,k,value,true),note=get('exact-'+f.id);
+ const rounded=Number(label)!==Number(exact);
+ note.hidden=!(label.length>5||rounded&&(risk||Number(label)===0||document.activeElement===get('in-'+f.id)));
+ note.textContent=note.hidden?'':'Full value · '+exact+' '+unitOf(f);
+}
 function syncField(f,keep=false){
  const entry=get('in-'+f.id),slider=get('sl-'+f.id),k=scale(f),value=states[active][f.id]/k;
  const {lo,hi,min,max}=inputRange(f,k);
  entry.min=min;entry.max=max;
  slider.min=lo;slider.max=hi;slider.step='any';slider.value=value;
- if(!keep){entry.value=num(value,f);entry.removeAttribute('aria-invalid')}
+ const label=inputText(f,k,states[active][f.id]);
+ if(!keep){entry.value=label;entry.removeAttribute('aria-invalid')}
  entry.title=rangeText(f);
- slider.setAttribute('aria-valuetext',num(value,f)+' '+unitOf(f));
+ slider.setAttribute('aria-valuetext',String(value)+' '+unitOf(f));
+ precisionNote(f);
  slider.style.setProperty('--pos',((value-lo)/(hi-lo)*100)+'%');
  get('u-'+f.id).textContent=unitOf(f);
 }
@@ -98,8 +107,10 @@ for(const f of fields){
  let original,limited=false;
  entry.onfocus=()=>{
   original={state:states[active],value:states[active][f.id]};limited=false;
-  if(scale(f)!==1&&entry.getAttribute('aria-invalid')!=='true'){
-   entry.value=String(states[active][f.id]/scale(f));entry.select();
+  if(entry.getAttribute('aria-invalid')!=='true'){
+   const full=inputText(f,scale(f),original.value,true);
+   if(scale(f)!==1||full.length>5){entry.value=full;entry.select()}
+   precisionNote(f);
   }
  };
  const apply=(value,keep=false)=>{
@@ -140,7 +151,7 @@ for(const f of fields){
    toast(f.label+' limited to '+bound+' cmH₂O'+(f.unit==='R'?'·min/mL':'')+
     ' (≈ '+Number((bound/scale(f)).toFixed(6))+' '+unitOf(f)+').',5500);
   }
-  original=undefined;limited=false;syncField(f);
+  original=undefined;limited=false;syncField(f);precisionNote(f,roundingRisk(states[active],factor));
  };
 }
 function chart(){
@@ -181,9 +192,9 @@ function rows(){
  ].map(([label,units,key,k])=>[label,units,...vals.map((v,i)=>((!states[i].asd&&['distance','drop','margin'].includes(key))||(key==='asdLoss'&&(!states[i].asd||!v.flow)))?null:v[key]/k)]);
  return {input,output}
 }
-function dataTable(data){
- const cell=x=>x===null?'—':fmt(x);
- return '<table><thead><tr><th scope="col">Quantity</th><th scope="col"><b class="dot a"></b>A</th><th scope="col"><b class="dot b"></b>B</th><th scope="col">B − A</th></tr></thead><tbody>'+data.map(([name,u,a,b])=>'<tr><td>'+name+' <span>'+u+'</span></td><td>'+cell(a)+'</td><td>'+cell(b)+'</td><td>'+(a===null||b===null?'—':(b-a>1e-9?'+':'')+fmt(Math.abs(b-a)<1e-9?0:b-a))+'</td></tr>').join('')+'</tbody></table>';
+function dataTable(data,inputs=false){
+ const cell=x=>x===null?'—':inputs?String(x).replaceAll('-','−'):fmt(x);
+ return '<table><thead><tr><th scope="col">Quantity</th><th scope="col"><b class="dot a"></b>A</th><th scope="col"><b class="dot b"></b>B</th><th scope="col">B − A</th></tr></thead><tbody>'+data.map(([name,u,a,b])=>'<tr><td>'+name+' <span>'+u+'</span></td><td>'+cell(a)+'</td><td>'+cell(b)+'</td><td>'+(a===null||b===null?'—':(b-a>(inputs?0:1e-9)?'+':'')+fmt(!inputs&&Math.abs(b-a)<1e-9?0:b-a))+'</td></tr>').join('')+'</tbody></table>';
 }
 function deviceSummary(s,m){
  const val=x=>Number(x.toFixed(2)),p=x=>val(x/factor),theta=val(s.angle)+'°';
@@ -246,6 +257,9 @@ function results(){
  const warnings=[];
  states.forEach((v,i)=>{
   const o=simulate(v);
+  const risk=roundingRisk(v,factor);
+  if(i===active&&factor!==1)for(const f of fields)if(scale(f)!==1)precisionNote(f,risk);
+  if(risk)warnings.push(letter(i)+' · Retyping rounded mmHg values can change the flow state. Use the full values shown with the controls or export the configuration CSV.');
   if(v.g90<v.g0)warnings.push(letter(i)+' · The upright setting is below the supine setting. This inverse response is hypothetical.');
   if(o.impossible)warnings.push(letter(i)+' · '+geometryWarning(o)+'. This configuration is a mathematical extrapolation.');
   if(o.singular)warnings.push(letter(i)+' · At the inlet with zero upstream resistance, the ideal ASD closes at equality and jumps to unrestricted flow above it. Retyping rounded pressures can switch states.');
@@ -258,7 +272,7 @@ function results(){
  const term=(label,value,bracket=false)=>'<div class="term"><span>'+label+'</span><b>'+(bracket?signedTerm:fmt)(value/factor,scale(fields[0])===1&&Number.isInteger(value)?0:2)+'</b><small>'+unit+'</small></div>';
  const op=t=>'<span class="op">'+t+'</span>';
  $('#equation').innerHTML=term('Proximal',s.prox)+op('+')+term('Hydrostatic',m.height,true)+op('−')+term('Distal',m.distal,true)+op('−')+term(m.gravity?'Combined':'Opening',m.threshold)+op('=')+term(s.asd?'Pre-ASD':'Net drive',m.net);
- const data=rows();$('#table').innerHTML=dataTable(data.output);$('#inputsTable').innerHTML=dataTable(data.input);
+ const data=rows();$('#table').innerHTML=dataTable(data.output);$('#inputsTable').innerHTML=dataTable(data.input,true);
  chart()
 }
 function render(){

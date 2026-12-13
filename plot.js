@@ -1,4 +1,4 @@
-import {plots,axisValue,sweep,simulate,display,flags,release} from './model.js';
+import {plots,axisValue,sweepState,simulate,display,flags,release} from './model.js';
 const colors=['#009693','#8055d7'], dark=['#007873','#6b43ba'];
 const graph=document.querySelector('#graph'), svg=document.querySelector('#svg'),tip=document.querySelector('#hover');
 const n=display;
@@ -40,6 +40,40 @@ function transitions(seed,add,at,asd){
   left=right;
  }
 }
+// A true jump has positive unrestricted flow on both sides and a
+// zero-resistance diaphragm crossing. Ordinary zero-drive roots are continuous.
+// In a position sweep the right-hand limit at f=0 can be positive, even though
+// the first positive sample itself has a small nonzero upstream resistance.
+function jump(a,b,inletJump){
+ return a.free>0&&b.free>0&&(a.margin>0)!==(b.margin>0)&&
+        ((a.singular&&b.singular)||inletJump);
+}
+// Refine the numerical curve independently of screen pixels and visibility.
+// The transition finder already split branches and inserted their limits.
+// Bound both recursion and the total size of the exported array.
+function refine(coords,at,p,inlet){
+ if(p.y!=='flow'&&p.y!=='total')return false;
+ if(!['position','extra','len','dia','mu','angle','offset'].includes(p.key))return false;
+ let limited=false;
+ function visit(lo,hi,depth){
+  const mid=lo+(hi-lo)/2;
+  if(mid===lo||mid===hi)return;
+  const curved=at.some((get,i)=>{
+   const a=get(lo),b=get(hi);
+   if(p.y==='flow'&&jump(a,b,inlet[i]))return false;
+   const v=get(mid)[p.y];
+   return Math.abs(v-(a[p.y]+b[p.y])/2)>0.00018+0.00001*Math.abs(v);
+  });
+  if(!curved)return;
+  if(depth>=40||coords.size>=8192){limited=true;return}
+  coords.add(mid);
+  visit(lo,mid,depth+1);
+  visit(mid,hi,depth+1);
+ }
+ const knots=Array.from(coords).sort((a,b)=>a-b);
+ for(let j=1;j<knots.length;j++)visit(knots[j-1],knots[j],0);
+ return limited;
+}
 function summary(s){
  return 'P '+s.prox+' / '+s.dist+(s.distLinked?' to '+s.dist90:' fixed')+
   ' cmH₂O, body '+s.angle+'°, '+(s.linked?'upright span '+s.span:'manual h '+s.height)+' cm, DP '+s.open+
@@ -62,6 +96,7 @@ export function draw(states,index,unit,divisor,visible){
  const lower=p.field.min/factor,upperBound=p.field.max/factor;
  // Never invent values outside the control limits to pad a collapsed axis.
  if(!usable(lower,upperBound))return unavailable('Chart unavailable. This control has no usable range. Choose another plot.');
+ states=states.map(s=>({...s}));
  const xs=states.map(s=>axisValue(s,p)/factor);
  let lo=Math.max(lower,Math.min(p.from/factor,...xs));
  let hi=Math.min(upperBound,Math.max(p.to/factor,...xs));
@@ -72,11 +107,13 @@ export function draw(states,index,unit,divisor,visible){
  let max=Math.min(upperBound,Math.max(hi,Math.ceil(hi/dx-1e-8)*dx));
  // X, pointer inspection and sampling all require a strictly positive span.
  if(!usable(min,max)){min=lo;max=hi}
+ const opposite=p.key==='g0'?'g90':p.key==='g90'?'g0':null;
  const pointActive=states.map(s=>s.asd||!['position','tissue'].includes(p.key));
  const coords=new Set(Array.from({length:241},(_,i)=>i===240?max:min+(max-min)*i/240));
  const add=x=>{if(Number.isFinite(x)&&x>=min&&x<=max)coords.add(x)};
  states.forEach((s,i)=>{
   if(pointActive[i])add(xs[i]);
+  if(opposite)add(s[opposite]/factor);
   // Include alignment extrema even when they fall between the regular ticks.
   if(p.key==='angle'||p.key==='offset'){
    const bias=p.key==='angle'?s.offset:s.angle;
@@ -95,19 +132,28 @@ export function draw(states,index,unit,divisor,visible){
    }
   }
  });
- // At the actual marker preserve the unrounded state, including unit conversion.
+ // Use one construction for calculation and CSV flags. Preserve both
+ // operating points and equality at an exactly converted gravity endpoint.
+ const stateAt=(i,x)=>{
+  const s=states[i];
+  if(x===xs[i])return s;
+  const v=opposite&&x===s[opposite]/factor?s[opposite]:x*factor;
+  return sweepState(s,p,v);
+ };
  const at=states.map((s,i)=>{
   const cache=new Map([[xs[i],simulate(s)]]);
   return x=>{
-   if(!cache.has(x))cache.set(x,sweep(s,p,x*factor));
+   if(!cache.has(x))cache.set(x,simulate(stateAt(i,x)));
    return cache.get(x)
   }
  });
  const seed=Array.from(coords).sort((a,b)=>a-b);
  if(p.y==='flow')states.forEach((s,i)=>transitions(seed,add,at[i],s.asd));
+ const inlet=at.map(get=>p.key==='position'&&min===0&&get(0).singular&&get(0).margin===0&&get(0).height>0);
+ const limited=refine(coords,at,p,inlet);
  const grid=Array.from(coords).sort((a,b)=>a-b);
  const series=states.map((s,i)=>grid.map(at[i]));
- const value=(i,x)=>(x===xs[i]?simulate(states[i]):sweep(states[i],p,x*factor))[p.y]/yfactor;
+ const value=(i,x)=>simulate(stateAt(i,x))[p.y]/yfactor;
  let high=0,low=0,invalid=false,turbulent=false;
  series.forEach((rows,i)=>{if(visible[i])for(const m of rows){
   high=Math.max(high,m[p.y]/yfactor);low=Math.min(low,m[p.y]/yfactor);
@@ -150,13 +196,8 @@ export function draw(states,index,unit,divisor,visible){
  const gaps=[new Set(),new Set()];
  const paths=series.map((rows,i)=>rows.map((m,j)=>{
   const prev=rows[j-1];
-  // At f=0 the margin tolerance shifts the first strictly positive sample
-  // a few ulps off the inlet. Check its limiting state, not just the sample.
-  const inletJump=p.key==='position'&&rows[0].singular&&rows[0].margin===0;
-  if(p.y==='flow'&&j&&(m.singular||prev.singular||inletJump)&&
-     (prev.flow>0)!==(m.flow>0)&&Math.abs(Y(prev.flow)-Y(m.flow))>.05)
-    gaps[i].add(j);
-  return (!j||gaps[i].has(j)?'M':'L')+X(grid[j]).toFixed(2)+' '+Y(m[p.y]/yfactor).toFixed(2)
+  if(p.y==='flow'&&j&&jump(prev,m,inlet[i]))gaps[i].add(j);
+  return (!j||gaps[i].has(j)?'M':'L')+X(grid[j]).toFixed(6)+' '+Y(m[p.y]/yfactor).toFixed(4)
  }).join(''));
  const overlap=visible.every(Boolean)&&paths[0]===paths[1];
  for(let i=0;i<2;i++)if(visible[i]){
@@ -198,8 +239,15 @@ export function draw(states,index,unit,divisor,visible){
  a+='</g><g id="crosshair" pointer-events="none"></g>';
  svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('aria-label',ylabel+' against '+xlabel+'. '+points.map((v,i)=>(i?'B':'A')+' '+n(v.v)+(pointActive[i]?' at '+n(xs[i]):' with ASD off')).join('. '));
  svg.innerHTML=a;
- context={min,max,left,right,btm,upper,value,X,Y,visible,xunit,yunit,p,grid,factor,yfactor,xs,w,h,xlabel,ylabel,series,gaps,states:states.map(s=>({...s}))};
+ context={min,max,left,right,btm,upper,value,X,Y,visible,xunit,yunit,p,grid,factor,yfactor,xs,w,h,xlabel,ylabel,series,gaps,states,stateAt,opposite};
  const notes=[];
+ if(limited)notes.push('Sampling limit reached. Select the exact input to calculate flow or resistance in steep intervals.');
+ if(opposite)states.forEach((s,i)=>{
+  if(!visible[i])return;
+  const bound=s[opposite]/factor,up=p.key==='g0';
+  if(up?max>bound:min<bound)notes.push((i?'B':'A')+' · Hypothetical inverse gravity response where '+p.label.toLowerCase()+
+   (up?' exceeds ':' is below ')+bound+' '+xunit+'.');
+ });
  if(fallback)notes.push('The requested range was too narrow. The chart shows the full control range.');
  if(gaps.some((g,i)=>visible[i]&&g.size))notes.push('Gap at the ideal ASD switch. The filled dot marks closure at equality. The hollow dot shows the open limit.');
  if(p.key==='dist')notes.push('This sweep sets the current outlet pressure directly, at the chosen body angle.');
@@ -257,7 +305,7 @@ graph.addEventListener('keydown',e=>{
 });
 export function curveRows(){
  if(!context)return null;
- const {grid,xlabel,ylabel,series,states,p,yfactor,gaps}=context;
+ const {grid,xlabel,ylabel,series,states,stateAt,p,yfactor,gaps}=context;
  const segments=[1,1];
  const header=[xlabel,'A '+ylabel,'B '+ylabel,'A segment','B segment','A flags','B flags','Release','A settings (first row)','B settings (first row)'];
  const rows=grid.map((x,j)=>{
@@ -265,7 +313,7 @@ export function curveRows(){
   gaps.forEach((g,i)=>{if(g.has(j))segments[i]++});
   // Never round or re-evaluate x. The drawn series is the export source.
   return [x,...ms.map(m=>m[p.y]/yfactor),...segments,
-   ...ms.map((m,i)=>flags(states[i],m).join(' | ')),release,
+   ...ms.map((m,i)=>flags(stateAt(i,x),m).join(' | ')),release,
    ...states.map(s=>j?'':summary(s))];
  });
  return [header,...rows];
@@ -281,7 +329,7 @@ function exportMarkup(markup){
 export function imageString(){
  if(!context)return null;
  clear();
- const {w,h,visible,ylabel,xlabel,states,notes}=context;
+ const {w,h,visible,ylabel,xlabel,states,notes,opposite}=context;
  const contact=document.querySelector('#simulator .credit-details');
  const escapeXML=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
  const creditLine=Array.from(contact.querySelectorAll('a,time'),el=>escapeXML(el.textContent.trim())).join('   ·   ');
@@ -297,7 +345,11 @@ export function imageString(){
  };
  states.forEach((s,i)=>{if(visible[i]){
   wrap((i?'B':'A')+' · '+summary(s));
-  for(const flag of flags(s,simulate(s)))wrap((i?'B':'A')+' · '+flag);
+  // The axis note describes the inverse interval for a gravity sweep.
+  for(const flag of flags(s,simulate(s))){
+   if(opposite&&flag==='Hypothetical inverse gravity response')continue;
+   wrap((i?'B':'A')+' · '+flag);
+  }
  }});
  notes.forEach(wrap);
  const end=h+97+lines.length*17;

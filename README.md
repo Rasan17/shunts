@@ -1,4 +1,4 @@
-# ShuntLab 1.1.3
+# ShuntLab 1.1.4
 
 An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrodynamics, developed with **Dr Ganesalingam Narenthiran** · [g_narenthiran@hotmail.com](mailto:g_narenthiran@hotmail.com) · 13 December 2026
 
@@ -9,6 +9,15 @@ An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrody
 For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, interactive graphs, twelve worked examples and ten references. No installation or internet connection is required.
 
 Choose **Load scenario → Flat vs upright** to see how a 50 cm vertical drop and a 20 cmH₂O gravitational threshold change the driving pressure. Edit configurations A and B independently. Select a graph axis to vary one parameter while the others stay fixed. The markers indicate the values selected in the controls. Export the results and curve data as CSV or the chart as SVG.
+
+## Version 1.1.4
+
+This release addresses the four reporting findings in the 13 December 2026 audit of 1.1.3. The flow equations, all twelve worked examples and all ten references are unchanged.
+
+- Base-unit inputs and the input comparison retain the stored values. Converted inputs reveal full precision on focus. A warning identifies flow states sensitive to re-entry of the rounded mmHg values.
+- The inverse-gravity flag uses each sampled pair of opening settings. The chart and SVG describe the affected range.
+- The plot adds samples within continuous branches of curved flow and resistance graphs. Midpoint refinement uses an absolute tolerance of 0.00018 in base output units plus 0.00001 times the absolute midpoint value. This is a sampling criterion, not an error bound over the whole interval. A visible note reports a depth limit of 40 or 8,192 total samples if reached. Select an exact input to calculate its value.
+- CSV segment breaks follow the ideal zero-upstream-resistance ASD switch with positive unrestricted flow. Their classification is independent of screen pixels and series visibility. Plot each segment separately.
 
 ## Version 1.1.3
 

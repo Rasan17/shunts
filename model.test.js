@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {base,simulate,cases,plots,sample,fields,HG,axisValue,display,flags,release,inputRange,inputValue} from './model.js';
+import {base,simulate,cases,plots,sample,fields,HG,axisValue,display,flags,release,inputRange,inputValue,inputText,roundingRisk} from './model.js';
 import {refs,ris} from './references.js';
 const near=(a,b,tol=1e-9)=>assert.ok(Math.abs(a-b)<tol,'Expected '+b+', got '+a);
 const check=(x)=>simulate({...base,...x});
@@ -445,3 +445,81 @@ test('The upright span is checked in linked mode even with level tips',()=>{
  assert.equal(simulate({...s,linked:false,height:0}).impossible,false);
  assert.equal(simulate({...s,len:50}).impossible,false);
 });
+
+const inlet={...base,asd:true,position:0,angle:90,g90:0};
+test('Exact field values preserve the ideal inlet switch in both units',()=>{
+ const f=fields.find(f=>f.id==='prox');
+ for(const prox of [10,10.00001]){
+  const s={...inlet,prox};
+  assert.equal(inputText(f,1,prox),String(prox));
+  for(const k of [1,HG]){
+   const text=inputText(f,k,prox,true);
+   const restored=inputValue(f,k,Number(text)).value;
+   const m=check({...s,prox:restored});
+   near(m.flow,prox===10?0:39.21482590186243);
+   assert.equal(m.flow>0,prox>10);
+  }
+ }
+ assert.equal(roundingRisk(inlet,HG),true);
+ assert.equal(roundingRisk({...inlet,prox:10.00001},HG),true);
+ assert.equal(roundingRisk(base,HG),false);
+ assert.equal(roundingRisk(inlet,1),false);
+ for(const f of fields)for(const value of [f.min,f.max,f.min+.000000000005]){
+  assert.equal(Number(inputText(f,1,value)),value);
+ }
+});
+test('Swept valve flags follow both gravity axes through equality, independent of starting order',()=>withChart(({draw,curveRows,imageString})=>{
+ const pair=[{...base,g0:10,g90:20},{...base,g0:25,g90:7.77}];
+ for(const k of [1,HG])for(const key of ['g0','g90']){
+  const p=plots.findIndex(p=>p.key===key);
+  draw(pair,p,k===1?'cmH₂O':'mmHg',k,[true,true]);
+  const rows=curveRows().slice(1);
+  for(const [i,s] of pair.entries()){
+   const bound=(key==='g0'?s.g90:s.g0)/k;
+   assert.ok(rows.some(r=>r[0]===bound));
+   for(const r of rows){
+    const expected=key==='g0'?r[0]>bound:r[0]<bound;
+    assert.equal(r[5+i].includes('Hypothetical inverse gravity response'),expected);
+   }
+  }
+  assert.match(imageString(),key==='g0'?/supine opening exceeds/:/upright opening is below/);
+ }
+}));
+test('Adaptively sampled lines track the two steep audit intervals before selecting the input',()=>withChart(({draw,curveRows,imageString})=>{
+ for(const d of [1,HG])for(const [s,key,target,expected] of [
+  [{...inlet,prox:10.01},'extra',.01,1],
+  [{...inlet,position:80,prox:9.99},'position',.10,28.519868197742753]
+ ]){
+  const p=plots.findIndex(p=>p.key===key),factor=key==='extra'?d:1;
+  draw([s,base],p,d===1?'cmH₂O':'mmHg',d,[true,true]);
+  const rows=curveRows().slice(1),x=target/factor;
+  const i=rows.findIndex(r=>r[0]>=x);
+  const [a,l]=rows[i-1],[b,r]=rows[i];
+  assert.ok(a<x&&b>=x);
+  near(l+(r-l)*(x-a)/(b-a),expected,.001);
+  assert.ok(rows.length<8192);
+  assert.doesNotMatch(imageString(),/Sampling limit reached|Infinity|NaN/);
+  for(let j=1;j<rows.length;j++){
+   const [a,l]=rows[j-1],[b,r]=rows[j],mid=a+(b-a)/2;
+   if(mid===a||mid===b||rows[j][3]!==rows[j-1][3])continue;
+   const exact=sample(s,plots[p],mid*factor);
+   assert.ok(Math.abs((l+r)/2-exact)<=.000180001+Math.abs(exact)*1e-5);
+  }
+ }
+}));
+test('A small ASD discontinuity retains its segment when resizing or hiding a series',()=>withChart(({draw,curveRows,imageString},get)=>{
+ const a={...inlet,span:0,dist:4.99},b={...inlet,asd:false};
+ for(const [w,h] of [[720,200],[720,300],[720,550],[310,230]])for(const d of [1,HG])for(const visible of [[true,true],[true,false],[false,true]]){
+  Object.assign(get('#graph'),{clientWidth:w,clientHeight:h});
+  const unit=d===1?'cmH₂O':'mmHg';
+  draw([a,b],1,unit,d,visible);
+  const rows=curveRows().slice(1),i=rows.findIndex(r=>r[1]>0);
+  assert.ok(i>0);assert.equal(rows[i-1][3],1);assert.equal(rows[i][3],2);
+  near(rows[i][1],.00712996712);
+  assert.equal(rows.at(-1)[3],2);assert.ok(rows.every(r=>r[4]===1));
+  assert.equal(imageString().includes('Gap at the ideal ASD switch'),visible[0]);
+  // Simultaneous opening of drive and local margin is continuous.
+  draw([{...a,dist:5},{...a,dist:6}],1,unit,d,visible);
+  assert.ok(curveRows().slice(1).every(r=>r[3]===1&&r[4]===1));
+ }
+}));
