@@ -58,15 +58,15 @@ const markup=`
    <p class="hint" id="tc-body"></p>
    ${tick('shuntOn','Shunt drainage')}
    <div id="tc-valve">
-    <h4>Combined opening pressures</h4>
+    <h4 id="tc-openingHeading">Combined opening pressures</h4>
     ${field('o0')}${field('o90')}
-    <p class="hint">Use totals with a neutral, aligned unit. The fixed DP is already included. Tilt and neck flexion change the current threshold.</p>
+    <p class="hint" id="tc-alignmentHint">Use totals with a neutral, aligned unit. The fixed DP is already included. Tilt and neck flexion change the current threshold.</p>
     <p class="hint" id="tc-split"></p>
     ${tick('splitClose','Separate closing pressures')}
     <div id="tc-closing" hidden>
      ${field('close0')}${tick('parallelClose','Same opening–closing gap when erect')}${field('close90')}
      ${tick('priorOpen','Previously open in hysteresis range')}
-     <p class="hint">The closing pressure cannot exceed the opening pressure at either endpoint. At opening equality, a previously closed valve opens only if pressure is rising. At or below closing it stays closed unless pressure rises through opening.</p>
+     <p class="hint">Closing pressure cannot exceed opening pressure. At opening equality, a previously closed valve opens only if pressure is rising. At or below closing it stays closed unless pressure rises through opening.</p>
     </div>
    </div>
    <p id="tc-error" role="alert" hidden></p>
@@ -141,6 +141,14 @@ export function createTrends(host){
  const keys=Object.keys(spec);
  const flags=['followICP','nativeOn','sinusLinked','shuntOn','splitClose','parallelClose','priorOpen'];
  const state=()=>{const {states,active}=host.current();return states[active]};
+ const rangeFor=id=>{
+  const s=state();
+  if(s.device==='none'){
+   if(id==='o0')return [0,35];
+   if(id==='close0')return [0,s.open];
+  }
+  return bounds[id];
+ };
  function divisor(key){
   const {factor}=host.current();
   return spec[key][1]==='P'||spec[key][1]==='R'?factor:spec[key][1]==='C'?1/factor:1;
@@ -167,7 +175,7 @@ export function createTrends(host){
   for(const id of keys){
    const d=divisor(id),el=$(id),raw=valueOf(id)/d;
    if(document.activeElement!==el)el.value=String(+raw.toFixed(6));
-   el.min=bounds[id][0]/d;el.max=bounds[id][1]/d;
+   const [min,max]=rangeFor(id);el.min=min/d;el.max=max/d;
    el.title='Range '+format(+el.min,4)+' to '+format(+el.max,4)+' '+unitText(id);
    setText('unit-'+id,unitText(id));
   }
@@ -181,15 +189,23 @@ export function createTrends(host){
    (nativeEq===null?'With no production or shunt, any ICP at or below sinus pressure is steady.':'With the shunt off, ICP tends towards '+pressure(nativeEq)+'.'));
   $('valve').hidden=!s.shuntOn;
   $('closing').hidden=!s.splitClose;
-  $('close90').disabled=s.parallelClose;
+  const absent=s.device==='none';
+  $('wrap-o90').hidden=$('wrap-close90').hidden=$('alignmentHint').hidden=absent;
+  $('parallelClose').closest('label').hidden=absent;
+  $('parallelClose').disabled=absent;
+  $('close90').disabled=absent||s.parallelClose;
+  setText('openingHeading',absent?'Fixed valve':'Combined opening pressures');
+  $('wrap-o0').querySelector('label').textContent=absent?'Fixed DP opening':spec.o0[0];
+  $('wrap-close0').querySelector('label').textContent=absent?'Closing pressure':spec.close0[0];
   $('compare').checked=compare;
   $('tilt').value=s.angle;
   $('tilt').style.setProperty('--pos',s.angle/90*100+'%');
   page.querySelectorAll('[data-deg]').forEach(el=>el.setAttribute('aria-pressed',+el.dataset.deg===s.angle));
-  setText('body','Unit '+format(m.valveAngle,1)+'° from horizontal · '+format(m.verticalAngle,1)+'° from vertical. '+(s.retro?'Neck contribution '+format(m.flexion,1)+'°.':'Body-fixed unit.'));
+  setText('body',absent?'No gravitational device. Body tilt still affects linked height and pressure settings.':'Unit '+format(m.valveAngle,1)+'° from horizontal · '+format(m.verticalAngle,1)+'° from vertical. '+(s.retro?'Neck contribution '+format(m.flexion,1)+'°.':'Body-fixed unit.'));
   const d=profile(s);
-  $('o0').disabled=$('o90').disabled=!!d.ref;
-  setText('split',d.name+' · Fixed DP '+format(s.open/factor)+' + gravity '+format(s.g0/factor)+' / '+format(s.g90/factor)+' '+unit+' at 0° / 90°. '+(d.ref?'Edit this profile under Valves & ASD. Closing and hysteresis are hypothetical.':'Editing totals preserves fixed DP where possible.'));
+  $('o0').disabled=!!d.ref;
+  $('o90').disabled=absent||!!d.ref;
+  setText('split',absent?'One opening pressure and one closing pressure apply at every tilt.':d.name+' · Fixed DP '+format(s.open/factor)+' + gravity '+format(s.g0/factor)+' / '+format(s.g90/factor)+' '+unit+' at 0° / 90°. '+(d.ref?'Edit this profile under Valves & ASD. Closing and hysteresis are hypothetical.':'Editing totals preserves fixed DP where possible.'));
  }
  const residualText=x=>x===0?'0':x.toExponential(2).replaceAll('-','−');
  function mark(){
@@ -227,7 +243,7 @@ export function createTrends(host){
   setText('close',s.shuntOn?(v.valid?pressure(v.closing):'Check input'):'Off');
   setText('drop',format(m.height)+' cm');
   setText('distal',pressure(m.distal));
-  setText('mode',letters[active]+' · '+s.angle+'° body tilt · '+(s.vp?'VP '+(s.pelvis?'pelvis':'upper peritoneum'):'Bench outlet')+' · '+(s.asd?(s.gravityAfter?'Fixed DP → ASD → gravity':'Fixed DP → gravity → ASD')+' · Drop to ASD '+format(m.drop)+' cm':'ASD off')+' · Open resistance '+format(m.total/factor,3)+' '+unit+'·min/mL. Pressure thresholds refer to the combined valve.');
+  setText('mode',letters[active]+' · '+s.angle+'° body tilt · '+(s.vp?'VP '+(s.pelvis?'pelvis':'upper peritoneum'):'Bench outlet')+' · '+(s.asd?(s.device==='none'?'Fixed DP → ASD':s.gravityAfter?'Fixed DP → ASD → gravity':'Fixed DP → gravity → ASD')+' · Drop to ASD '+format(m.drop)+' cm':'ASD off')+' · Open resistance '+format(m.total/factor,3)+' '+unit+'·min/mL. '+(s.device==='none'?'Only the fixed valve sets the thresholds.':'Pressure thresholds refer to the combined valve.'));
   const problems=[],warnings=[];
   runs=[];
   for(const i of list){
@@ -267,7 +283,7 @@ export function createTrends(host){
   const s=state();
   if(key==='duration')duration=x;
   else if(key==='o0'||key==='o90'){
-   const low=key==='o0'?x:s.open+s.g0,high=key==='o90'?x:s.open+s.g90;
+   const low=key==='o0'?x:s.open+s.g0,high=s.device==='none'?low:key==='o90'?x:s.open+s.g90;
    Object.assign(s,setTotals(s,low,high));
   }else{
    if(key==='initial')s.followICP=false;
@@ -280,7 +296,7 @@ export function createTrends(host){
   el.onfocus=()=>{original=valueOf(key)/divisor(key);el.value=String(original);el.select()};
   el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();el.blur()}if(e.key==='Escape'){el.value=String(original);el.blur()}};
   el.onchange=()=>{
-   const x=el.valueAsNumber,d=divisor(key),[lo,hi]=bounds[key];
+   const x=el.valueAsNumber,d=divisor(key),[lo,hi]=rangeFor(key);
    if(x===original)return;
    try{
     if(!Number.isFinite(x)||x<lo/d-1e-8||x>hi/d+1e-8)throw RangeError(el.title);
@@ -329,7 +345,7 @@ export function createTrends(host){
   const rows=[['Configuration','Time (min)','ICP ('+unit+')','Cranial CSF (mL)','Production (mL/min)','Shunt (mL/min)','Absorption (mL/min)','Produced (mL)','Shunted (mL)','Absorbed (mL)','Valve state','Opening ('+unit+')','Closing ('+unit+')','Body angle (deg)','Unit angle from horizontal (deg)','Event','Release','Assumptions and flags (first row)','Settings in base units (first row)','Balance residual (mL)','Sinus pressure ('+unit+')','Unshunted equilibrium ICP ('+unit+')','Closing before ASD ('+unit+')','Drop to ASD (cm)']];
   for(const r of runs){
    r.samples.forEach((z,j)=>rows.push([letters[r.index],z.t,z.p/factor,z.volume,r.s.production,z.flow,z.native,z.produced,z.shunted,z.absorbed,z.status,
-    r.s.shuntOn?r.lim.opening/factor:'',r.s.shuntOn?r.lim.closing/factor:'',r.s.angle,r.m.valveAngle,
+    r.s.shuntOn?r.lim.opening/factor:'',r.s.shuntOn?r.lim.closing/factor:'',r.s.angle,r.s.device==='none'?'':r.m.valveAngle,
     r.events.find(e=>e.t===z.t)?.kind||(z.t===r.end&&r.stopped?'Volume depleted':''),release,
     j?'':'Educational trend. Fixed posture, constant compliance, no pulsation or strain. '+$('warnings').textContent,
     j?'':JSON.stringify({...r.s,initial:r.P0,pressureUnit:'cmH2O',complianceUnit:'mL/cmH2O',duration,pulse:false,vals:false,close0:r.lim.c0,close90:r.lim.c90}),

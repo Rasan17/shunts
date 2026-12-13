@@ -1,4 +1,4 @@
-import {profile,activation,permittedAxis,plots,neckAngle,axisValue,sweepState,simulate,display,flags,release} from './model.js';
+import {unitAxis,effectiveSetup,profile,activation,permittedAxis,plots,neckAngle,axisValue,sweepState,simulate,display,flags,release} from './model.js';
 const colors=['#009693','#8055d7'], dark=['#007873','#6b43ba'];
 const graph=document.querySelector('#graph'), svg=document.querySelector('#svg'),tip=document.querySelector('#hover');
 const n=display;
@@ -82,12 +82,12 @@ function summary(s){
   ', Valsalva '+(s.vals?s.effort:0)+'% of ICP/IAP rises '+s.icpRise+'/'+s.iapRise+' cmH₂O':
   'P '+s.prox+' / '+s.dist+(s.distLinked?' to '+s.dist90:' fixed')+' cmH₂O, '+(s.linked?'upright span '+s.span:'manual h '+s.height)+' cm';
  return profile(s).name+' · '+pressure+', body '+s.angle+'°, DP '+s.open+
-  ', G '+s.g0+'/'+s.g90+' cmH₂O, offset '+(s.offset>0?'+':'')+s.offset+'°'+
+  (s.device==='none'?' cmH₂O, gravity contribution 0 cmH₂O':', G '+s.g0+'/'+s.g90+' cmH₂O, offset '+(s.offset>0?'+':'')+s.offset+'°'+
   (s.offset>0?' anterior':s.offset<0?' posterior':' aligned')+
   (s.retro?', retromastoid, neck '+s.pillow+'/'+s.erectFlex+'° (supine/erect), current flexion '+neckAngle(s)+'°':', body fixed')+
-  ', signed axis from vertical '+simulate(s).verticalAngle+'°'+
+  ', signed axis from vertical '+simulate(s).verticalAngle+'°')+
   (s.pulse?', ICP wave '+s.pp+' cmH₂O peak to peak at '+s.bpm+' bpm, time '+s.time+' s':', cardiac pulse off')+', tube '+s.len+' cm × '+s.dia+
-  ' mm, μ '+s.mu+' mPa·s, extra R '+s.extra+' cmH₂O·min/mL, ASD '+(s.asd?s.position+'% at '+s.tissue+' cmH₂O, '+(s.gravityAfter?'DP → ASD → G':'DP → G → ASD')+', drop '+(s.independentDrop?s.dropShare+'%':'linked'):'off');
+  ' mm, μ '+s.mu+' mPa·s, extra R '+s.extra+' cmH₂O·min/mL, ASD '+(s.asd?s.position+'% at '+s.tissue+' cmH₂O, '+(s.device==='none'?'DP → ASD':s.gravityAfter?'DP → ASD → G':'DP → G → ASD')+', drop '+(s.independentDrop?s.dropShare+'%':'linked'):'off');
 }
 
 export function draw(states,index,unit,divisor,visible){
@@ -106,7 +106,7 @@ export function draw(states,index,unit,divisor,visible){
  const lower=(vpAxis?-120:p.field.min)/factor,upperBound=(vpAxis?400:p.key==='g90'&&states.some(s=>profile(s).spring)?40:p.field.max)/factor;
  // Never invent values outside the control limits to pad a collapsed axis.
  if(!usable(lower,upperBound))return unavailable('Chart unavailable. This control has no usable range. Choose another plot.');
- states=states.map(s=>({...s}));
+ states=states.map(s=>effectiveSetup({...s}));
  const xs=states.map(s=>axisValue(s,p)/factor);
  let lo=Math.max(lower,Math.min(p.from/factor,...xs));
  let hi=Math.min(upperBound,Math.max(p.to/factor,...xs));
@@ -118,7 +118,7 @@ export function draw(states,index,unit,divisor,visible){
  // X, pointer inspection and sampling all require a strictly positive span.
  if(!usable(min,max)){min=lo;max=hi}
  const opposite=p.key==='g0'?'g90':p.key==='g90'?'g0':null;
- const pointActive=states.map(s=>p.key==='time'?!!s.pulse:p.key==='flexion'?!!s.retro:p.key==='bmi'?s.vp&&s.bmiOn:p.key==='effort'?s.vp:p.key==='depth90'?s.vp&&s.pelvis:s.asd||!['position','tissue'].includes(p.key));
+ const pointActive=states.map(s=>s.device==='none'&&unitAxis(p.key)?false:p.key==='time'?!!s.pulse:p.key==='flexion'?!!s.retro:p.key==='bmi'?s.vp&&s.bmiOn:p.key==='effort'?s.vp:p.key==='depth90'?s.vp&&s.pelvis:s.asd||!['position','tissue'].includes(p.key));
  const coords=new Set(Array.from({length:241},(_,i)=>i===240?max:min+(max-min)*i/240));
  const add=x=>{if(Number.isFinite(x)&&x>=min&&x<=max)coords.add(x)};
  states.forEach((s,i)=>{
@@ -289,10 +289,13 @@ export function draw(states,index,unit,divisor,visible){
  svg.innerHTML=a;
  context={min,max,left,right,btm,upper,value,X,Y,visible,xunit,yunit,p,grid,factor,yfactor,xs,w,h,xlabel,ylabel,series,gaps,states,stateAt,opposite};
  const notes=[];
+ states.forEach((s,i)=>{
+  if(visible[i]&&s.device==='none')notes.push((i?'B':'A')+' · No gravitational device. '+(unitAxis(p.key)?'The accessory setting has no effect on this curve.':'Only the fixed DP sets the opening threshold.'));
+ });
  if(states.some(s=>profile(s).ref))notes.push('Nominal threshold model. Discrete valve options are set in Valves & ASD. Only shared continuous controls can be swept.');
  if(limited)notes.push('Sampling limit reached. Select the exact input to calculate flow or resistance in steep intervals.');
  if(opposite)states.forEach((s,i)=>{
-  if(!visible[i])return;
+  if(!visible[i]||s.device==='none')return;
   const bound=s[opposite]/factor,up=p.key==='g0';
   if(up?max>bound:min<bound)notes.push((i?'B':'A')+' · Hypothetical inverse gravity response where '+p.label.toLowerCase()+
    (up?' exceeds ':' is below ')+bound+' '+xunit+'.');

@@ -1,6 +1,6 @@
 // Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 export const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-export const release='ShuntLab 1.5.0';
+export const release='ShuntLab 1.5.1';
 export function display(x,d=2){
  return (Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d)).replaceAll('-','−');
 }
@@ -13,6 +13,7 @@ export const motionDefaults={pulse:false,pp:4,bpm:75,time:0.2,retro:false,pillow
 // Catalogue values are nominal vertical contributions in cmH2O.
 // "spring" denotes an engineering approximation, not an empirical fit.
 export const devices={
+ none:{name:'No gravitational device',absent:true},
  ideal:{name:'Generic · idealised'},
  paedi:{name:'paediSHUNTASSISTANT',ratings:[10],ref:5},
  sa:{name:'SHUNTASSISTANT · original',ratings:[15,20,25,30,35],ref:5},
@@ -25,8 +26,30 @@ export function profile(s){
  if(typeof key!=='string'||!Object.hasOwn(devices,key))throw RangeError('Unknown gravity profile.');
  return devices[key];
 }
+// Cache the removed accessory only in memory. Object spread preserves this
+// per-configuration value through copies and undo. JSON/CSV omit it.
+const previousUnit=Symbol('previous unit');
+const noUnit={g0:0,g90:0,offset:0,retro:false,pillow:0,erectFlex:0,gravityAfter:false};
+export const unitAxis=key=>['g0','g90','offset','flexion'].includes(key);
+export function effectiveSetup(s){
+ return s.device==='none'?{...s,...noUnit}:s;
+}
 export function configure(s,device){
  const d=profile({device});
+ if(d.absent){
+  const prior=(s.device==='none'?s[previousUnit]:null)??Object.fromEntries(Object.keys(noUnit).map(k=>[k,s[k]]));
+  const v={...s,device,...noUnit,[previousUnit]:prior};
+  if('close0' in s){
+   v.close0=Math.min(s.open,s.close0);
+   v.close90=v.close0;
+   v.parallelClose=true;
+  }
+  return v;
+ }
+ if(s.device==='none'){
+  s={...s,...(s[previousUnit]??{g0:0,g90:base.g90,pillow:base.pillow,erectFlex:base.erectFlex})};
+  delete s[previousUnit];
+ }
  if(d===devices.ideal)return {...s,device};
  const open=d.dp&&!d.dp.includes(s.open)?5:s.open;
  const g90=d.ratings?!d.ratings.includes(s.g90)?d.ratings.length===1?10:20:s.g90:Math.min(40,s.g90);
@@ -34,6 +57,11 @@ export function configure(s,device){
  return {...s,device,open,g0:0,g90,gravityAfter:d.dp?false:s.gravityAfter};
 }
 export function permittedAxis(states,key){
+ // In mixed comparisons the setup without a unit stays flat on unit axes.
+ if(unitAxis(key)){
+  states=states.filter(s=>s.device!=='none');
+  if(!states.length)return false;
+ }
  if(!['open','g0','g90'].includes(key))return true;
  return states.every(s=>{
   const d=profile(s);
@@ -77,7 +105,7 @@ export const fields = [
  ['span','Upright height','cm',0,80,1,'Vertical drop between tips at 90°. When linked, the current drop is this height multiplied by the sine of the body angle. The tube must accommodate the full upright span even if the current angle is 0°.'],
  ['height','Manual height','cm',-30,80,1,'Signed vertical drop between tips at the current angle. A lower outlet gives a positive drop. A higher outlet gives a negative drop. The absolute vertical separation cannot exceed tube length. In manual mode body tilt no longer changes this drop.'],
  ['angle','Body angle','°',0,90,1,'Tilt from horizontal. Supine is 0° and standing is 90°. Adjust valve angle offset to tilt the gravity unit relative to the body.'],
- ['open','Fixed DP valve','P',0,35,.1,'A separate differential-pressure opening threshold added at every angle. Set to zero if entering combined opening pressures below.'],
+ ['open','Fixed DP valve','P',0,35,.1,'The fixed differential-pressure threshold applies at every angle. Without a gravitational device it sets the full opening pressure. For the generic profile, use zero if the entered gravity values already include fixed DP.'],
  ['g0','Supine opening','P',0,60,.1,'Opening pressure of the gravitational unit at 0°. Use zero for an ideal gravity-only accessory. A nonzero value represents a baseline threshold.'],
  ['g90','Upright opening','P',0,60,.1,'Opening pressure of the same unit at 90°. The fixed DP setting is added separately. Set both gravity values to zero to remove the unit.'],
  ['len','Catheter length','cm',10,160,1,'Total length of the uniform tube. Doubling the length doubles tube resistance.'],
@@ -202,7 +230,7 @@ export function vpBoundary(s,t){
 // Forward sagittal flexion rotates the head-mounted unit, not the trunk.
 // The linear blend between the two chosen positions is a scenario assumption.
 export function neckAngle(s){
- if(!s.retro)return 0;
+ if(s.device==='none'||!s.retro)return 0;
  if(s.angle===90)return s.erectFlex;
  return s.pillow+(s.erectFlex-s.pillow)*(s.angle/90);
 }
@@ -214,6 +242,7 @@ function heartbeat(s){
 }
 export function simulate(s){
  validate(s);
+ s=effectiveSetup(s);
  const length=s.len/100, diameter=s.dia/1000, viscosity=s.mu/1000;
  const rSI=128*viscosity*length/(Math.PI*diameter**4);
  const tube=rSI*1e-6/(60*PA_CM);
@@ -230,7 +259,7 @@ export function simulate(s){
  // incremental load on negative inclinations. Keep the baseline G0 separate.
  const flexion=neckAngle(s),valveAngle=s.angle+s.offset+flexion;
  const verticalAngle=valveAngle-90;
- const projection=Math.sin(Math.max(0,Math.min(valveAngle,180-valveAngle))*Math.PI/180);
+ const projection=s.device==='none'?0:Math.sin(Math.max(0,Math.min(valveAngle,180-valveAngle))*Math.PI/180);
  const spring=profile(s).spring;
  // A 40 cmH2O full-scale load opposed by a constant preload. Use the
  // complement form to retain small upright settings at exactly 90 degrees.
@@ -351,6 +380,7 @@ export function axisValue(s,p){
  return s[p.key]??vpDefaults[p.key]
 }
 export function sweepState(s,p,x){
+ if(s.device==='none'&&unitAxis(p.key))return effectiveSetup(s);
  if(p.key==='flexion')return s.retro?{...s,pillow:x,erectFlex:x}:s;
  if(p.key==='prox'&&s.pulse)return {...s,probe:{key:'prox',x}};
  if(['height','prox','dist'].includes(p.key)&&(s.vp||x<p.field.min-1e-8||x>p.field.max+1e-8)){
@@ -373,6 +403,7 @@ export function geometryWarning(m){
  return 'Absolute vertical tip separation exceeds tube length (outlet '+(m.height<0?'above':'below')+' inlet)';
 }
 export function flags(s,m){
+ s=effectiveSetup(s);
  const a=[];
  if(s.pulse)a.push('Imposed cardiac ICP wave. Instantaneous quasi-steady flow');
  if(s.retro)a.push('Head-mounted unit. Flexion changes orientation only');

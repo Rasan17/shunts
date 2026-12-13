@@ -1081,7 +1081,7 @@ test('Catalogue settings survive device changes, boundaries and converted displa
   for(const g90 of [0,9,10,15,20,24.95,25,30,35,40,60]){
    const s=configure({...base,g90,open:7.2,g0:2,gravityAfter:true},device);
    assert.doesNotThrow(()=>roundingRisk(s,HG));
-   assert.equal(s.g0,d.ref?0:2);
+   assert.equal(s.g0,d.ref||d.absent?0:2);
    if(d.ratings)assert.ok(d.ratings.includes(s.g90));
    if(d.dp){assert.equal(s.open,5);assert.equal(s.gravityAfter,false)}
    if(d.spring)assert.equal(s.g90,Math.min(40,g90));
@@ -1154,3 +1154,79 @@ test('Published examples keep rating references, theoretical values and static m
  near(experiment('sa','tilt',20).at(30),21.5/6);
  assert.throws(()=>experiment('sa2','tilt',20));
 });
+
+test('No gravitational device isolates fixed DP and preserves the hydrostatic effect',()=>{
+ const s=configure({...base,offset:15,retro:true,pillow:12,erectFlex:32,gravityAfter:true},'none');
+ assert.equal(devices[s.device].name,'No gravitational device');
+ assert.equal(s.retro,false);assert.equal(s.gravityAfter,false);
+ for(const key of ['g0','g90','offset','pillow','erectFlex'])assert.equal(s[key],0);
+ for(let angle=0;angle<=90;angle++){
+  const m=simulate({...s,angle});
+  const h=50*Math.cos((90-angle)*Math.PI/180);
+  near(m.gravity,0);near(m.threshold,5);near(m.height,h);
+  near(m.flow,(5+h)/1.40253102583,1e-8);
+  near(m.flow,simulate({...base,g90:0,angle}).flow);
+  near(m.beforeASD,5);
+ }
+ near(simulate({...s,angle:90}).flow,39.2148188,.00001);
+ assert.equal(roundingRisk(s,HG),false);
+ assert.throws(()=>referenceFlow(s));
+});
+test('No unit leaves the diaphragm, imposed wave, VP pressures and tubing independent',()=>{
+ for(const vp of [true,false])for(const angle of [0,38,90])for(const asd of [false,true])for(const position of [0,31,100]){
+  const a={...base,offset:45,retro:true,g0:7,g90:38,gravityAfter:true,open:3,extra:.8,asd,position,angle,pulse:true,pp:8,independentDrop:true,dropShare:44,vp,pelvis:true,vals:true,effort:20,bmi:29,transmission:55,depth90:10,distLinked:true};
+  const s=configure(a,'none');
+  const expected={...a,g0:0,g90:0,retro:false,offset:0,gravityAfter:false};
+  for(const k of ['open','extra','angle','asd','position','independentDrop','dropShare','tissue','vp','pulse','distLinked'])assert.equal(s[k],a[k]);
+  const ref=simulate(expected);
+  for(const v of [s,{...a,device:'none'}]){
+   const m=simulate(v);
+   for(const k of ['proximal','distal','threshold','height','tube','net','gravity','free','flow','margin','beforeASD','asdLoss'])near(m[k],ref[k]);
+   near(beatSummary(v).flowMean,beatSummary(expected).flowMean);
+  }
+ }
+});
+test('Removing and reattaching an accessory preserves the other configuration and fixed DP edits',()=>{
+ const a={...base,g0:2,g90:28,offset:17,retro:true,pillow:23,erectFlex:12,gravityAfter:true};
+ const b={...a,g90:35,offset:-3};
+ const offA=configure(a,'none'),offB=configure(b,'none');
+ assert.equal(JSON.parse(JSON.stringify(offA)).g90,0);
+ assert.deepEqual(configure({...offA,open:7},'ideal'),{...a,open:7});
+ assert.deepEqual(configure({...offB},'ideal'),b);
+ assert.equal(configure(offB,'sa2').g90,35);
+ assert.equal(configure(offA,'blue').gravityAfter,false);
+ assert.equal(configure(configure(offB,'none'),'prosa').g90,35);
+ assert.equal(offA.g90,0);assert.equal(a.g90,28);
+});
+test('No unit has one opening and one closing pressure, including in the volume solver',()=>{
+ const prev={...base,...courseDefaults,splitClose:true,parallelClose:false,close0:3,close90:23};
+ const off=configure(prev,'none');
+ assert.equal(off.close90,3);
+ assert.equal(configure({...prev,close0:9},'none').close0,5);
+ assert.deepEqual(setTotals(off,7,7),{open:7,g0:0,g90:0});
+ assert.throws(()=>setTotals(off,7,8));assert.throws(()=>setTotals(off,36,36));
+ for(const angle of [0,1,45,90])for(const asd of [false,true]){
+  const s={...off,angle,asd,parallelClose:false,close90:23};
+  const run=solveCourse(s,30),ref=solveCourse({...s,device:'ideal',close90:3},30);
+  near(run.lim.opening,5);near(run.lim.closing,3);near(run.lim.c90,3);
+  assert.equal(run.samples.length,ref.samples.length);
+  run.samples.forEach((z,i)=>{near(z.p,ref.samples[i].p);near(z.flow,ref.samples[i].flow);near(z.residual,0,1e-8)});
+ }
+});
+test('No-device comparisons keep an invariant line on accessory axes and identify both setups in exports',()=>withChart(({draw,curveRows,imageString})=>{
+ const n=configure({...base,angle:41,retro:true,offset:13},'none'),b={...base,angle:60,retro:true};
+ for(const states of [[n,b],[b,n],[n,n],[n,configure(b,'sa2')]])for(const [i,p] of plots.entries())for(const d of [1,HG]){
+  const ok=permittedAxis(states,p.key);
+  assert.equal(!!draw(states,i,d===1?'cmH₂O':'mmHg',d,[true,true]),ok);
+  if(!ok){assert.equal(curveRows(),null);continue}
+  const [,first,...rows]=curveRows();
+  assert.match(first.at(states[0]===n?-2:-1),/No gravitational device/);
+  assert.ok(rows.every(row=>row.slice(0,3).every(Number.isFinite)));
+  if(['g0','g90','offset','flexion'].includes(p.key)){
+   assert.notEqual(states[0],states[1]);
+   const col=states[0]===n?1:2;
+   assert.ok(rows.every(row=>row[col]===first[col]));
+  }
+  if(p.key==='angle'&&p.y==='flow')assert.match(imageString(),/No gravitational device/);
+ }
+}));

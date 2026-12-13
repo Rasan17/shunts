@@ -1,6 +1,6 @@
 // One well-mixed cranial CSF compartment. Pressure is in cmH2O, volume
 // in mL and time in min. This model describes a trend at fixed posture.
-import {simulate,profile} from './model.js';
+import {simulate,profile,effectiveSetup} from './model.js';
 export const courseDefaults={initial:10,followICP:true,volume:120,production:.33,
  compliance:1,nativeOn:true,sinus:5,rout:15,
  // Constructed so the unshunted, illustrative VP starting pressures balance
@@ -12,9 +12,10 @@ export const courseBounds={
  sinus:[-40,60],sinus0:[-40,60],sinus90:[-40,60],rout:[.1,500],close0:[0,95],close90:[0,95],duration:[.1,240]
 };
 export function limits(s,m){
+ s=effectiveSetup(s);
  const o0=s.open+s.g0,o90=s.open+s.g90;
  const c0=s.splitClose?s.close0:o0;
- const c90=s.splitClose?(s.parallelClose?o90-(o0-c0):s.close90):o90;
+ const c90=s.device==='none'?c0:s.splitClose?(s.parallelClose?o90-(o0-c0):s.close90):o90;
  const valid=Number.isFinite(c0+c90)&&c0>=0&&c0<=o0+1e-10&&c90>=-1e-10&&c90<=o90+1e-10;
  const closing=valid?Math.min(m.threshold,Math.max(0,c0+(c90-c0)*m.weight)):null;
  return {o0,o90,c0,c90:Math.abs(c90)<1e-10?0:c90,opening:m.threshold,closing,valid};
@@ -22,6 +23,10 @@ export function limits(s,m){
 // Total endpoints are just another way to enter the same two thresholds.
 // Keep fixed DP unchanged whenever possible. Disallow impossible decompositions.
 export function setTotals(s,low,high){
+ if(s.device==='none'){
+  if(!Number.isFinite(low)||low!==high||low<0||low>35)throw RangeError('Use a single fixed DP between 0 and 35 cmH₂O.');
+  return {open:low,g0:0,g90:0};
+ }
  if(profile(s).ref)throw RangeError('Edit the device settings under Valves & ASD.');
  const minDP=Math.max(0,low-60,high-60),maxDP=Math.min(35,low,high);
  if(!Number.isFinite(low+high)||minDP>maxDP)throw RangeError('Use totals from 0 to 95 cmH₂O with a difference of at most 60 cmH₂O.');
@@ -46,7 +51,7 @@ export function venousBoundary(s){
  return {sinus,nativeEq:s.nativeOn&&s.production>0?sinus+s.production*s.rout:null};
 }
 export function solveCourse(input,duration=30){
- const s={...courseDefaults,...input};
+ const s=effectiveSetup({...courseDefaults,...input});
  validateCourse(s,duration);
  const {sinus,nativeEq}=venousBoundary(s);
  const m=resting(s),lim=limits(s.shuntOn?s:{...s,splitClose:false},m);

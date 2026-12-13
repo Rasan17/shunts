@@ -1,4 +1,4 @@
-# ShuntLab 1.5.0
+# ShuntLab 1.5.1
 
 An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrodynamics, developed with **Dr Ganesalingam Narenthiran** · [g_narenthiran@hotmail.com](mailto:g_narenthiran@hotmail.com) · 13 December 2026
 
@@ -9,6 +9,12 @@ An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrody
 For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, 27 simulator graphs, two time-course charts, 21 worked examples, four device comparison views and 22 journal references. No installation or internet connection is required.
 
 Choose **Load scenario → Flat vs upright** to see how a 50 cm vertical drop and a 20 cmH₂O gravitational threshold change the driving pressure. Edit configurations A and B independently. Select a graph axis to vary one parameter while the others stay fixed. The markers indicate the values selected in the controls. Export the results and curve data as CSV or the chart as SVG.
+
+## Version 1.5.1
+
+Select **Gravity device → No gravitational device** for A or B. This makes the gravitational contribution zero at every angle. The fixed DP valve, open resistance, pressure inputs, height link and independent diaphragm ASD retain their settings. The time course uses one opening pressure and one closing pressure across postures. When removing the gravity unit with separate closing enabled, the simulator keeps the supine closing pressure up to the fixed DP opening setting.
+
+For a controlled comparison, copy A to B before removing the unit from one configuration. With fixed DP 5 and a neutral 0/20 gravitational accessory, both configurations open at 5 cmH₂O horizontally. Upright the thresholds are 5 without the accessory and 25 with it. The same vertical drop contributes to both. The configuration without a gravity unit remains constant when sweeping accessory settings on the other configuration.
 
 ## Version 1.5.0
 
@@ -195,6 +201,6 @@ node --test model.test.js
 | [bundle.mjs](bundle.mjs) | Generates the offline HTML and bibliography |
 | [model.test.js](model.test.js) | Tests calculations, extreme inputs, graph values and output files |
 
-For an additional independent numerical check, run `python3 verify.py .` in the project root. This creates a new results directory in the current folder. It compares the model with a radius-based SI calculation and a bisection solver for the pressure constraints across 200,000 seeded bench configurations, 50,000 seeded VP configurations, 50,000 seeded configurations varying cardiac and head settings plus 50,000 named-device cases and 36 worked configurations. Python 3 and Node.js are required. There are no third-party dependencies.
+For an additional independent numerical check, run `python3 verify.py .` in the project root. This creates a new results directory in the current folder. It compares the model with a radius-based SI calculation and a bisection solver for the pressure constraints across 200,000 seeded bench configurations, 50,000 seeded VP configurations, 50,000 seeded configurations varying cardiac and head settings plus 50,000 named-device cases, 10,000 cases without a gravitational device and 36 worked configurations. Python 3 and Node.js are required. There are no third-party dependencies.
 
 The tests check mathematical consistency and file integrity. They do not establish clinical validity.

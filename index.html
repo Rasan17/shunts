@@ -7,9 +7,9 @@
 <title>CSF shunt hydrodynamics · ShuntLab</title>
 <meta name="DC.date" content="2026-12-13">
 <meta name="DC.contributor" content="Dr Ganesalingam Narenthiran">
-<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=1.5.0">
-<script type="importmap">{"imports":{"./model.js":"./model.js?v=1.5.0","./icons.js":"./icons.js?v=1.5.0","./references.js":"./references.js?v=1.5.0","./plot.js":"./plot.js?v=1.5.0","./reading.js":"./reading.js?v=1.5.0","./course.js":"./course.js?v=1.5.0","./trends.js":"./trends.js?v=1.5.0","./devices.js":"./devices.js?v=1.5.0"}}</script>
-<script type="module" src="app.js?v=1.5.0"></script>
+<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=1.5.1">
+<script type="importmap">{"imports":{"./model.js":"./model.js?v=1.5.1","./icons.js":"./icons.js?v=1.5.1","./references.js":"./references.js?v=1.5.1","./plot.js":"./plot.js?v=1.5.1","./reading.js":"./reading.js?v=1.5.1","./course.js":"./course.js?v=1.5.1","./trends.js":"./trends.js?v=1.5.1","./devices.js":"./devices.js?v=1.5.1"}}</script>
+<script type="module" src="app.js?v=1.5.1"></script>
 </head>
 <body>
 <header class="mast"><div class="wrap top">
@@ -37,7 +37,7 @@
     <div class="menu" id="scenarios" hidden></div></div>
    <div class="pop"><button class="button" data-menu="exports" aria-expanded="false"><i data-icon="export"></i>Export<i data-icon="chev"></i></button>
     <div class="menu" id="exports" hidden>
-     <a class="offline" href="ShuntLab-Offline.html?v=1.5.0" download="ShuntLab-Offline.html">Offline simulator <small>HTML</small></a>
+     <a class="offline" href="ShuntLab-Offline.html?v=1.5.1" download="ShuntLab-Offline.html">Offline simulator <small>HTML</small></a>
      <button data-export="results">Configurations &amp; results <small>CSV</small></button>
      <button data-export="curves">Curve data <small>CSV</small></button>
      <button data-export="figure">Chart image <small>SVG</small></button>
@@ -58,6 +58,10 @@
      <div id="integrated"><label for="dpRating">Integrated fixed DP</label><select id="dpRating"></select></div>
      <div id="nominal"><label for="rating">Upright gravity rating</label><select id="rating"></select></div>
      <div id="namedFields"></div>
+     <div id="noUnitInfo" hidden>
+      <p class="hint">The opening pressure stays fixed at every angle. Tilt still changes linked height and pressures. The anti-siphon device has its own switch.</p>
+      <a class="dynamic-link" href="#course">Set closing pressure and plot ICP</a>
+     </div>
      <p class="hint" id="profileNote"></p>
      <button class="textbtn viewPlot" data-plot="4">Plot opening vs tilt</button>
     </div>
@@ -80,7 +84,7 @@
       <div class="vp-graphs"><button class="viewPlot" data-plot="23">ICP vs time</button><button class="viewPlot" data-plot="24">Flow vs time</button></div>
      </div>
     </div>
-    <div class="vp-block orientation">
+    <div class="vp-block orientation" id="gravityOrientation">
      <div class="row"><h3>ShuntAssistant angle</h3><button class="textbtn" id="align" title="Set the implant angle to zero and keep neck flexion">Zero implant</button></div>
      <p class="hint">From vertical with the body erect and head neutral. This is the fixed offset from the long body axis.</p>
      <div id="axis"></div>
@@ -247,7 +251,7 @@
 <section id="evidence" class="page reading" hidden></section>
 <noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
 </main>
-<footer class="wrap"><span>ShuntLab 1.5.0 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<footer class="wrap"><span>ShuntLab 1.5.1 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 </body></html>

@@ -470,6 +470,7 @@ dialog::backdrop{background:#0e263e61}
 .profile-box label,.study-controls label{font-size:.875rem;font-weight:600;display:block}
 .profile-box select,.study-controls select{display:block;background:white;border:1px solid #bfcfdd;border-radius:7px;padding:.47rem .43rem;margin:.32rem 0 0;width:100%;max-width:100%;min-width:0;color:#19374b;font-size:.9rem;font-weight:500}
 .profile-box #profile{font-weight:600}
+#noUnitInfo .hint{margin:.55rem 0 .3rem;font-size:.875rem}
 #profileNote{margin:.65rem 0 .4rem}
 #integrated,#nominal{margin-top:.65rem}
 .profile-box .labelfield{gap:.24rem}
@@ -551,6 +552,10 @@ dialog::backdrop{background:#0e263e61}
      <div id="integrated"><label for="dpRating">Integrated fixed DP</label><select id="dpRating"></select></div>
      <div id="nominal"><label for="rating">Upright gravity rating</label><select id="rating"></select></div>
      <div id="namedFields"></div>
+     <div id="noUnitInfo" hidden>
+      <p class="hint">The opening pressure stays fixed at every angle. Tilt still changes linked height and pressures. The anti-siphon device has its own switch.</p>
+      <a class="dynamic-link" href="#course">Set closing pressure and plot ICP</a>
+     </div>
      <p class="hint" id="profileNote"></p>
      <button class="textbtn viewPlot" data-plot="4">Plot opening vs tilt</button>
     </div>
@@ -573,7 +578,7 @@ dialog::backdrop{background:#0e263e61}
       <div class="vp-graphs"><button class="viewPlot" data-plot="23">ICP vs time</button><button class="viewPlot" data-plot="24">Flow vs time</button></div>
      </div>
     </div>
-    <div class="vp-block orientation">
+    <div class="vp-block orientation" id="gravityOrientation">
      <div class="row"><h3>ShuntAssistant angle</h3><button class="textbtn" id="align" title="Set the implant angle to zero and keep neck flexion">Zero implant</button></div>
      <p class="hint">From vertical with the body erect and head neutral. This is the fixed offset from the long body axis.</p>
      <div id="axis"></div>
@@ -740,7 +745,7 @@ dialog::backdrop{background:#0e263e61}
 <section id="evidence" class="page reading" hidden></section>
 <noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
 </main>
-<footer class="wrap"><span>ShuntLab 1.5.0 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<footer class="wrap"><span>ShuntLab 1.5.1 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
@@ -748,7 +753,7 @@ dialog::backdrop{background:#0e263e61}
 const mod_model=(()=>{
 // Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-const release='ShuntLab 1.5.0';
+const release='ShuntLab 1.5.1';
 function display(x,d=2){
  return (Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d)).replaceAll('-','−');
 }
@@ -761,6 +766,7 @@ const motionDefaults={pulse:false,pp:4,bpm:75,time:0.2,retro:false,pillow:20,ere
 // Catalogue values are nominal vertical contributions in cmH2O.
 // "spring" denotes an engineering approximation, not an empirical fit.
 const devices={
+ none:{name:'No gravitational device',absent:true},
  ideal:{name:'Generic · idealised'},
  paedi:{name:'paediSHUNTASSISTANT',ratings:[10],ref:5},
  sa:{name:'SHUNTASSISTANT · original',ratings:[15,20,25,30,35],ref:5},
@@ -773,8 +779,30 @@ function profile(s){
  if(typeof key!=='string'||!Object.hasOwn(devices,key))throw RangeError('Unknown gravity profile.');
  return devices[key];
 }
+// Cache the removed accessory only in memory. Object spread preserves this
+// per-configuration value through copies and undo. JSON/CSV omit it.
+const previousUnit=Symbol('previous unit');
+const noUnit={g0:0,g90:0,offset:0,retro:false,pillow:0,erectFlex:0,gravityAfter:false};
+const unitAxis=key=>['g0','g90','offset','flexion'].includes(key);
+function effectiveSetup(s){
+ return s.device==='none'?{...s,...noUnit}:s;
+}
 function configure(s,device){
  const d=profile({device});
+ if(d.absent){
+  const prior=(s.device==='none'?s[previousUnit]:null)??Object.fromEntries(Object.keys(noUnit).map(k=>[k,s[k]]));
+  const v={...s,device,...noUnit,[previousUnit]:prior};
+  if('close0' in s){
+   v.close0=Math.min(s.open,s.close0);
+   v.close90=v.close0;
+   v.parallelClose=true;
+  }
+  return v;
+ }
+ if(s.device==='none'){
+  s={...s,...(s[previousUnit]??{g0:0,g90:base.g90,pillow:base.pillow,erectFlex:base.erectFlex})};
+  delete s[previousUnit];
+ }
  if(d===devices.ideal)return {...s,device};
  const open=d.dp&&!d.dp.includes(s.open)?5:s.open;
  const g90=d.ratings?!d.ratings.includes(s.g90)?d.ratings.length===1?10:20:s.g90:Math.min(40,s.g90);
@@ -782,6 +810,11 @@ function configure(s,device){
  return {...s,device,open,g0:0,g90,gravityAfter:d.dp?false:s.gravityAfter};
 }
 function permittedAxis(states,key){
+ // In mixed comparisons the setup without a unit stays flat on unit axes.
+ if(unitAxis(key)){
+  states=states.filter(s=>s.device!=='none');
+  if(!states.length)return false;
+ }
  if(!['open','g0','g90'].includes(key))return true;
  return states.every(s=>{
   const d=profile(s);
@@ -825,7 +858,7 @@ const fields = [
  ['span','Upright height','cm',0,80,1,'Vertical drop between tips at 90°. When linked, the current drop is this height multiplied by the sine of the body angle. The tube must accommodate the full upright span even if the current angle is 0°.'],
  ['height','Manual height','cm',-30,80,1,'Signed vertical drop between tips at the current angle. A lower outlet gives a positive drop. A higher outlet gives a negative drop. The absolute vertical separation cannot exceed tube length. In manual mode body tilt no longer changes this drop.'],
  ['angle','Body angle','°',0,90,1,'Tilt from horizontal. Supine is 0° and standing is 90°. Adjust valve angle offset to tilt the gravity unit relative to the body.'],
- ['open','Fixed DP valve','P',0,35,.1,'A separate differential-pressure opening threshold added at every angle. Set to zero if entering combined opening pressures below.'],
+ ['open','Fixed DP valve','P',0,35,.1,'The fixed differential-pressure threshold applies at every angle. Without a gravitational device it sets the full opening pressure. For the generic profile, use zero if the entered gravity values already include fixed DP.'],
  ['g0','Supine opening','P',0,60,.1,'Opening pressure of the gravitational unit at 0°. Use zero for an ideal gravity-only accessory. A nonzero value represents a baseline threshold.'],
  ['g90','Upright opening','P',0,60,.1,'Opening pressure of the same unit at 90°. The fixed DP setting is added separately. Set both gravity values to zero to remove the unit.'],
  ['len','Catheter length','cm',10,160,1,'Total length of the uniform tube. Doubling the length doubles tube resistance.'],
@@ -950,7 +983,7 @@ function vpBoundary(s,t){
 // Forward sagittal flexion rotates the head-mounted unit, not the trunk.
 // The linear blend between the two chosen positions is a scenario assumption.
 function neckAngle(s){
- if(!s.retro)return 0;
+ if(s.device==='none'||!s.retro)return 0;
  if(s.angle===90)return s.erectFlex;
  return s.pillow+(s.erectFlex-s.pillow)*(s.angle/90);
 }
@@ -962,6 +995,7 @@ function heartbeat(s){
 }
 function simulate(s){
  validate(s);
+ s=effectiveSetup(s);
  const length=s.len/100, diameter=s.dia/1000, viscosity=s.mu/1000;
  const rSI=128*viscosity*length/(Math.PI*diameter**4);
  const tube=rSI*1e-6/(60*PA_CM);
@@ -978,7 +1012,7 @@ function simulate(s){
  // incremental load on negative inclinations. Keep the baseline G0 separate.
  const flexion=neckAngle(s),valveAngle=s.angle+s.offset+flexion;
  const verticalAngle=valveAngle-90;
- const projection=Math.sin(Math.max(0,Math.min(valveAngle,180-valveAngle))*Math.PI/180);
+ const projection=s.device==='none'?0:Math.sin(Math.max(0,Math.min(valveAngle,180-valveAngle))*Math.PI/180);
  const spring=profile(s).spring;
  // A 40 cmH2O full-scale load opposed by a constant preload. Use the
  // complement form to retain small upright settings at exactly 90 degrees.
@@ -1099,6 +1133,7 @@ function axisValue(s,p){
  return s[p.key]??vpDefaults[p.key]
 }
 function sweepState(s,p,x){
+ if(s.device==='none'&&unitAxis(p.key))return effectiveSetup(s);
  if(p.key==='flexion')return s.retro?{...s,pillow:x,erectFlex:x}:s;
  if(p.key==='prox'&&s.pulse)return {...s,probe:{key:'prox',x}};
  if(['height','prox','dist'].includes(p.key)&&(s.vp||x<p.field.min-1e-8||x>p.field.max+1e-8)){
@@ -1121,6 +1156,7 @@ function geometryWarning(m){
  return 'Absolute vertical tip separation exceeds tube length (outlet '+(m.height<0?'above':'below')+' inlet)';
 }
 function flags(s,m){
+ s=effectiveSetup(s);
  const a=[];
  if(s.pulse)a.push('Imposed cardiac ICP wave. Instantaneous quasi-steady flow');
  if(s.retro)a.push('Head-mounted unit. Flexion changes orientation only');
@@ -1135,7 +1171,7 @@ function flags(s,m){
  return a;
 }
 
-return {PA_CM,release,display,vpDefaults,motionDefaults,devices,profile,configure,permittedAxis,activation,base,cases,fields,vpFields,motionFields,parameters,motionActive,vpActive,inputRange,inputValue,inputText,controlRangeFor,roundingRisk,vpBoundary,neckAngle,simulate,flowScales,beatSummary,plots,axisValue,sweepState,sweep,sample,geometryWarning,flags,PA_HG,HG};
+return {PA_CM,release,display,vpDefaults,motionDefaults,devices,profile,unitAxis,effectiveSetup,configure,permittedAxis,activation,base,cases,fields,vpFields,motionFields,parameters,motionActive,vpActive,inputRange,inputValue,inputText,controlRangeFor,roundingRisk,vpBoundary,neckAngle,simulate,flowScales,beatSummary,plots,axisValue,sweepState,sweep,sample,geometryWarning,flags,PA_HG,HG};
 })();
 const mod_icons=(()=>{
 const icons={
@@ -1292,7 +1328,7 @@ function ris(){
 return {refs,ris};
 })();
 const mod_plot=(()=>{
-const {profile,activation,permittedAxis,plots,neckAngle,axisValue,sweepState,simulate,display,flags,release}=mod_model;
+const {unitAxis,effectiveSetup,profile,activation,permittedAxis,plots,neckAngle,axisValue,sweepState,simulate,display,flags,release}=mod_model;
 const colors=['#009693','#8055d7'], dark=['#007873','#6b43ba'];
 const graph=document.querySelector('#graph'), svg=document.querySelector('#svg'),tip=document.querySelector('#hover');
 const n=display;
@@ -1376,12 +1412,12 @@ function summary(s){
   ', Valsalva '+(s.vals?s.effort:0)+'% of ICP/IAP rises '+s.icpRise+'/'+s.iapRise+' cmH₂O':
   'P '+s.prox+' / '+s.dist+(s.distLinked?' to '+s.dist90:' fixed')+' cmH₂O, '+(s.linked?'upright span '+s.span:'manual h '+s.height)+' cm';
  return profile(s).name+' · '+pressure+', body '+s.angle+'°, DP '+s.open+
-  ', G '+s.g0+'/'+s.g90+' cmH₂O, offset '+(s.offset>0?'+':'')+s.offset+'°'+
+  (s.device==='none'?' cmH₂O, gravity contribution 0 cmH₂O':', G '+s.g0+'/'+s.g90+' cmH₂O, offset '+(s.offset>0?'+':'')+s.offset+'°'+
   (s.offset>0?' anterior':s.offset<0?' posterior':' aligned')+
   (s.retro?', retromastoid, neck '+s.pillow+'/'+s.erectFlex+'° (supine/erect), current flexion '+neckAngle(s)+'°':', body fixed')+
-  ', signed axis from vertical '+simulate(s).verticalAngle+'°'+
+  ', signed axis from vertical '+simulate(s).verticalAngle+'°')+
   (s.pulse?', ICP wave '+s.pp+' cmH₂O peak to peak at '+s.bpm+' bpm, time '+s.time+' s':', cardiac pulse off')+', tube '+s.len+' cm × '+s.dia+
-  ' mm, μ '+s.mu+' mPa·s, extra R '+s.extra+' cmH₂O·min/mL, ASD '+(s.asd?s.position+'% at '+s.tissue+' cmH₂O, '+(s.gravityAfter?'DP → ASD → G':'DP → G → ASD')+', drop '+(s.independentDrop?s.dropShare+'%':'linked'):'off');
+  ' mm, μ '+s.mu+' mPa·s, extra R '+s.extra+' cmH₂O·min/mL, ASD '+(s.asd?s.position+'% at '+s.tissue+' cmH₂O, '+(s.device==='none'?'DP → ASD':s.gravityAfter?'DP → ASD → G':'DP → G → ASD')+', drop '+(s.independentDrop?s.dropShare+'%':'linked'):'off');
 }
 
 function draw(states,index,unit,divisor,visible){
@@ -1400,7 +1436,7 @@ function draw(states,index,unit,divisor,visible){
  const lower=(vpAxis?-120:p.field.min)/factor,upperBound=(vpAxis?400:p.key==='g90'&&states.some(s=>profile(s).spring)?40:p.field.max)/factor;
  // Never invent values outside the control limits to pad a collapsed axis.
  if(!usable(lower,upperBound))return unavailable('Chart unavailable. This control has no usable range. Choose another plot.');
- states=states.map(s=>({...s}));
+ states=states.map(s=>effectiveSetup({...s}));
  const xs=states.map(s=>axisValue(s,p)/factor);
  let lo=Math.max(lower,Math.min(p.from/factor,...xs));
  let hi=Math.min(upperBound,Math.max(p.to/factor,...xs));
@@ -1412,7 +1448,7 @@ function draw(states,index,unit,divisor,visible){
  // X, pointer inspection and sampling all require a strictly positive span.
  if(!usable(min,max)){min=lo;max=hi}
  const opposite=p.key==='g0'?'g90':p.key==='g90'?'g0':null;
- const pointActive=states.map(s=>p.key==='time'?!!s.pulse:p.key==='flexion'?!!s.retro:p.key==='bmi'?s.vp&&s.bmiOn:p.key==='effort'?s.vp:p.key==='depth90'?s.vp&&s.pelvis:s.asd||!['position','tissue'].includes(p.key));
+ const pointActive=states.map(s=>s.device==='none'&&unitAxis(p.key)?false:p.key==='time'?!!s.pulse:p.key==='flexion'?!!s.retro:p.key==='bmi'?s.vp&&s.bmiOn:p.key==='effort'?s.vp:p.key==='depth90'?s.vp&&s.pelvis:s.asd||!['position','tissue'].includes(p.key));
  const coords=new Set(Array.from({length:241},(_,i)=>i===240?max:min+(max-min)*i/240));
  const add=x=>{if(Number.isFinite(x)&&x>=min&&x<=max)coords.add(x)};
  states.forEach((s,i)=>{
@@ -1583,10 +1619,13 @@ function draw(states,index,unit,divisor,visible){
  svg.innerHTML=a;
  context={min,max,left,right,btm,upper,value,X,Y,visible,xunit,yunit,p,grid,factor,yfactor,xs,w,h,xlabel,ylabel,series,gaps,states,stateAt,opposite};
  const notes=[];
+ states.forEach((s,i)=>{
+  if(visible[i]&&s.device==='none')notes.push((i?'B':'A')+' · No gravitational device. '+(unitAxis(p.key)?'The accessory setting has no effect on this curve.':'Only the fixed DP sets the opening threshold.'));
+ });
  if(states.some(s=>profile(s).ref))notes.push('Nominal threshold model. Discrete valve options are set in Valves & ASD. Only shared continuous controls can be swept.');
  if(limited)notes.push('Sampling limit reached. Select the exact input to calculate flow or resistance in steep intervals.');
  if(opposite)states.forEach((s,i)=>{
-  if(!visible[i])return;
+  if(!visible[i]||s.device==='none')return;
   const bound=s[opposite]/factor,up=p.key==='g0';
   if(up?max>bound:min<bound)notes.push((i?'B':'A')+' · Hypothetical inverse gravity response where '+p.label.toLowerCase()+
    (up?' exceeds ':' is below ')+bound+' '+xunit+'.');
@@ -1817,6 +1856,8 @@ function buildReading(){
   <div class="math">ΔP<sub>tips</sub> = P<sub>proximal</sub> − P<sub>distal</sub><br>ΔP<sub>net</sub> = ΔP<sub>tips</sub> + ρgh − (P<sub>opening</sub> + P<sub>gravity</sub>)</div>
   <p>Enter local pressures relative to a common reference. The signed vertical drop h is positive when the outlet is below the inlet and negative when it is above. A negative height opposes forward flow. With ρ = 1,000 kg/m³ and g = 9.80665 m/s², a 1 cm drop adds 1 cmH₂O. If the endpoint pressures already include a common-level hydrostatic correction, avoid counting it twice. See Sahuquillo et al. [4], Figure 2.</p>
   <h3>Gravity device profiles</h3>
+  <p><strong>No gravitational device.</strong> The gravitational contribution is zero at every angle. Only the fixed differential-pressure (DP) valve sets the opening pressure. Body angle still changes linked hydrostatic height and any linked pressure boundaries. The separate diaphragm anti-siphon device (ASD), tube and extra resistance retain their settings. Disable the ASD as well to study a fixed DP valve alone.</p>
+  <p>The time course uses one closing threshold at all angles. If separate closing pressures were enabled, removing the gravity unit uses the supine closing value capped at the fixed DP opening pressure. Selecting a gravity profile again restores the accessory inputs where the profile allows them. Use Undo to restore the entire preceding configuration, including its closing settings.</p>
   <p>Choose a profile independently for A and B. The simulator uses a nominal pressure as the threshold in an ideal flow law. The applied pressure needed to sustain a specified flow can differ from the pressure at first opening. The default open-valve resistance is zero. Entering a resistance adds Q × R above that threshold and can overestimate a pressure specified at a nonzero flow.</p>
   <p><strong>Fixed accessories.</strong> The paediSHUNTASSISTANT adds 10 cmH₂O vertically. The original SHUNTASSISTANT offers 15, 20, 25, 30 or 35 cmH₂O. SHUNTASSISTANT 2.0 also includes 10 cmH₂O. Each adds zero horizontally in this model. A separate differential pressure (DP) valve contributes at every angle.</p>
   <p><strong>Adjustable profiles.</strong> proSA adds 0–40 cmH₂O vertically to any separate DP unit. M.blue combines that adjustable range with an integrated fixed DP valve. The English description in the M.blue instructions (V04) lists 0, 5 and 10 cmH₂O, while Figs. 21–22 include a 15 variant. We include that charted variant for comparison. These profiles exclude M.blue plus and proGAV. The model keeps both M.blue units upstream of any added diaphragm.</p>
@@ -1946,7 +1987,7 @@ return {buildReading};
 const mod_course=(()=>{
 // One well-mixed cranial CSF compartment. Pressure is in cmH2O, volume
 // in mL and time in min. This model describes a trend at fixed posture.
-const {simulate,profile}=mod_model;
+const {simulate,profile,effectiveSetup}=mod_model;
 const courseDefaults={initial:10,followICP:true,volume:120,production:.33,
  compliance:1,nativeOn:true,sinus:5,rout:15,
  // Constructed so the unshunted, illustrative VP starting pressures balance
@@ -1958,9 +1999,10 @@ const courseBounds={
  sinus:[-40,60],sinus0:[-40,60],sinus90:[-40,60],rout:[.1,500],close0:[0,95],close90:[0,95],duration:[.1,240]
 };
 function limits(s,m){
+ s=effectiveSetup(s);
  const o0=s.open+s.g0,o90=s.open+s.g90;
  const c0=s.splitClose?s.close0:o0;
- const c90=s.splitClose?(s.parallelClose?o90-(o0-c0):s.close90):o90;
+ const c90=s.device==='none'?c0:s.splitClose?(s.parallelClose?o90-(o0-c0):s.close90):o90;
  const valid=Number.isFinite(c0+c90)&&c0>=0&&c0<=o0+1e-10&&c90>=-1e-10&&c90<=o90+1e-10;
  const closing=valid?Math.min(m.threshold,Math.max(0,c0+(c90-c0)*m.weight)):null;
  return {o0,o90,c0,c90:Math.abs(c90)<1e-10?0:c90,opening:m.threshold,closing,valid};
@@ -1968,6 +2010,10 @@ function limits(s,m){
 // Total endpoints are just another way to enter the same two thresholds.
 // Keep fixed DP unchanged whenever possible. Disallow impossible decompositions.
 function setTotals(s,low,high){
+ if(s.device==='none'){
+  if(!Number.isFinite(low)||low!==high||low<0||low>35)throw RangeError('Use a single fixed DP between 0 and 35 cmH₂O.');
+  return {open:low,g0:0,g90:0};
+ }
  if(profile(s).ref)throw RangeError('Edit the device settings under Valves & ASD.');
  const minDP=Math.max(0,low-60,high-60),maxDP=Math.min(35,low,high);
  if(!Number.isFinite(low+high)||minDP>maxDP)throw RangeError('Use totals from 0 to 95 cmH₂O with a difference of at most 60 cmH₂O.');
@@ -1992,7 +2038,7 @@ function venousBoundary(s){
  return {sinus,nativeEq:s.nativeOn&&s.production>0?sinus+s.production*s.rout:null};
 }
 function solveCourse(input,duration=30){
- const s={...courseDefaults,...input};
+ const s=effectiveSetup({...courseDefaults,...input});
  validateCourse(s,duration);
  const {sinus,nativeEq}=venousBoundary(s);
  const m=resting(s),lim=limits(s.shuntOn?s:{...s,splitClose:false},m);
@@ -2185,15 +2231,15 @@ const markup=`
    <p class="hint" id="tc-body"></p>
    ${tick('shuntOn','Shunt drainage')}
    <div id="tc-valve">
-    <h4>Combined opening pressures</h4>
+    <h4 id="tc-openingHeading">Combined opening pressures</h4>
     ${field('o0')}${field('o90')}
-    <p class="hint">Use totals with a neutral, aligned unit. The fixed DP is already included. Tilt and neck flexion change the current threshold.</p>
+    <p class="hint" id="tc-alignmentHint">Use totals with a neutral, aligned unit. The fixed DP is already included. Tilt and neck flexion change the current threshold.</p>
     <p class="hint" id="tc-split"></p>
     ${tick('splitClose','Separate closing pressures')}
     <div id="tc-closing" hidden>
      ${field('close0')}${tick('parallelClose','Same opening–closing gap when erect')}${field('close90')}
      ${tick('priorOpen','Previously open in hysteresis range')}
-     <p class="hint">The closing pressure cannot exceed the opening pressure at either endpoint. At opening equality, a previously closed valve opens only if pressure is rising. At or below closing it stays closed unless pressure rises through opening.</p>
+     <p class="hint">Closing pressure cannot exceed opening pressure. At opening equality, a previously closed valve opens only if pressure is rising. At or below closing it stays closed unless pressure rises through opening.</p>
     </div>
    </div>
    <p id="tc-error" role="alert" hidden></p>
@@ -2268,6 +2314,14 @@ function createTrends(host){
  const keys=Object.keys(spec);
  const flags=['followICP','nativeOn','sinusLinked','shuntOn','splitClose','parallelClose','priorOpen'];
  const state=()=>{const {states,active}=host.current();return states[active]};
+ const rangeFor=id=>{
+  const s=state();
+  if(s.device==='none'){
+   if(id==='o0')return [0,35];
+   if(id==='close0')return [0,s.open];
+  }
+  return bounds[id];
+ };
  function divisor(key){
   const {factor}=host.current();
   return spec[key][1]==='P'||spec[key][1]==='R'?factor:spec[key][1]==='C'?1/factor:1;
@@ -2294,7 +2348,7 @@ function createTrends(host){
   for(const id of keys){
    const d=divisor(id),el=$(id),raw=valueOf(id)/d;
    if(document.activeElement!==el)el.value=String(+raw.toFixed(6));
-   el.min=bounds[id][0]/d;el.max=bounds[id][1]/d;
+   const [min,max]=rangeFor(id);el.min=min/d;el.max=max/d;
    el.title='Range '+format(+el.min,4)+' to '+format(+el.max,4)+' '+unitText(id);
    setText('unit-'+id,unitText(id));
   }
@@ -2308,15 +2362,23 @@ function createTrends(host){
    (nativeEq===null?'With no production or shunt, any ICP at or below sinus pressure is steady.':'With the shunt off, ICP tends towards '+pressure(nativeEq)+'.'));
   $('valve').hidden=!s.shuntOn;
   $('closing').hidden=!s.splitClose;
-  $('close90').disabled=s.parallelClose;
+  const absent=s.device==='none';
+  $('wrap-o90').hidden=$('wrap-close90').hidden=$('alignmentHint').hidden=absent;
+  $('parallelClose').closest('label').hidden=absent;
+  $('parallelClose').disabled=absent;
+  $('close90').disabled=absent||s.parallelClose;
+  setText('openingHeading',absent?'Fixed valve':'Combined opening pressures');
+  $('wrap-o0').querySelector('label').textContent=absent?'Fixed DP opening':spec.o0[0];
+  $('wrap-close0').querySelector('label').textContent=absent?'Closing pressure':spec.close0[0];
   $('compare').checked=compare;
   $('tilt').value=s.angle;
   $('tilt').style.setProperty('--pos',s.angle/90*100+'%');
   page.querySelectorAll('[data-deg]').forEach(el=>el.setAttribute('aria-pressed',+el.dataset.deg===s.angle));
-  setText('body','Unit '+format(m.valveAngle,1)+'° from horizontal · '+format(m.verticalAngle,1)+'° from vertical. '+(s.retro?'Neck contribution '+format(m.flexion,1)+'°.':'Body-fixed unit.'));
+  setText('body',absent?'No gravitational device. Body tilt still affects linked height and pressure settings.':'Unit '+format(m.valveAngle,1)+'° from horizontal · '+format(m.verticalAngle,1)+'° from vertical. '+(s.retro?'Neck contribution '+format(m.flexion,1)+'°.':'Body-fixed unit.'));
   const d=profile(s);
-  $('o0').disabled=$('o90').disabled=!!d.ref;
-  setText('split',d.name+' · Fixed DP '+format(s.open/factor)+' + gravity '+format(s.g0/factor)+' / '+format(s.g90/factor)+' '+unit+' at 0° / 90°. '+(d.ref?'Edit this profile under Valves & ASD. Closing and hysteresis are hypothetical.':'Editing totals preserves fixed DP where possible.'));
+  $('o0').disabled=!!d.ref;
+  $('o90').disabled=absent||!!d.ref;
+  setText('split',absent?'One opening pressure and one closing pressure apply at every tilt.':d.name+' · Fixed DP '+format(s.open/factor)+' + gravity '+format(s.g0/factor)+' / '+format(s.g90/factor)+' '+unit+' at 0° / 90°. '+(d.ref?'Edit this profile under Valves & ASD. Closing and hysteresis are hypothetical.':'Editing totals preserves fixed DP where possible.'));
  }
  const residualText=x=>x===0?'0':x.toExponential(2).replaceAll('-','−');
  function mark(){
@@ -2354,7 +2416,7 @@ function createTrends(host){
   setText('close',s.shuntOn?(v.valid?pressure(v.closing):'Check input'):'Off');
   setText('drop',format(m.height)+' cm');
   setText('distal',pressure(m.distal));
-  setText('mode',letters[active]+' · '+s.angle+'° body tilt · '+(s.vp?'VP '+(s.pelvis?'pelvis':'upper peritoneum'):'Bench outlet')+' · '+(s.asd?(s.gravityAfter?'Fixed DP → ASD → gravity':'Fixed DP → gravity → ASD')+' · Drop to ASD '+format(m.drop)+' cm':'ASD off')+' · Open resistance '+format(m.total/factor,3)+' '+unit+'·min/mL. Pressure thresholds refer to the combined valve.');
+  setText('mode',letters[active]+' · '+s.angle+'° body tilt · '+(s.vp?'VP '+(s.pelvis?'pelvis':'upper peritoneum'):'Bench outlet')+' · '+(s.asd?(s.device==='none'?'Fixed DP → ASD':s.gravityAfter?'Fixed DP → ASD → gravity':'Fixed DP → gravity → ASD')+' · Drop to ASD '+format(m.drop)+' cm':'ASD off')+' · Open resistance '+format(m.total/factor,3)+' '+unit+'·min/mL. '+(s.device==='none'?'Only the fixed valve sets the thresholds.':'Pressure thresholds refer to the combined valve.'));
   const problems=[],warnings=[];
   runs=[];
   for(const i of list){
@@ -2394,7 +2456,7 @@ function createTrends(host){
   const s=state();
   if(key==='duration')duration=x;
   else if(key==='o0'||key==='o90'){
-   const low=key==='o0'?x:s.open+s.g0,high=key==='o90'?x:s.open+s.g90;
+   const low=key==='o0'?x:s.open+s.g0,high=s.device==='none'?low:key==='o90'?x:s.open+s.g90;
    Object.assign(s,setTotals(s,low,high));
   }else{
    if(key==='initial')s.followICP=false;
@@ -2407,7 +2469,7 @@ function createTrends(host){
   el.onfocus=()=>{original=valueOf(key)/divisor(key);el.value=String(original);el.select()};
   el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();el.blur()}if(e.key==='Escape'){el.value=String(original);el.blur()}};
   el.onchange=()=>{
-   const x=el.valueAsNumber,d=divisor(key),[lo,hi]=bounds[key];
+   const x=el.valueAsNumber,d=divisor(key),[lo,hi]=rangeFor(key);
    if(x===original)return;
    try{
     if(!Number.isFinite(x)||x<lo/d-1e-8||x>hi/d+1e-8)throw RangeError(el.title);
@@ -2456,7 +2518,7 @@ function createTrends(host){
   const rows=[['Configuration','Time (min)','ICP ('+unit+')','Cranial CSF (mL)','Production (mL/min)','Shunt (mL/min)','Absorption (mL/min)','Produced (mL)','Shunted (mL)','Absorbed (mL)','Valve state','Opening ('+unit+')','Closing ('+unit+')','Body angle (deg)','Unit angle from horizontal (deg)','Event','Release','Assumptions and flags (first row)','Settings in base units (first row)','Balance residual (mL)','Sinus pressure ('+unit+')','Unshunted equilibrium ICP ('+unit+')','Closing before ASD ('+unit+')','Drop to ASD (cm)']];
   for(const r of runs){
    r.samples.forEach((z,j)=>rows.push([letters[r.index],z.t,z.p/factor,z.volume,r.s.production,z.flow,z.native,z.produced,z.shunted,z.absorbed,z.status,
-    r.s.shuntOn?r.lim.opening/factor:'',r.s.shuntOn?r.lim.closing/factor:'',r.s.angle,r.m.valveAngle,
+    r.s.shuntOn?r.lim.opening/factor:'',r.s.shuntOn?r.lim.closing/factor:'',r.s.angle,r.s.device==='none'?'':r.m.valveAngle,
     r.events.find(e=>e.t===z.t)?.kind||(z.t===r.end&&r.stopped?'Volume depleted':''),release,
     j?'':'Educational trend. Fixed posture, constant compliance, no pulsation or strain. '+$('warnings').textContent,
     j?'':JSON.stringify({...r.s,initial:r.P0,pressureUnit:'cmH2O',complianceUnit:'mL/cmH2O',duration,pulse:false,vals:false,close0:r.lim.c0,close90:r.lim.c90}),
@@ -2835,13 +2897,14 @@ $('#profile').onchange=e=>{
  snapshot();
  const s=states[active],v=configure(s,e.target.value);
  states[active]=v;
- plot=4;visible[active]=true;pane('devices');
- bench.choose(v.device);
+ plot=v.device==='none'?0:4;visible[active]=true;pane('devices');
+ if(v.device!=='none')bench.choose(v.device);
  render();
  const changes=[];
- if(v.g0!==s.g0||v.g90!==s.g90)changes.push('gravity '+v.g0+' / '+v.g90+' cmH₂O');
+ if(v.device!=='none'&&(v.g0!==s.g0||v.g90!==s.g90))changes.push('gravity '+v.g0+' / '+v.g90+' cmH₂O');
  if(v.open!==s.open)changes.push('fixed DP '+v.open+' cmH₂O');
- if(v.gravityAfter!==s.gravityAfter)changes.push('integrated valve before ASD');
+ if(v.device==='blue'&&v.gravityAfter!==s.gravityAfter)changes.push('integrated valve before ASD');
+ if(v.splitClose&&v.device==='none')changes.push('closing at all tilts '+fmt(v.close0/factor)+' '+unit);
  if(v.splitClose&& !limits(v,simulate(v)).valid)changes.push('review closing pressures in Time course');
  toast(letter(active)+' · '+profile(v).name+(changes.length?' · '+changes.join(', '):'')+' <button id="undo">Undo</button>',6000);
 };
@@ -2849,7 +2912,16 @@ $('#rating').onchange=e=>{states[active].g90=Number(e.target.value);render()};
 $('#dpRating').onchange=e=>{states[active].open=Number(e.target.value);render()};
 $('#toBench').onclick=()=>{bench.choose(states[active].device);$('#bench').scrollIntoView({block:'start'});$('#benchMode').focus({preventScroll:true})};
 function syncProfile(){
- const s=states[active],d=profile(s),named=!!d.ref;
+ const s=states[active],d=profile(s),absent=!!d.absent,named=!!d.ref||absent;
+ $('#gravityOrientation').hidden=$('#toBench').hidden=$('#bench').hidden=absent;
+ $('#noUnitInfo').hidden=!absent;
+ $('#profileNote').hidden=absent;
+ $('#named [data-plot="4"]').hidden=absent;
+ $('#valve').hidden=absent;
+ for(const id of ['g0','g90','offset','pillow','erectFlex']){
+  get('in-'+id).disabled=get('sl-'+id).disabled=absent;
+ }
+ $('#retro').disabled=absent;
  $('#profile').value=s.device||'ideal';
  $('#named').hidden=!named;
  $('#integrated').hidden=!d.dp;
@@ -2857,8 +2929,8 @@ function syncProfile(){
  $('#fixed').hidden=!!d.dp;
  $('#clearDP').hidden=!!d.dp;
  $('#genericHint').hidden=named;
- $('#gravityAfter').disabled=!!d.dp;
- $('#gravityAfter').closest('label').hidden=!!d.dp;
+ $('#gravityAfter').disabled=absent||!!d.dp;
+ $('#gravityAfter').closest('label').hidden=absent||!!d.dp;
  $('#in-g0').closest('.field').hidden=named;
  $('#in-g90').closest('.field').hidden=!!d.ratings;
  $('#genericLabel').hidden=named;
@@ -2899,7 +2971,7 @@ function rows(){
   ['Separate closing in time course','1 = yes',...states.map(s=>+s.splitClose)],
   ...['c0','c90','closing'].map((key,i)=>[['Supine closing','Erect closing','Current closing'][i]+' (time course)',unit,...states.map((s,j)=>{const v=limits(s,vals[j]);return v.valid?v[key]/factor:null})]),
   ['Arterial ICP pulse','1 = yes',...states.map(s=>+s.pulse)],
-  ['Retromastoid unit','1 = yes',...states.map(s=>+s.retro)],
+  ['Retromastoid unit','1 = yes',...states.map(s=>s.device==='none'?null:+s.retro)],
   ...motionFields.filter(f=>states.some(s=>motionActive(s,f.id))).map(f=>[f.label,unitOf(f),...states.map(s=>motionActive(s,f.id)?s[f.id]/scale(f):null)]),
   ['VP pressure mode','1 = yes',...states.map(s=>+s.vp)],
   ['Pelvic site','1 = pelvis, 0 = upper',...states.map(s=>s.vp?+s.pelvis:null)],
@@ -2909,12 +2981,13 @@ function rows(){
   ['Distal pressure linked to tilt','1 = yes',...states.map(s=>+(s.vp||s.distLinked))],
   ['Anti-siphon enabled','1 = yes',...states.map(s=>+s.asd)],
   ...(states.some(s=>s.asd)?[
-   ['Gravity unit after ASD','1 = yes',...states.map(s=>s.asd?+s.gravityAfter:null)],
+   ['Gravity unit after ASD','1 = yes',...states.map(s=>s.asd&&s.device!=='none'?+s.gravityAfter:null)],
    ['Independent drop to ASD','1 = yes',...states.map(s=>s.asd?+s.independentDrop:null)],
    ['Drop to ASD','% of height',...states.map((s,i)=>s.asd?100*vals[i].dropFraction:null)]
   ]:[]),
   ...(states.some(s=>s.vp)?vpFields.map(f=>[f.label,unitOf(f),...states.map(s=>vpActive(s,f.id)?s[f.id]/scale(f):null)]):[]),
   ...fields.map(f=>[f.id==='dist'?'Distal pressure (fixed or supine)':f.label,unitOf(f),...states.map(s=>{
+   if(s.device==='none'&&f.id==='offset')return null;
    if(s.vp&&['prox','dist','dist90','height','span'].includes(f.id))return null;
    if((f.id==='dist90'&&!s.distLinked)||(f.id==='height'&&s.linked)||(f.id==='span'&&!s.linked)||(['position','tissue'].includes(f.id)&&!s.asd))return null;
    return s[f.id]/scale(f)
@@ -2950,7 +3023,7 @@ function rows(){
  ['Approx. laminar entrance length','cm','entryLength',1],
  ...(states.some(s=>s.vp)?[['Straight-line VP distance','cm','tipSpan',1]]:[]),
  ...(beats?[['Womersley number','','womersley',1],['Inertial time scale','ms','inertiaMs',1],['Inertial ratio ωτ','','inertiaRatio',1]]:[])
- ].map(([label,units,key,k])=>[label,units,...vals.map((v,i)=>(v[key]===undefined||(key==='hour'&&(v.strain>0||states[i].pulse))||(!states[i].asd&&['distance','beforeASD','drop','margin'].includes(key))||(key==='asdLoss'&&(!states[i].asd||!v.flow)))?null:v[key]/k)]);
+ ].map(([label,units,key,k])=>[label,units,...vals.map((v,i)=>(v[key]===undefined||(states[i].device==='none'&&['flexion','valveAngle','verticalAngle'].includes(key))||(key==='hour'&&(v.strain>0||states[i].pulse))||(!states[i].asd&&['distance','beforeASD','drop','margin'].includes(key))||(key==='asdLoss'&&(!states[i].asd||!v.flow)))?null:v[key]/k)]);
  return {input,output}
 }
 function dataTable(data,inputs=false){
@@ -3023,6 +3096,7 @@ function deviceSummary(s,m){
  const v=limits(s,m);
  $('#combinedNow').textContent='Combined opening · supine '+fmt(v.o0/factor)+' · erect '+fmt(v.o90/factor)+' '+unit+(s.splitClose?(v.valid?' · Closing now '+fmt(v.closing/factor)+' '+unit:' · Check closing pressures'):'');
  $('#historyFlag').hidden=!states.some(x=>x.splitClose);
+ $('#noUnitInfo .dynamic-link').textContent=s.splitClose?(v.valid?'Closing pressure · '+fmt(v.closing/factor)+' '+unit+' · Edit':'Check closing pressure in Time course'):'Set closing pressure and plot ICP';
  $('#axisReading').textContent=tilt;
  $('#axisDetails').textContent=degree(m.valveAngle)+' from horizontal';
  $('#axisOpening').textContent='Gravity '+fmt(m.gravity/factor)+' '+unit+' · Total '+fmt(m.threshold/factor);
@@ -3044,17 +3118,17 @@ function deviceSummary(s,m){
  $('#gravityAfter').checked=s.gravityAfter;
  $('#independentDrop').checked=s.independentDrop;
  $('#dropControls').hidden=!s.independentDrop;
- $('#deviceOrder').textContent=(s.gravityAfter?'Fixed DP → ASD → gravity':'Fixed DP → gravity → ASD')+' · '+p(m.beforeASD)+' '+unit+' upstream threshold';
- $('#openNow').textContent='Total at '+theta+' · '+p(s.open)+' + '+p(m.gravity)+(Math.abs(p(s.open)+p(m.gravity)-p(m.threshold))>.001?' ≈ ':' = ')+p(m.threshold)+' '+unit;
+ $('#deviceOrder').textContent=(d.absent?'Fixed DP → ASD':s.gravityAfter?'Fixed DP → ASD → gravity':'Fixed DP → gravity → ASD')+' · '+p(m.beforeASD)+' '+unit+' upstream threshold';
+ $('#openNow').textContent=d.absent?'Fixed DP at every angle · '+p(s.open)+' '+unit:'Total at '+theta+' · '+p(s.open)+' + '+p(m.gravity)+(Math.abs(p(s.open)+p(m.gravity)-p(m.threshold))>.001?' ≈ ':' = ')+p(m.threshold)+' '+unit;
  $('#locationNow').textContent=val(m.distance)+' cm along tube · '+val(m.drop)+' cm vertical drop from inlet';
  $('#dropNow').textContent=val(m.height)+' cm';
  $('#angleNow').textContent=theta+' · '+(!s.vp&&!s.linked?'Manual height':!s.angle?'Supine':s.angle===90?'Upright':'Inclined');
  $('#thresholdNow').textContent=p(m.threshold)+' '+unit;
- $('#partsNow').textContent=p(s.open)+' fixed + '+p(m.gravity)+' gravity';
+ $('#partsNow').textContent=d.absent?'Fixed DP only':p(s.open)+' fixed + '+p(m.gravity)+' gravity';
  $('#asdNow').textContent=state;
  $('#quickASD').setAttribute('aria-controls','asdControls');
  $('#quickASD').textContent=s.asd?'Disable ASD':'Enable ASD';
- $('#asdMeta').textContent=s.asd?val(s.position)+'% · '+val(m.distance)+' cm from inlet · '+(s.gravityAfter?'ASD before gravity':'ASD after gravity'):'';
+ $('#asdMeta').textContent=s.asd?val(s.position)+'% · '+val(m.distance)+' cm from inlet · '+(d.absent?'ASD after fixed DP':s.gravityAfter?'ASD before gravity':'ASD after gravity'):'';
  $('#asdBalance').hidden=!s.asd;
  $('#asdBalance').textContent='Without ASD, flow would be '+fmt(m.free)+' mL/min. '+
   (m.net<=0?'There is no forward drive.':m.unallocated>0?'No flow. The remaining '+fmt(m.unallocated/factor)+' '+unit+' cannot be apportioned between closed elements.':
@@ -3074,7 +3148,7 @@ function results(){
  const s=states[active],m=simulate(s);
  deviceSummary(s,m);
  $('#comparisonNames').textContent=states.map((v,i)=>letter(i)+' · '+profile(v).name).join('     /     ');
- bench.refresh(s,active);
+ if(s.device!=='none')bench.refresh(s,active);
  const tag=m.net<=0?(m.net===0?'At threshold':'Valve closed'):m.unallocated>0?'ASD closed':m.asdLoss>0?'ASD limiting':'Valve open';
  $('#metrics').innerHTML=card('flow',s.pulse?'Flow now':'Flow rate',fmt(m.flow),'mL/min',s.pulse?'<span>At '+fmt(s.time,3)+' s</span>':m.strain>0?'<span>Strain snapshot</span>':'<span>'+fmt(m.hour,1)+' mL/h</span>')+
  card('gauge',s.asd?'Drive before ASD':'Net driving pressure',fmt(m.net/factor),unit,'<span class="status '+(m.flow>0?'':'closed')+'">'+tag+'</span>')+
@@ -3120,9 +3194,9 @@ $('#showMath').onclick=()=>{
   (sc.entryLength?'Approximate laminar entrance length '+fmt(sc.entryLength)+' cm. ':'')+
   (s.pulse?'Womersley number '+fmt(sc.womersley)+' · τ '+fmt(sc.inertiaMs)+' ms · ωτ '+fmt(sc.inertiaRatio)+'. ':'')+
   'These estimates do not change the calculated flow.</p>';
- const asdMath=!s.asd?'':('<h3>Diaphragm limit</h3><p>At '+fmt(s.position)+'% of the tubing, the projected drop is '+fmt(m.drop)+' cm. The upstream threshold includes '+(s.gravityAfter?'fixed DP only':'fixed DP and gravity')+'. The static margin is</p><div class="math">M = '+p(m.proximal)+' + ('+p(m.drop)+') − '+p(m.beforeASD)+' − ('+p(s.tissue)+') = '+p(m.margin)+' '+unit+'<br>R<sub>up</sub> = '+n(s.extra/factor)+' + '+n(s.position/100)+' × '+n(m.tube/factor)+' = '+n(m.upstream/factor)+' '+resUnit()+'</div><p>'+(m.net<=0?'There is no net forward drive. The local diaphragm margin cannot create flow.':m.margin<=0?'The static margin is zero or negative. This ideal diaphragm closes.':m.upstream===0?'The margin is positive and upstream resistance is zero. Flow is unrestricted.':!Number.isFinite(m.margin/m.upstream)?'The diaphragm cap exceeds unrestricted flow.':'The smaller of the unrestricted flow and M / R<sub>up</sub> = '+n(m.margin/m.upstream)+' mL/min sets the flow.')+'</p><p>'+(m.unallocated?'Unallocated static pressure = '+p(m.unallocated)+' '+unit+'. The model cannot localise the drop at zero flow.':m.flow?'Flowing pressure loss at ASD = '+p(m.asdLoss)+' '+unit+'.':'No flowing ASD loss is defined.')+'</p>');
+ const asdMath=!s.asd?'':('<h3>Diaphragm limit</h3><p>At '+fmt(s.position)+'% of the tubing, the projected drop is '+fmt(m.drop)+' cm. The upstream threshold includes '+(s.device==='none'||s.gravityAfter?'fixed DP only':'fixed DP and gravity')+'. The static margin is</p><div class="math">M = '+p(m.proximal)+' + ('+p(m.drop)+') − '+p(m.beforeASD)+' − ('+p(s.tissue)+') = '+p(m.margin)+' '+unit+'<br>R<sub>up</sub> = '+n(s.extra/factor)+' + '+n(s.position/100)+' × '+n(m.tube/factor)+' = '+n(m.upstream/factor)+' '+resUnit()+'</div><p>'+(m.net<=0?'There is no net forward drive. The local diaphragm margin cannot create flow.':m.margin<=0?'The static margin is zero or negative. This ideal diaphragm closes.':m.upstream===0?'The margin is positive and upstream resistance is zero. Flow is unrestricted.':!Number.isFinite(m.margin/m.upstream)?'The diaphragm cap exceeds unrestricted flow.':'The smaller of the unrestricted flow and M / R<sub>up</sub> = '+n(m.margin/m.upstream)+' mL/min sets the flow.')+'</p><p>'+(m.unallocated?'Unallocated static pressure = '+p(m.unallocated)+' '+unit+'. The model cannot localise the drop at zero flow.':m.flow?'Flowing pressure loss at ASD = '+p(m.asdLoss)+' '+unit+'.':'No flowing ASD loss is defined.')+'</p>');
  show('Calculation · Configuration '+letter(active),
- '<h3>Posture and opening pressure</h3><div class="math">h = '+(s.vp?fmt(m.baseHeight)+' + ('+fmt(m.siteDrop)+')':s.linked?s.span+' × sin('+s.angle+'°)':'manual')+' = '+fmt(m.height)+' cm<br>Valve axis α = '+fmt(s.angle,2)+'° + '+signedTerm(s.offset)+'° + '+fmt(m.flexion)+'° neck = '+fmt(m.valveAngle)+'°<br>Signed tilt from vertical = α − 90° = '+fmt(m.verticalAngle)+'°<br>'+profile(s).name+(profile(s).spring?' · estimated spring response<br>G = max(0, '+p(s.g90)+' − '+p(40)+' × (1 − '+n(m.projection)+')) = '+p(m.gravity)+' '+unit+'<br>':'<br>G = '+p(s.g0)+' + ('+p(s.g90)+' − '+p(s.g0)+') × '+n(m.weight)+' = '+p(m.gravity)+' '+unit+'<br>')+'Combined = '+p(s.open)+' + '+p(m.gravity)+' = '+p(m.threshold)+' '+unit+'</div>'+
+ '<h3>Posture and opening pressure</h3><div class="math">h = '+(s.vp?fmt(m.baseHeight)+' + ('+fmt(m.siteDrop)+')':s.linked?s.span+' × sin('+s.angle+'°)':'manual')+' = '+fmt(m.height)+' cm<br>'+(s.device==='none'?'No gravitational device<br>G = 0 '+unit+'<br>Opening = fixed DP = '+p(s.open)+' '+unit:'Valve axis α = '+fmt(s.angle,2)+'° + '+signedTerm(s.offset)+'° + '+fmt(m.flexion)+'° neck = '+fmt(m.valveAngle)+'°<br>Signed tilt from vertical = α − 90° = '+fmt(m.verticalAngle)+'°<br>'+profile(s).name+(profile(s).spring?' · estimated spring response<br>G = max(0, '+p(s.g90)+' − '+p(40)+' × (1 − '+n(m.projection)+')) = '+p(m.gravity)+' '+unit+'<br>':'<br>G = '+p(s.g0)+' + ('+p(s.g90)+' − '+p(s.g0)+') × '+n(m.weight)+' = '+p(m.gravity)+' '+unit+'<br>')+'Combined = '+p(s.open)+' + '+p(m.gravity)+' = '+p(m.threshold)+' '+unit)+'</div>'+
  (s.vp?'<h3>VP boundary pressures</h3><p>Resting endpoints are interpolated using sin θ. The local tip pressure includes the site correction once. Values in '+unit+'.</p><div class="math">ICP = resting '+p(m.restICP)+' + strain '+p(m.strainICP)+' = '+p(m.meanICP)+'<br>Tip IAP = upper reference '+p(m.refIAP)+' + BMI ('+p(m.bmiDelta)+') + depth ('+p(m.siteDelta)+') + strain '+p(m.strainIAP)+' = '+p(m.distal)+'</div>':
  '<h3>Outlet pressure</h3><div class="math">'+(s.distLinked?p(s.dist)+' + ('+p(s.dist90)+' − '+signedTerm(s.dist/factor)+') × sin('+s.angle+'°) = ':'Fixed at ')+p(m.distal)+' '+unit+'</div>')+
  (s.pulse?'<h3>Cardiac variation</h3><div class="math">ICP = '+p(m.meanICP)+' + ('+p(s.pp/2)+') sin(2π × '+s.bpm+' × '+s.time+' / 60) = '+p(m.proximal)+' '+unit+'</div><p>Mean flow over one beat is '+fmt(beatSummary(s).flowMean)+' mL/min. The pressure balance below is for the selected instant.</p>':'')+
@@ -3177,7 +3251,7 @@ function exportData(which){
   return download(svg,'image/svg+xml;charset=utf-8','ShuntLab-chart.svg')
  }
  let {input,output}=rows();
- let rowsOut=which==='curves'?curveRows():[['Quantity','Unit','A','B'],['Gravity profile','',...states.map(s=>profile(s).name)],['Angular law','',...states.map(s=>profile(s).spring?'Estimated opposing spring':'Ideal sine projection')],['Rating reference','mL/h',...states.map(s=>profile(s).ref??'')],...input,...output,
+ let rowsOut=which==='curves'?curveRows():[['Quantity','Unit','A','B'],['Gravity profile','',...states.map(s=>profile(s).name)],['Angular law','',...states.map(s=>s.device==='none'?'No gravitational loading':profile(s).spring?'Estimated opposing spring':'Ideal sine projection')],['Rating reference','mL/h',...states.map(s=>profile(s).ref??'')],...input,...output,
  ['Geometry valid','',...states.map(s=>simulate(s).impossible?'No':'Yes')],
  ['Model flags','',...states.map(s=>flags(s,simulate(s)).join(' | '))],
  ['Release','',release,release],

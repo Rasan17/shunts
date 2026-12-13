@@ -460,6 +460,7 @@ dialog::backdrop{background:#0e263e61}
 .profile-box label,.study-controls label{font-size:.875rem;font-weight:600;display:block}
 .profile-box select,.study-controls select{display:block;background:white;border:1px solid #bfcfdd;border-radius:7px;padding:.47rem .43rem;margin:.32rem 0 0;width:100%;max-width:100%;min-width:0;color:#19374b;font-size:.9rem;font-weight:500}
 .profile-box #profile{font-weight:600}
+#noUnitInfo .hint{margin:.55rem 0 .3rem;font-size:.875rem}
 #profileNote{margin:.65rem 0 .4rem}
 #integrated,#nominal{margin-top:.65rem}
 .profile-box .labelfield{gap:.24rem}
