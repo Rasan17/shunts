@@ -26,12 +26,12 @@ function show(title,html){
 }
 function risFallback(){
  $('#toast').hidden=true;
- show('RIS bibliography','<p>Five journal articles for Zotero. Choose <strong>File → Import… → A file</strong> to open the downloaded RIS. Alternatively, copy the records below and use <strong>File → Import from Clipboard</strong>.</p><textarea aria-label="RIS records" spellcheck="false" readonly></textarea><div class="actions"><button class="button primary" id="copyRIS">'+icon('copy')+'Copy RIS</button><a class="button" href="CSF-Shunt-Hydrodynamics.ris" download>'+icon('download')+'Save RIS file</a></div><p id="copied" role="status" class="note"></p>');
+ show('RIS bibliography','<p>Seven journal articles for Zotero. Choose <strong>File → Import… → A file</strong> to open the downloaded RIS. Alternatively, copy the records below and use <strong>File → Import from Clipboard</strong>.</p><textarea aria-label="RIS records" spellcheck="false" readonly></textarea><div class="actions"><button class="button primary" id="copyRIS">'+icon('copy')+'Copy RIS</button><a class="button" href="CSF-Shunt-Hydrodynamics.ris" download>'+icon('download')+'Save RIS file</a></div><p id="copied" role="status" class="note"></p>');
  const area=$('textarea'); area.value=ris();
  $('#copyRIS').onclick=async()=>{
   area.select();
-  try{await navigator.clipboard.writeText(ris());$('#copied').textContent='Copied all five references.'}
-  catch{const ok=document.execCommand('copy');$('#copied').textContent=ok?'Copied all five references.':'The records are selected. Press ⌘C or Ctrl+C to copy.'}
+  try{await navigator.clipboard.writeText(ris());$('#copied').textContent='Copied all seven references.'}
+  catch{const ok=document.execCommand('copy');$('#copied').textContent=ok?'Copied all seven references.':'The records are selected. Press ⌘C or Ctrl+C to copy.'}
  }
 }
 $('#close').onclick=()=>modal.close();
@@ -39,9 +39,31 @@ modal.addEventListener('click',e=>{if(e.target===modal){let r=modal.getBoundingC
 all('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon));
 buildReading();
 const fieldHTML=f=>'<div class="field"><div class="labelfield"><label for="in-'+f.id+'">'+f.label+'</label><button class="help" aria-label="About '+f.label.toLowerCase()+'" title="'+f.help+'" data-help="'+f.id+'">'+icon('info')+'</button><input id="in-'+f.id+'" type="number" inputmode="decimal" step="any" aria-describedby="u-'+f.id+'"><span class="u '+(f.unit==='R'?'long':'')+'" id="u-'+f.id+'"></span></div><input type="range" id="sl-'+f.id+'" class="range" aria-label="'+f.label+' slider"></div>';
-$('#pressures').innerHTML=fields.slice(0,4).map(fieldHTML).join('');
-$('#tubing').innerHTML=fields.slice(4,7).map(fieldHTML).join('');
-$('#valve').innerHTML=fields.slice(7).map(fieldHTML).join('');
+const field=id=>fields.find(f=>f.id===id);
+for(const [container,keys] of Object.entries({
+ tilt:['angle'],heightSettings:['span','height'],fixed:['open'],valve:['g0','g90'],
+ placement:['position'],external:['tissue'],pressures:['prox','dist'],tubing:['len','dia','mu'],valveR:['extra']
+}))get(container).innerHTML=keys.map(k=>fieldHTML(field(k))).join('');
+function pane(name){
+ for(const b of all('[data-pane]')){
+  const selected=b.dataset.pane===name;
+  b.setAttribute('aria-pressed',selected);
+  get(b.dataset.pane).hidden=!selected;
+ }
+}
+$('#linked').onchange=e=>{
+ const s=states[active];
+ if(!e.target.checked)s.height=simulate(s).height;
+ s.linked=e.target.checked;render()
+};
+function toggleASD(on){
+ states[active].asd=on;pane('devices');render();
+}
+$('#asd').onchange=e=>toggleASD(e.target.checked);
+$('#quickASD').onclick=()=>{
+ toggleASD(!states[active].asd);
+ if(states[active].asd)$('#asdControls').scrollIntoView({block:'nearest'});
+};
 $('#scenarios').innerHTML='<div class="menu-label">Replace both configurations</div>'+cases.map((c,i)=>'<button data-scenario="'+i+'">'+c.title+'<small>'+c.subtitle+'</small></button>').join('');
 $('#morePlots').innerHTML=plots.map((p,i)=>i<4?'':'<button data-plot="'+i+'">'+(p.y==='flow'?'Flow vs '+p.label.toLowerCase():p.short)+'</button>').join('');
 function syncField(f,keep=false){
@@ -84,7 +106,7 @@ for(const f of fields){
 }
 function chart(){
  const p=plots[plot];
- $('#chartTitle').textContent=p.y==='flow'?'Flow curves':'Resistance curves';
+ $('#chartTitle').textContent=p.y==='flow'?'Flow curves':p.y==='threshold'?'Opening pressure':'Resistance curves';
  all('[data-plot]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.plot===plot));
  $('#more').setAttribute('aria-pressed',plot>=4);
  all('[data-line]').forEach(b=>b.setAttribute('aria-pressed',visible[+b.dataset.line]));
@@ -95,40 +117,87 @@ function card(key,label,value,units,meta){
 }
 function rows(){
  const vals=states.map(simulate);
- const input=fields.map(f=>[f.label,unitOf(f),...states.map(s=>s[f.id]/scale(f))]);
+ const input=[
+  ['Height linked to angle','1 = yes',...states.map(s=>+s.linked)],
+  ['Anti-siphon enabled','1 = yes',...states.map(s=>+s.asd)],
+  ...fields.map(f=>[f.label,unitOf(f),...states.map(s=>{
+   if((f.id==='height'&&s.linked)||(f.id==='span'&&!s.linked)||(['position','tissue'].includes(f.id)&&!s.asd))return null;
+   return s[f.id]/scale(f)
+  })])
+ ];
  const output=[
  ['Flow rate','mL/min','flow',1],['Hourly equivalent','mL/h','hour',1],
- ['Proximal − distal',unit,'gradient',factor],['Pressure including height',unit,'head',factor],
- ['Combined opening threshold',unit,'threshold',factor],['Net driving pressure',unit,'net',factor],
+ ['Current vertical drop','cm','height',1],['Proximal − distal',unit,'gradient',factor],['Pressure including height',unit,'head',factor],
+ ['Gravitational valve at current angle',unit,'gravity',factor],
+ ['Combined opening threshold',unit,'threshold',factor],['Net drive before ASD',unit,'net',factor],
+ ['Flow without ASD','mL/min','free',1],['ASD distance from inlet','cm','distance',1],
+ ['Vertical drop to ASD','cm','drop',1],['Static margin at ASD',unit,'margin',factor],
+ ['Pressure taken up by ASD',unit,'asdLoss',factor],
  ['Catheter resistance',resUnit(),'tube',factor],['Total open resistance',resUnit(),'total',factor],
  ['Pressure loss in catheter',unit,'tubeLoss',factor],['Resistive loss in valve',unit,'valveLoss',factor],
  ['Reynolds number','','re',1]
- ].map(([label,units,key,k])=>[label,units,...vals.map(v=>v[key]/k)]);
+ ].map(([label,units,key,k])=>[label,units,...vals.map((v,i)=>!states[i].asd&&['distance','drop','margin'].includes(key)?null:v[key]/k)]);
  return {input,output}
 }
 function dataTable(data){
- return '<table><thead><tr><th scope="col">Quantity</th><th scope="col"><b class="dot a"></b>A</th><th scope="col"><b class="dot b"></b>B</th><th scope="col">B − A</th></tr></thead><tbody>'+data.map(([name,u,a,b])=>'<tr><td>'+name+' <span>'+u+'</span></td><td>'+fmt(a)+'</td><td>'+fmt(b)+'</td><td>'+(b-a>1e-9?'+':'')+fmt(Math.abs(b-a)<1e-9?0:b-a)+'</td></tr>').join('')+'</tbody></table>';
+ const cell=x=>x===null?'—':fmt(x);
+ return '<table><thead><tr><th scope="col">Quantity</th><th scope="col"><b class="dot a"></b>A</th><th scope="col"><b class="dot b"></b>B</th><th scope="col">B − A</th></tr></thead><tbody>'+data.map(([name,u,a,b])=>'<tr><td>'+name+' <span>'+u+'</span></td><td>'+cell(a)+'</td><td>'+cell(b)+'</td><td>'+(a===null||b===null?'—':(b-a>1e-9?'+':'')+fmt(Math.abs(b-a)<1e-9?0:b-a))+'</td></tr>').join('')+'</tbody></table>';
+}
+function deviceSummary(s,m){
+ const val=x=>Number(x.toFixed(2)),p=x=>val(x/factor),theta=val(s.angle)+'°';
+ const state=!s.asd?'Off':m.net<=0?'No drive':!m.flow?'Closed':m.asdLoss>0?'Limiting':'Open';
+ all('[data-angle]').forEach(b=>b.setAttribute('aria-pressed',s.angle===+b.dataset.angle));
+ $('#linked').checked=s.linked;
+ $('#in-height').closest('.field').hidden=s.linked;
+ $('#in-span').closest('.field').hidden=!s.linked;
+ $('#headNow').textContent=s.linked?val(m.height)+' cm':'';
+ $('#asd').checked=s.asd;
+ $('#asdControls').hidden=!s.asd;
+ $('#openNow').textContent='Total at '+theta+' · '+p(s.open)+' + '+p(m.gravity)+(Math.abs(p(s.open)+p(m.gravity)-p(m.threshold))>.001?' ≈ ':' = ')+p(m.threshold)+' '+unit;
+ $('#locationNow').textContent=val(m.distance)+' cm along tube · '+val(m.drop)+' cm vertical drop from inlet';
+ $('#dropNow').textContent=val(m.height)+' cm';
+ $('#angleNow').textContent=theta+' · '+(!s.linked?'Manual height':!s.angle?'Supine':s.angle===90?'Upright':'Inclined');
+ $('#thresholdNow').textContent=p(m.threshold)+' '+unit;
+ $('#partsNow').textContent=p(s.open)+' fixed + '+p(m.gravity)+' gravity';
+ $('#asdNow').textContent=state;
+ $('#quickASD').setAttribute('aria-controls','asdControls');
+ $('#quickASD').textContent=s.asd?'Disable ASD':'Enable ASD';
+ $('#asdMeta').textContent=s.asd?val(s.position)+'% · '+val(m.distance)+' cm from inlet':'';
+ $('#asdBalance').hidden=!s.asd;
+ $('#asdBalance').textContent='Without ASD, flow would be '+fmt(m.free)+' mL/min. '+(m.net<=0?'There is no forward drive.':m.asdLoss>0?'The diaphragm takes up '+fmt(m.asdLoss/factor)+' '+unit+', leaving '+fmt(m.flow*m.total/factor)+' '+unit+' for the tube and open valve.':'The diaphragm does not limit flow at this setting.');
+ // Angle guide around the outlet. The marked point is a fraction of the
+ // path from the inlet. In manual mode the guide shows orientation only.
+ const r=s.angle*Math.PI/180,x=14+67*Math.cos(r),y=79-67*Math.sin(r),f=s.position/100;
+ const guide=$('#sketch');
+ guide.setAttribute('aria-label','Body angle '+theta+' from horizontal. '+(s.asd?'Diamond at '+val(s.position)+'% from the inlet.':'Anti-siphon off.'));
+ guide.innerHTML='<g fill="none" stroke="#b4c6d4" stroke-width="1.4" stroke-linecap="round"><path d="M14 12V79H81" stroke-dasharray="3 4"/><path d="M14 12 A67 67 0 0 1 81 79" stroke="#d8e4ee"/>'+
+ '<path d="M14 79L42 79A28 28 0 0 0 '+(14+28*Math.cos(r))+' '+(79-28*Math.sin(r))+'Z" fill="currentColor" stroke="none" opacity=".13"/>'+
+ '<path d="M14 79L'+x+' '+y+'" stroke="currentColor" stroke-width="5"/>'+
+ '<circle cx="14" cy="79" r="5" fill="white" stroke="currentColor" stroke-width="3"/><circle cx="'+x+'" cy="'+y+'" r="7" fill="#234563" stroke="white" stroke-width="2"/>'+
+ (s.asd?'<path transform="translate('+(x+(14-x)*f)+' '+(y+(79-y)*f)+')" d="M0 -7L7 0 0 7 -7 0Z" fill="#f9bd51" stroke="#6e4b16" stroke-width="1.5"/>':'')+'</g>';
 }
 function results(){
  const s=states[active],m=simulate(s);
- const tag=m.net>0?'Valve open':m.net===0?'At threshold':'Valve closed';
+ deviceSummary(s,m);
+ const tag=m.net<=0?(m.net===0?'At threshold':'Valve closed'):m.asdLoss>0?(m.flow?'ASD limiting':'ASD closed'):'Valve open';
  $('#metrics').innerHTML=card('flow','Flow rate',fmt(m.flow),'mL/min','<span>'+fmt(m.hour,1)+' mL/h</span>')+
- card('gauge','Net driving pressure',fmt(m.net/factor),unit,'<span class="status '+(m.net>0?'':'closed')+'">'+tag+'</span>')+
- card('res','Total resistance',fmt(m.total/factor),resUnit(),s.extra?'Tube '+fmt(m.tube/factor)+' + valve '+fmt(s.extra/factor):'Catheter only');
- $('#mobileResult').innerHTML='<div><b class="dot '+(active?'b':'a')+'"></b> '+letter(active)+' &nbsp; <strong>'+fmt(m.flow)+'</strong> mL/min</div><div>ΔP<sub>net</sub> &nbsp;<strong>'+fmt(m.net/factor)+'</strong> '+unit+'</div>';
+ card('gauge',s.asd?'Drive before ASD':'Net driving pressure',fmt(m.net/factor),unit,'<span class="status '+(m.flow>0?'':'closed')+'">'+tag+'</span>')+
+ card('res','Open resistance',fmt(m.total/factor),resUnit(),s.extra?'Tube '+fmt(m.tube/factor)+' + valve '+fmt(s.extra/factor):'Catheter only');
+ $('#mobileResult').innerHTML='<div><b class="dot '+(active?'b':'a')+'"></b> '+letter(active)+' &nbsp; <strong>'+fmt(m.flow)+'</strong> mL/min</div><div>ΔP<sub>'+(s.asd?'pre-ASD':'net')+'</sub> &nbsp;<strong>'+fmt(m.net/factor)+'</strong> '+unit+'</div>';
  const warnings=[];
  states.forEach((v,i)=>{
   const o=simulate(v);
+  if(v.g90<v.g0)warnings.push(letter(i)+' · The upright setting is below the supine setting. This inverse response is hypothetical.');
   if(o.impossible)warnings.push(letter(i)+' · Tip separation exceeds tube length. The result is a mathematical extrapolation.');
   if(o.re>=2000)warnings.push(letter(i)+' · Re ≈ '+Math.round(o.re)+'. Laminar flow may no longer hold.');
  });
  $('#warnings').hidden=!warnings.length;
  $('#warnings').innerHTML=icon('warn')+'<div>'+warnings.map(t=>'<p>'+t+'</p>').join('')+'</div>';
- $('#advTag').hidden=!s.grav&&!s.extra;
+
  $('#balanceTag').textContent=letter(active);
  const term=(label,value)=>'<div class="term"><span>'+label+'</span><b>'+fmt(value/factor,scale(fields[0])===1&&Number.isInteger(value)?0:2)+'</b><small>'+unit+'</small></div>';
  const op=t=>'<span class="op">'+t+'</span>';
- $('#equation').innerHTML=term('Proximal',s.prox)+op('+')+term('Hydrostatic',s.height)+op('−')+term('Distal',s.dist)+op('−')+term(s.grav?'Combined':'Opening',m.threshold)+op('=')+term('Net drive',m.net);
+ $('#equation').innerHTML=term('Proximal',s.prox)+op('+')+term('Hydrostatic',m.height)+op('−')+term('Distal',s.dist)+op('−')+term(m.gravity?'Combined':'Opening',m.threshold)+op('=')+term(s.asd?'Pre-ASD':'Net drive',m.net);
  const data=rows();$('#table').innerHTML=dataTable(data.output);$('#inputsTable').innerHTML=dataTable(data.input);
  chart()
 }
@@ -142,10 +211,12 @@ function render(){
 $('#units').onchange=e=>{unit=e.target.value;factor=unit==='mmHg'?HG:1;render()};
 $('#showMath').onclick=()=>{
  const s=states[active],m=simulate(s),p=x=>fmt(x/factor),n=x=>Number(x.toPrecision(6));
+ const asdMath=!s.asd?'':('<h3>Diaphragm limit</h3><p>At '+fmt(s.position)+'% of the tubing, the projected drop is '+fmt(m.drop)+' cm. The static margin above the external pressure is</p><div class="math">M = '+p(s.prox)+' + ('+p(m.drop)+') − '+p(m.threshold)+' − ('+p(s.tissue)+') = '+p(m.margin)+' '+unit+'<br>R<sub>up</sub> = '+n(s.extra/factor)+' + '+n(s.position/100)+' × '+n(m.tube/factor)+' = '+n(m.upstream/factor)+' '+resUnit()+'</div><p>'+(m.margin<=0?'The static margin is zero or negative. This ideal diaphragm closes.':m.upstream===0?'The margin is positive and upstream resistance is zero. Flow is unrestricted.':'The smaller of the unrestricted flow and M / R<sub>up</sub> = '+n(m.margin/m.upstream)+' mL/min sets the flow.')+'</p><p>Pressure taken up by ASD = '+p(m.asdLoss)+' '+unit+'.</p>');
  show('Calculation · Configuration '+letter(active),
- '<h3>Driving pressure</h3><p>Apply the vertical head once. Subtract the outlet pressure and both opening thresholds.</p><div class="math">'+p(s.prox)+' + ('+p(s.height)+') − ('+p(s.dist)+') − '+p(s.open)+' − '+p(s.grav)+' = <b>'+p(m.net)+' '+unit+'</b></div>'+
+ '<h3>Posture and opening pressure</h3><div class="math">h = '+(s.linked?s.span+' × sin('+s.angle+'°)':'manual')+' = '+fmt(m.height)+' cm<br>G = '+p(s.g0)+' + ('+p(s.g90)+' − '+p(s.g0)+') × sin('+s.angle+'°) = '+p(m.gravity)+' '+unit+'<br>Combined = '+p(s.open)+' + '+p(m.gravity)+' = '+p(m.threshold)+' '+unit+'</div>'+
+ '<h3>Driving pressure before ASD</h3><p>Apply the vertical head once. Subtract the outlet pressure and both opening thresholds.</p><div class="math">'+p(s.prox)+' + ('+p(m.height)+') − ('+p(s.dist)+') − '+p(s.open)+' − '+p(m.gravity)+' = <b>'+p(m.net)+' '+unit+'</b></div>'+
  '<h3>Resistance in series</h3><p>Convert the inputs to metres and Pa·s before applying the Hagen–Poiseuille equation.</p><div class="math">R<sub>tube</sub> = 128 × '+n(s.mu/1000)+' × '+n(s.len/100)+' / (π × '+n(s.dia/1000)+'⁴)<br>= '+(m.tube*98.0665*6e7).toExponential(5)+' Pa·s/m³<br>= '+n(m.tube/factor)+' '+resUnit()+'<br>R<sub>total</sub> = '+n(m.tube/factor)+' + '+n(s.extra/factor)+' = <b>'+n(m.total/factor)+' '+resUnit()+'</b></div>'+
- '<h3>Forward flow</h3><div class="math">Q = max(0, '+n(m.net/factor)+') / '+n(m.total/factor)+'<br>= <b>'+n(m.flow)+' mL/min</b> ≈ '+fmt(m.hour,1)+' mL/h</div><p>The catheter pressure loss Q × R<sub>tube</sub> is '+p(m.tubeLoss)+' '+unit+'. '+(m.net<=0?'The ideal valve blocks reverse flow.':'The additional resistive loss through the valve is '+p(m.valveLoss)+' '+unit+'.')+'</p><p class="note">Displayed values are rounded. The hourly equivalent assumes both pressures remain fixed for an hour.</p><a href="#evidence">View model assumptions</a>');
+ '<h3>Unrestricted forward flow</h3><div class="math">Q₀ = max(0, '+n(m.net/factor)+') / '+n(m.total/factor)+' = '+n(m.free)+' mL/min</div>'+asdMath+'<div class="math">Q = <b>'+n(m.flow)+' mL/min</b> ≈ '+fmt(m.hour,1)+' mL/h</div><p>The catheter pressure loss Q × R<sub>tube</sub> is '+p(m.tubeLoss)+' '+unit+'. '+(m.net<=0?'The ideal valve blocks reverse flow.':'The additional resistive loss through the valve is '+p(m.valveLoss)+' '+unit+'.')+'</p><p class="note">Displayed values are rounded. The hourly equivalent assumes both pressures remain fixed for an hour.</p><a href="#evidence">View model assumptions</a>');
 };
 function closeMenus(){all('.menu').forEach(m=>m.hidden=true);all('[data-menu]').forEach(b=>b.setAttribute('aria-expanded',false))}
 function route(){
@@ -157,8 +228,8 @@ function route(){
  window.scrollTo(0,0);
 }
 function scenario(i){
- states=cloneCase(i);active=0;visible=[true,true];plot=0;
- $('#advanced').open=states.some(s=>s.grav||s.extra);
+ states=cloneCase(i);active=0;visible=[true,true];plot=i===7?3:i===0?5:i===4?6:[3,5].includes(i)?1:0;
+ pane([0,4,5].includes(i)?'fluid':'devices');
  if(location.hash&&location.hash!=='#simulator')location.hash='simulator';
  else {render();window.scrollTo(0,0)}
  toast('Loaded '+cases[i].title.toLowerCase()+' in A and B.');
@@ -168,7 +239,7 @@ function expand(){
  const label=on?'Close expanded chart':'Expand chart';
  $('#expand').title=label;$('#expand').setAttribute('aria-label',label);
  $('#expand').innerHTML=icon(on?'x':'expand');
- if(on){all('.mast,.intro,.controlpanel,.metrics,.balance,.compare,.notice,footer').forEach(el=>el.inert=true)}
+ if(on){all('.mast,.intro,.controlpanel,.metrics,.posturePanel,.balance,.compare,.notice,footer').forEach(el=>el.inert=true)}
  else {all('[inert]').forEach(el=>el.inert=false)}
  $('#expand').focus({preventScroll:true});chart()
 }
@@ -183,7 +254,7 @@ function exportData(which){
  let rowsOut=which==='curves'?curveRows():[['Quantity','Unit','A','B'],...input,...output,
  ['Height within tube length','',...states.map(s=>simulate(s).impossible?'No':'Yes')],
  ['Use','Idealised steady-state educational model only','','']];
- let data=rowsOut.map(row=>row.map(x=>typeof x==='number'?+x.toPrecision(10):'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ let data=rowsOut.map(row=>row.map(x=>x===null?'':typeof x==='number'?+x.toPrecision(10):'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
  download('\ufeff'+data+'\r\n','text/csv;charset=utf-8','ShuntLab-'+which+'.csv');
 }
 let undo;
@@ -207,13 +278,16 @@ document.addEventListener('click',e=>{
  if(el.tagName==='A'&&el.hasAttribute('download')&&el.getAttribute('href')==='#ris'){
   e.preventDefault();download(ris(),'application/x-research-info-systems;charset=utf-8','CSF-Shunt-Hydrodynamics.ris')
  }
- if(el.classList.contains('download'))return toast('Five RIS references for Zotero. <button id="viewRIS">View or copy records</button>',8000);
+ if(el.classList.contains('download'))return toast('Seven RIS references for Zotero. <button id="viewRIS">View or copy records</button>',8000);
  if(['openRIS','viewRIS','fallback'].includes(el.id))return risFallback();
  if(d.scenario!==undefined)return scenario(+d.scenario);
  if(d.export)return exportData(d.export);
  if(d.help){const f=fields.find(f=>f.id===d.help);return show(f.label,'<p>'+f.help+'</p><p class="note">Control range '+fmt(f.min/scale(f))+' to '+fmt(f.max/scale(f))+' '+unitOf(f)+'. These are exploratory limits.</p>')}
+ if(d.pane)return pane(d.pane);
+ if(d.angle!==undefined){states[active].angle=+d.angle;render();return}
+ if(el.id==='clearDP'){states[active].open=0;render();return}
  if(d.edit!==undefined){active=+d.edit;visible[active]=true;render();return}
- if(d.plot!==undefined){plot=+d.plot;chart();return}
+ if(d.plot!==undefined){plot=+d.plot;chart();if(el.classList.contains('viewPlot'))$('#chartPanel').scrollIntoView({block:'center'});return}
  if(d.line!==undefined){
   const i=+d.line;
   if(visible[i]&&!visible[1-i])visible[1-i]=true;

@@ -262,6 +262,78 @@ dialog::backdrop{background:#0e263e61}
 }
 @media(max-width:380px){#mobileResult{font-size:.77rem;padding:.58rem .48rem}#mobileResult strong{font-size:.925rem}}
 
+/* Posture and valve controls */
+#scenarios,#morePlots{max-height:min(66vh,33rem);overflow:auto;overscroll-behavior:contain}
+#scenarios button{display:block;line-height:1.35}
+.config{margin-bottom:1.08rem}
+#angles,.checkline,.asdTitle,.paramTabs,.ends{display:flex;align-items:center;justify-content:space-between}
+#angles{gap:3px;margin-top:.26rem}
+#angles button{border:1px solid transparent;border-radius:6px;background:#f1f5f9;padding:.27rem .12rem;font-size:.78rem;font-weight:560;flex:1;color:#51647b;white-space:nowrap}
+#angles button:first-child,#angles button:last-child{flex:1.95}
+#angles button[aria-pressed=true],#angles button:hover{color:var(--ink);background:color-mix(in srgb,var(--active) 11%,white);border-color:color-mix(in srgb,var(--active) 34%,white)}
+.checkline{font-size:.86rem;font-weight:500;justify-content:flex-start;gap:.45rem;margin-top:.95rem;cursor:pointer}
+.checkline b{margin-left:auto;color:#285474}
+.checkline input{margin:0;width:1rem;height:1rem;accent-color:var(--active);cursor:pointer}
+.paramTabs{gap:.3rem;border-top:1px solid var(--line)}
+.paramTabs button{flex:auto;color:var(--muted);border-bottom:3px solid transparent;padding:.7rem 0 .55rem;font-size:.885rem;font-weight:600;white-space:nowrap}
+.paramTabs button[aria-pressed=true]{color:var(--ink);border-color:var(--active)}
+.paramTabs button:hover{color:var(--teal)}
+#devices .group,#fluid .group{padding:.95rem 0}
+#clearDP,.viewPlot{font-size:.8rem}
+#devices h4{font-weight:630;font-size:.89rem;margin:.67rem 0 0}
+#devices .field{margin-top:.5rem}
+.hint,.ends,.settings{font-size:.82rem;color:var(--muted);line-height:1.42}
+.hint{margin-top:.36rem}
+.settings{background:#f0f6fa;color:#254363;font-weight:550;border-radius:7px;padding:.45rem .58rem;margin:.48rem 0 .1rem}
+.asdTitle{cursor:pointer;font-size:.965rem;position:relative}
+.asdTitle input{opacity:0;position:absolute;right:0;width:2.6rem;height:100%;cursor:pointer}
+.asdTitle span{background:#a2b1c4;border-radius:30px;width:2.55rem;padding:3px;display:flex}
+.asdTitle span:after{content:"";background:white;border-radius:50%;width:1rem;height:1rem;box-shadow:0 1px 3px #17294832}
+.asdTitle input:checked+span{background:var(--active);justify-content:flex-end}
+.asdTitle input:focus-visible+span{outline:3px solid #5bbecb;outline-offset:2px}
+.viewPlot{margin:.5rem 0 .1rem}
+.posturePanel{display:grid;grid-template-columns:6rem .9fr 1.2fr 1.05fr;align-items:center;padding:.6rem 1.04rem;gap:.72rem;font-variant-numeric:tabular-nums}
+.posturePanel>div{display:grid;gap:.18rem}
+.posturePanel>div+div{padding-left:1.15rem;border-left:1px solid var(--line)}
+.posturePanel span,.posturePanel small{color:var(--muted);font-size:.825rem;line-height:1.35}
+.posturePanel span{font-weight:550;color:#384f68;font-size:.89rem}
+.posturePanel strong{font-size:1.15rem;letter-spacing:-.018em}
+#sketch{width:100%;height:5.4rem;display:block;color:var(--active)}
+#asdBalance{margin-bottom:.2rem;padding-top:.75rem;border-top:1px solid var(--line);color:#354d63}
+@media (min-width:761px){.output{position:sticky;top:.65rem}.output:has(.big){position:static}}
+@media (max-height:800px) and (min-width:761px){.output{top:-.2rem;gap:.75rem}}
+@media(max-width:1060px){
+ .posturePanel{grid-template-columns:4.6rem .9fr 1.2fr 1fr;gap:.56rem;padding:.52rem .65rem}
+ .posturePanel>div+div{padding-left:.65rem}
+ .posturePanel span{font-size:.8rem}
+ .posturePanel small{font-size:.765rem}
+ .posturePanel strong{font-size:1rem}
+ #angles button{font-size:.735rem}
+ .paramTabs button{font-size:.82rem}
+}
+@media(max-width:920px) and (min-width:761px),(max-width:550px){
+ .posturePanel{grid-template-columns:4.7rem 1fr 1fr;gap:.45rem .56rem}
+ .posturePanel>div:last-child{grid-column:1/-1;padding:.43rem 0 0;border-left:none;border-top:1px solid var(--line);display:flex;align-items:baseline;gap:.4rem;flex-wrap:wrap}
+ .posturePanel>div:last-child strong{font-size:.87rem}
+ #sketch{height:4.36rem}
+ .posturePanel strong{font-size:.93rem}
+ .posturePanel span{font-size:.79rem}
+}
+@media(max-width:550px){
+ #angles button{font-size:.78rem}
+ .plotTabs>button{white-space:nowrap;flex:auto}
+ .posturePanel{grid-template-columns:4rem .85fr 1.15fr}
+ .panel.compare td{overflow-wrap:anywhere}
+}
+@media(max-width:380px){
+ .posturePanel{grid-template-columns:3.4rem .85fr 1.15fr;gap:.35rem}
+ .posturePanel>div+div{padding-left:.38rem}
+ #angles button{font-size:.715rem}
+ .plotTabs>button{padding-inline:.16rem}
+ .paramTabs button{font-size:.795rem}
+}
+#quickASD{font-size:.82rem;justify-content:start;width:fit-content}#asdMeta:empty{display:none}
+
 </style>
 
 </head>
@@ -303,26 +375,62 @@ dialog::backdrop{background:#0e263e61}
    <div class="config" role="group" aria-label="Edit configuration">
     <button data-edit="0"><b class="dot a"></b>Configuration A</button><button data-edit="1"><b class="dot b"></b>Configuration B</button>
    </div>
-   <div class="group topgroup"><div class="row">
-    <h3>Pressure &amp; height</h3>
-    <div class="unitbox"><select id="units" aria-label="Pressure units"><option>cmH₂O</option><option>mmHg</option></select><i data-icon="chev"></i></div>
-   </div><div id="pressures"></div></div>
-   <div class="group"><h3>Catheter &amp; fluid</h3><div id="tubing"></div></div>
-   <details id="advanced" class="group">
-    <summary>Valve options<span id="advTag" hidden>Active</span><i data-icon="chev"></i></summary>
-    <div id="valve"></div>
-    <p class="note">The gravitational threshold is set independently of height. Open-valve resistance adds to tube resistance.</p>
-   </details>
+   <div class="group topgroup">
+    <div class="row"><h3>Posture</h3>
+     <div class="unitbox"><select id="units" aria-label="Pressure units"><option>cmH₂O</option><option>mmHg</option></select><i data-icon="chev"></i></div>
+    </div>
+    <div id="tilt"></div>
+    <div id="angles" role="group" aria-label="Set body angle">
+     <button data-angle="0">0° Supine</button><button data-angle="30">30°</button><button data-angle="45">45°</button><button data-angle="60">60°</button><button data-angle="90">90° Upright</button>
+    </div>
+    <label class="checkline"><input type="checkbox" id="linked">Link height to angle <b id="headNow"></b></label>
+    <div id="heightSettings"></div>
+   </div>
+   <div class="paramTabs" role="group" aria-label="Parameter group">
+    <button data-pane="devices" aria-pressed="true">Valves &amp; ASD</button><button data-pane="fluid" aria-pressed="false">Pressures &amp; tube</button>
+   </div>
+   <div id="devices">
+    <div class="group">
+     <div class="row"><h3>Opening pressures</h3><button id="clearDP" class="textbtn">Zero fixed DP</button></div>
+     <div id="fixed"></div>
+     <h4>Gravitational valve</h4>
+     <div id="valve"></div>
+     <div class="settings" id="openNow"></div>
+     <p class="hint">For combined valve settings, set fixed DP to 0. For a separate gravity unit, enter its added pressures.</p>
+    </div>
+    <div class="group">
+     <label class="asdTitle"><strong>Anti-siphon device</strong><input type="checkbox" role="switch" id="asd"><span aria-hidden="true"></span></label>
+     <p class="hint">Idealised pressure-sensitive diaphragm after the valves.</p>
+     <div id="asdControls" hidden>
+      <div id="placement"></div>
+      <div class="ends"><span>Inlet</span><span>Outlet</span></div>
+      <p class="settings" id="locationNow"></p>
+      <div id="external"></div>
+      <button data-plot="3" class="textbtn viewPlot">Plot flow vs ASD position</button>
+     </div>
+    </div>
+   </div>
+   <div id="fluid" hidden>
+    <div class="group"><h3>Tip pressures</h3><div id="pressures"></div></div>
+    <div class="group"><h3>Catheter &amp; fluid</h3><div id="tubing"></div></div>
+    <div class="group"><h3>Valve resistance</h3><div id="valveR"></div><p class="hint">This adds to tube resistance. The opening thresholds are under Valves &amp; ASD.</p></div>
+   </div>
   </aside>
   <div class="output">
    <div class="metrics" aria-live="polite" aria-atomic="true" id="metrics"></div>
+   <section class="panel posturePanel" aria-label="Posture and device effects">
+    <svg id="sketch" viewBox="0 0 96 92" role="img"></svg>
+    <div><span>Vertical drop</span><strong id="dropNow"></strong><small id="angleNow"></small></div>
+    <div><span>Opening pressure</span><strong id="thresholdNow"></strong><small id="partsNow"></small></div>
+    <div><span>Anti-siphon</span><strong id="asdNow"></strong><small id="asdMeta"></small><button class="textbtn" id="quickASD"></button></div>
+   </section>
    <div id="warnings" hidden role="status"></div>
    <section class="panel chart" id="chartPanel">
     <div class="chartTop row">
      <h2><i data-icon="chart"></i><span id="chartTitle">Flow curves</span></h2>
      <div class="curve-tools">
       <div class="plotTabs" role="group" aria-label="Horizontal axis">
-       <button data-plot="0">Pressure</button><button data-plot="1">Height</button><button data-plot="2">Diameter</button><button data-plot="3">Length</button>
+       <button data-plot="0">Angle</button><button data-plot="1">Pressure</button><button data-plot="2">Height</button><button data-plot="3">ASD position</button>
        <div class="pop"><button data-menu="morePlots" id="more" aria-label="More graphs" aria-expanded="false"><i data-icon="more"></i></button><div class="menu" id="morePlots" hidden></div></div>
       </div>
       <button id="expand" class="iconbtn" aria-label="Expand chart" title="Expand chart"><i data-icon="expand"></i></button>
@@ -336,7 +444,7 @@ dialog::backdrop{background:#0e263e61}
    </section>
    <section class="panel balance">
     <div class="row"><h2><i data-icon="scale"></i>Pressure balance <span id="balanceTag"></span></h2><button class="textbtn" id="showMath"><i data-icon="fx"></i>Calculation</button></div>
-    <div id="equation"></div>
+    <div id="equation"></div><p id="asdBalance" class="note" hidden></p>
    </section>
   </div>
  </div>
@@ -357,60 +465,90 @@ dialog::backdrop{background:#0e263e61}
 <script>
 "use strict";
 const mod_model=(()=>{
-// Canonical pressure unit: conventional cmH2O. Flow unit: mL/min.
-// Geometry: cm of uniform tubing and mm of internal diameter. Viscosity in mPa s.
+// Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-const base={prox:10,dist:0,height:0,open:5,len:60,dia:1.2,mu:.7,extra:0,grav:0};
+const base={prox:10,dist:0,height:0,span:50,linked:true,angle:0,open:5,g0:0,g90:20,
+ len:60,dia:1.2,mu:.7,extra:0,asd:false,position:20,tissue:5};
+const upright={...base,angle:90};
 const cases=[
  {title:'Catheter diameter',subtitle:'1.20 mm vs 1.00 mm',states:[base,{...base,dia:1}]},
- {title:'Flat vs upright',subtitle:'0 vs 50 cm height, with a 0/20 unit',states:[base,{...base,height:50,grav:20}]},
- {title:'Gravitational compensation',subtitle:'50 cm height, with and without 20 cmH₂O',states:[{...base,height:50},{...base,height:50,grav:20}]},
+ {title:'Flat vs upright',subtitle:'0° vs 90° with a 0/20 gravity unit',states:[base,upright]},
+ {title:'Gravitational compensation',subtitle:'Upright with 0 vs 20 cmH₂O added',states:[{...upright,g90:0},upright]},
  {title:'Opening threshold',subtitle:'At the threshold vs 1 cmH₂O above',states:[{...base,prox:5},{...base,prox:6}]},
  {title:'Catheter length',subtitle:'60 cm vs 120 cm of tubing',states:[base,{...base,len:120}]},
- {title:'Added valve resistance',subtitle:'Ideal valve vs an extra 1 cmH₂O·min/mL',states:[base,{...base,extra:1}]}
+ {title:'Added valve resistance',subtitle:'Ideal valve vs an extra 1 cmH₂O·min/mL',states:[base,{...base,extra:1}]},
+ {title:'Intermediate tilt',subtitle:'30° vs 60° with a 5/25 valve',states:[{...base,angle:30,open:0,g0:5,g90:25},{...base,angle:60,open:0,g0:5,g90:25}]},
+ {title:'Anti-siphon position',subtitle:'Upright at 20% vs 80% along the tube',states:[{...upright,asd:true},{...upright,asd:true,position:80}]},
+ {title:'With and without ASD',subtitle:'Upright with the device at 80% in B',states:[upright,{...upright,asd:true,position:80}]}
 ];
 const fields = [
  ['prox','Proximal pressure','P',-20,40,.1,'Inlet pressure at the proximal tip. Use the same pressure reference as the distal tip.'],
  ['dist','Distal pressure','P',-15,35,.1,'Outlet compartment pressure at the distal tip. Raising it opposes forward flow.'],
- ['height','Hydrostatic height','cm',-30,80,1,'Vertical drop from inlet to outlet. Positive when the distal tip is lower. Enter the actual vertical separation, not the tube length.'],
- ['open','Valve opening pressure','P',0,35,.1,'Fixed differential-pressure threshold. An optional gravitational contribution can be added separately below.'],
+ ['span','Upright height','cm',0,80,1,'Vertical drop between tips at 90°. When linked, the current drop is this height multiplied by the sine of the body angle.'],
+ ['height','Manual height','cm',-30,80,1,'Signed vertical drop between tips at the current angle. A lower outlet gives a positive drop. In manual mode tilt affects the valve only.'],
+ ['angle','Body angle','°',0,90,1,'Tilt from horizontal. Supine is 0° and standing is 90°. The gravitational valve is assumed to tilt with the body.'],
+ ['open','Fixed DP valve','P',0,35,.1,'A separate differential-pressure opening threshold added at every angle. Set to zero if entering combined opening pressures below.'],
+ ['g0','Supine opening','P',0,60,.1,'Opening pressure of the gravitational unit at 0°. Use zero for an ideal gravity-only accessory. A nonzero value represents a baseline threshold.'],
+ ['g90','Upright opening','P',0,60,.1,'Opening pressure of the same unit at 90°. The fixed DP setting is added separately. Set both gravity values to zero to remove the unit.'],
  ['len','Catheter length','cm',10,160,1,'Total length of the uniform tube. Doubling the length doubles tube resistance.'],
- ['dia','Internal diameter','mm',.5,2,.01,'The lumen diameter, not the outer diameter. Tube resistance varies as the inverse fourth power of this value.'],
+ ['dia','Internal diameter','mm',.5,2,.01,'Lumen diameter. Tube resistance varies as the inverse fourth power of this value.'],
  ['mu','Fluid viscosity','mPa·s',.5,2,.01,'Dynamic viscosity. Bloomfield et al. reported 0.7–1.0 mPa·s at 37 °C under their test conditions.'],
- ['grav','Gravitational threshold','P',0,50,.1,'Additional pressure opposing flow at the chosen orientation. Set manually and independently of height. Enter zero for an inactive unit.'],
- ['extra','Open-valve resistance','R',0,40,.01,'Additional linear resistance in series, excluding the tubing. Zero models a pure threshold valve. No device measurement is assumed.']
+ ['extra','Open-valve resistance','R',0,40,.01,'Linear series resistance upstream of the diaphragm, excluding tubing. Zero models a pure threshold valve.'],
+ ['position','ASD position','%',0,100,1,'Distance along the tubing from inlet (0%) to outlet (100%). The same fraction of the vertical drop and tube resistance occurs before the diaphragm. The valves are upstream.'],
+ ['tissue','External pressure','P',-5,25,.1,'Pressure outside the diaphragm, relative to the same reference as the tips. The example value is illustrative. This idealised device limits flow to maintain its inlet at or above this pressure.']
 ].map(([id,label,unit,min,max,step,help])=>({id,label,unit,min,max,step,help}));
+const snap=v=>Math.abs(v)<1e-10?0:v;
 function simulate(s){
  const length=s.len/100, diameter=s.dia/1000, viscosity=s.mu/1000;
  const rSI=128*viscosity*length/(Math.PI*diameter**4);
  const tube=rSI*1e-6/(60*PA_CM);
  const total=tube+s.extra;
- const gradient=s.prox-s.dist;
- const head=gradient+s.height;
- const threshold=s.open+s.grav;
- const net=Math.abs(head-threshold)<1e-10 ? 0 : head-threshold;
- const flow=Math.max(0,net)/total;
+ const tilt=Math.sin(s.angle*Math.PI/180);
+ const height=s.linked?s.span*tilt:s.height;
+ const gravity=s.g0+(s.g90-s.g0)*tilt;
+ const threshold=s.open+gravity;
+ const gradient=s.prox-s.dist,head=gradient+height;
+ const net=snap(head-threshold);
+ const free=Math.max(0,net)/total;
+ // Idealised diaphragm, downstream of the valves. At positive flow the
+ // inlet pressure must be >= external pressure. No fitted device constants.
+ const f=s.position/100,drop=f*height, distance=f*s.len;
+ const upstream=s.extra+f*tube;
+ const margin=snap(s.prox+drop-threshold-s.tissue);
+ // At zero upstream resistance the static margin alone determines patency.
+ const flow=!s.asd?free:margin<=0?0:upstream===0?free:Math.min(free,margin/upstream);
+ const asdLoss=s.asd?Math.max(0,snap(net-flow*total)):0;
  const velocity=flow/6e7/(Math.PI*(diameter/2)**2);
  const re=1000*velocity*diameter/viscosity;
  return {tube,total,gradient,head,threshold,net,flow,hour:60*flow,tubeLoss:tube*flow,
- valveLoss:s.extra*flow,re,velocity, impossible:Math.abs(s.height)>s.len+1e-9};
+ valveLoss:s.extra*flow,re,velocity,height,gravity,free,drop,distance,upstream,margin,asdLoss,
+ impossible:Math.abs(height)>s.len+1e-9};
 }
 const plots=[
+ ['angle','Angle','Body angle',0,90],
  ['prox','Pressure','Proximal pressure',0,20],
  ['height','Height','Hydrostatic height',-10,60],
+ ['position','ASD position','ASD position from inlet',0,100],
+ ['angle','Opening pressure vs angle','Body angle',0,90,'threshold'],
  ['dia','Diameter','Internal diameter',.6,1.6],
  ['len','Length','Catheter length',20,140],
  ['dist','Distal pressure','Distal pressure',-5,20],
- ['open','Opening pressure','Valve opening pressure',0,20],
+ ['open','Fixed DP','Fixed DP valve',0,20],
  ['mu','Viscosity','Fluid viscosity',.5,1.5],
- ['grav','Gravitational threshold','Gravitational threshold',0,30],
+ ['g0','Supine opening','Supine opening',0,30],
+ ['g90','Upright opening','Upright opening',0,30],
+ ['tissue','External pressure','External pressure',0,15],
  ['extra','Open-valve resistance','Open-valve resistance',0,10],
  ['dia','Resistance vs diameter','Internal diameter',.6,1.6,'total'],
  ['len','Resistance vs length','Catheter length',20,140,'total']
 ].map(([key,short,label,from,to,y='flow'])=>({key,short,label,from,to,y,field:fields.find(f=>f.id===key)}));
-function sample(s,plot,x) { return simulate({...s,[plot.key]:x})[plot.y]; }
+function axisValue(s,p){return p.key==='height'?simulate(s).height:s[p.key]}
+function sweep(s,p,x){
+ return simulate(p.key==='height'?{...s,linked:false,height:x}:{...s,[p.key]:x});
+}
+function sample(s,plot,x){return sweep(s,plot,x)[plot.y]}
 
-return {PA_CM,base,cases,fields,simulate,plots,sample,PA_HG,HG};
+return {PA_CM,base,cases,fields,simulate,plots,axisValue,sweep,sample,PA_HG,HG};
 })();
 const mod_icons=(()=>{
 const icons={
@@ -470,7 +608,17 @@ const refs = [
  title:"Effects of proteins, blood cells and glucose on the viscosity of cerebrospinal fluid",
  authors:["Bloomfield, I. G.", "Johnston, I. H.", "Bilston, L. E."],
  journal:"Pediatric Neurosurgery",year:1998,volume:28,issue:5,start:246,end:251,
- note:"CSF samples from 23 patients showed Newtonian behaviour at the shear rates studied. The reported viscosity range at 37 °C was 0.7–1.0 mPa·s."}
+ note:"CSF samples from 23 patients showed Newtonian behaviour at the shear rates studied. The reported viscosity range at 37 °C was 0.7–1.0 mPa·s."},
+ {pmid:"34411787",doi:"10.1016/j.bj.2021.08.001",
+ title:"Antisiphon device: A review of existing mechanisms and clinical applications to prevent overdrainage in shunted hydrocephalic patients",
+ authors:["Huang, An-Ping","Kuo, Lu-Ting","Lai, Dar-Ming","Yang, Shih-Hung","Kuo, Meng-Fai"],
+ journal:"Biomedical Journal",year:2022,volume:45,issue:1,start:95,end:108,
+ note:"The review describes an ideal sine relation for an aligned gravitational unit. It distinguishes pressure-sensitive diaphragms from gravitational and flow-regulating devices."},
+ {pmid:"11305770",doi:"10.1007/s003810000415",
+ title:"The importance of valve alignment in determining the pressure/flow characteristics of differential pressure shunt valves with anti-gravity devices",
+ authors:["Francel, P. C.","Stevens, F. A.","Tompkins, P.","Pollay, M."],
+ journal:"Child's Nervous System",year:2001,volume:17,issue:3,start:163,end:167,
+ note:"With the proximal tip fixed, the investigators measured outflow as they changed assembly height. These bench measurements motivate the position comparison. They do not calibrate the simulated diaphragm."}
 ];
 function ris(){
  return refs.map(r=>["TY  - JOUR",...r.authors.map(a=>"AU  - "+a),"TI  - "+r.title,
@@ -482,7 +630,7 @@ function ris(){
 return {refs,ris};
 })();
 const mod_plot=(()=>{
-const {plots,sample,simulate}=mod_model;
+const {plots,sample,axisValue,sweep}=mod_model;
 const colors=['#009693','#8055d7'], dark=['#007873','#6b43ba'];
 const graph=document.querySelector('#graph'), svg=document.querySelector('#svg'),tip=document.querySelector('#hover');
 const n=(x,d=2)=>Math.abs(x)>1e-12&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d).replace('-','−');
@@ -492,28 +640,39 @@ let context,position;
 function draw(states,index,unit,divisor,visible){
  let p=plots[index],factor=p.field.unit==='P'||p.field.unit==='R'?divisor:1, yfactor=p.y==='flow'?1:divisor;
  let xunit=p.field.unit==='P'?unit:p.field.unit==='R'?unit+'·min/mL':p.field.unit;
- let yunit=p.y==='flow'?'mL/min':unit+'·min/mL';
- let xlabel=p.label+' ('+xunit+')',ylabel=(p.y==='flow'?'Flow rate':'Total resistance')+' ('+yunit+')';
+ let yunit=p.y==='flow'?'mL/min':p.y==='threshold'?unit:unit+'·min/mL';
+ let xlabel=p.label+' ('+xunit+')',ylabel=(p.y==='flow'?'Flow rate':p.y==='threshold'?'Combined opening':'Open resistance')+' ('+yunit+')';
  let w=graph.clientWidth,h=graph.clientHeight;
  if(!w || !h)return;
  let small=w<480,tiny=w<360;
- let xs=states.map(s=>s[p.key]/factor);
+ let xs=states.map(s=>axisValue(s,p)/factor);
  let lo=Math.min(p.from/factor,...xs),hi=Math.max(p.to/factor,...xs);
- const dx=nice((hi-lo)/(small?5:8));
+ const dx=p.key==='angle'?(small?30:15):p.key==='position'?20:nice((hi-lo)/(small?5:8));
  let min=Math.floor(lo/dx+1e-8)*dx,max=Math.ceil(hi/dx-1e-8)*dx;
  min=Math.max(p.field.min/factor,min);max=Math.min(p.field.max/factor,max);
+ const pointActive=states.map(s=>s.asd||!['position','tissue'].includes(p.key));
  const value=(i,x)=>sample(states[i],p,x*factor)/yfactor;
  const grid=Array.from({length:241},(_,i)=>min+(max-min)*i/240);
- // Include the opening breakpoint exactly, even between regular samples.
+ // Include transitions in drive, local margin and the diaphragm flow cap.
+ // For an angle sweep the pressure terms are affine in sin(theta).
  for(const [i,s] of states.entries()){
-  let slope={prox:1,height:1,dist:-1,open:-1,grav:-1}[p.key];
-  if(slope){let edge=xs[i]-simulate(s).net/slope/factor;if(edge>min&&edge<max)grid.push(edge)}
-  grid.push(xs[i]);
+  const breaks=x=>{
+   const m=sweep(s,p,x*factor);
+   return [m.net,m.margin,m.margin*m.total-m.net*m.upstream]
+  };
+  const a=breaks(min),b=breaks(max);
+  if(p.y==='flow')for(let j=0;j<(s.asd?3:1);j++){
+   if(a[j]*b[j]>=0)continue;
+   const fraction=a[j]/(a[j]-b[j]);
+   const x=p.key==='angle'?Math.asin(fraction)*180/Math.PI:min+(max-min)*fraction;
+   grid.push(x);
+  }
+  if(pointActive[i])grid.push(xs[i]);
  }
  grid.sort((a,b)=>a-b);
  let high=0,invalid=false,turbulent=false;
  states.forEach((s,i)=>{if(visible[i])for(const x of grid){
-  let m=simulate({...s,[p.key]:x*factor});
+  let m=sweep(s,p,x*factor);
   high=Math.max(high,m[p.y]/yfactor);
   if(p.y==='flow'){invalid ||= m.impossible;turbulent ||= m.re>=2000}
  }});
@@ -546,14 +705,16 @@ function draw(states,index,unit,divisor,visible){
  const overlap=visible.every(Boolean)&&paths[0]===paths[1];
  for(let i=0;i<2;i++)if(visible[i]){
   a+=path(paths[i]+'L'+right+' '+btm+'H'+left+'Z','fill="url(#area'+i+')"');
+  if(!pointActive[i])continue;
   let {x,y}=points[i];
   a+=path('M'+x+' '+y+'V'+btm,'stroke="'+colors[i]+'" stroke-width="1.4" opacity=".58" stroke-dasharray="4 4"');
  }
  for(let i=0;i<2;i++)if(visible[i])a+=path(paths[i],'stroke="'+colors[i]+'" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+(i?2.75:3.2)+'" '+(i?'stroke-dasharray="8 7"':''));
  let labels=[];
  for(let i=0;i<2;i++)if(visible[i]){
+  if(!pointActive[i])continue;
   let {x,y,v}=points[i],str=n(v),width=str.length*7.6+16;
-  let close=visible[1-i]&&Math.abs(x-points[1-i].x)<width+20&&Math.abs(y-points[1-i].y)<46;
+  let close=visible[1-i]&&pointActive[1-i]&&Math.abs(x-points[1-i].x)<width+20&&Math.abs(y-points[1-i].y)<46;
   let ascend=value(i,max)>value(i,min);
   let anchor=x+width+14>right||(ascend&&x-width-14>left)?x-width-11:x+11;
   const below=close&&points[1-i].y<y&&y<btm-12;
@@ -562,7 +723,7 @@ function draw(states,index,unit,divisor,visible){
   if(i&&close&&labels.length&&Math.abs(ay-labels[0][1])<26){
    ay=labels[0][1]-27;if(ay<0)ay=labels[0][1]+27;
   }
-  if(i===1&&Math.abs(x-points[0].x)<1&&Math.abs(y-points[0].y)<1&&visible[0]){
+  if(i===1&&pointActive[0]&&Math.abs(x-points[0].x)<1&&Math.abs(y-points[0].y)<1&&visible[0]){
    a+='<circle cx="'+x+'" cy="'+y+'" r="8.5" fill="none" stroke="'+colors[i]+'" stroke-width="2"/>';continue;
   }
   a+='<circle cx="'+x+'" cy="'+y+'" r="11" fill="'+colors[i]+'" opacity=".13"/><circle cx="'+x+'" cy="'+y+'" r="6" stroke="white" stroke-width="2.4" fill="'+colors[i]+'"/>';
@@ -573,11 +734,19 @@ function draw(states,index,unit,divisor,visible){
   a+=text(ax+ww/2,ay+16,str,'middle','font-size="13" font-weight="bold" fill="'+dark[i]+'"');
  }
  a+='</g><g id="crosshair" pointer-events="none"></g>';
- svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('aria-label',ylabel+' against '+xlabel+'. '+points.map((v,i)=>(i?'B':'A')+' '+n(v.v)+' at '+n(xs[i])).join('. '));
+ svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('aria-label',ylabel+' against '+xlabel+'. '+points.map((v,i)=>(i?'B':'A')+' '+n(v.v)+(pointActive[i]?' at '+n(xs[i]):' with ASD off')).join('. '));
  svg.innerHTML=a;
  context={min,max,left,right,btm,upper,value,X,Y,visible,xunit,yunit,p,grid,factor,yfactor,xs,w,h,xlabel,ylabel};
  const notes=[];
- if(!high)notes.push('No forward flow in this range.');
+ if(p.key==='height')notes.push('The height sweep varies the actual vertical drop at each fixed body angle.');
+ if(['position','tissue'].includes(p.key)){
+  const off=states.map((s,i)=>!s.asd&&visible[i]?(i?'B':'A'):'').filter(Boolean);
+  if(off.length)notes.push('ASD off in '+off.join(' and ')+'. Enable it to explore its effect.');
+  if(p.key==='position'&&states.some((s,i)=>visible[i]&&s.asd))notes.push('0% is the inlet and 100% is the outlet. The diamond in the angle guide marks the ASD.');
+ }
+ if(p.key==='angle'&&p.y==='flow'&&states.some((s,i)=>visible[i]&&!s.linked))notes.push('Manual height stays fixed during the tilt sweep.');
+
+ if(!high)notes.push(p.y==='threshold'?'The opening pressure is zero at every angle.':'No forward flow in this range.');
  if(overlap)notes.push('The curves coincide when '+p.label.toLowerCase()+' is varied. Both calculations use the same horizontal-axis value at each point.');
  if(invalid)notes.push('Where |height| exceeds tube length, the curve is a mathematical extrapolation.');
  if(turbulent)notes.push('Some flows reach Re ≥ 2,000. The laminar assumption may fail.');
@@ -662,7 +831,19 @@ function buildReading(){
  ['How does open resistance differ from opening pressure?',
  'Use the 60 cm, 1.20 mm tube and 5 cmH₂O net driving pressure. Add an illustrative open-valve resistance of 1 cmH₂O·min/mL in B.',
  'A · 5 / 1.40253 ≈ 3.565 mL/min<br>B · 5 / (1.40253 + 1) ≈ 2.081 mL/min<br>B · tube loss ≈ 2.919 cmH₂O, valve resistive loss ≈ 2.081 cmH₂O',
- 'The two pressure losses sum to 5 cmH₂O. The fixed opening threshold has already been subtracted. The added resistance changes the slope of the pressure–flow line.']
+ 'The two pressure losses sum to 5 cmH₂O. The fixed opening threshold has already been subtracted. The added resistance changes the slope of the pressure–flow line.'],
+ ['How does opening pressure change at intermediate angles?',
+ 'Enter the total valve settings directly. Set the fixed DP valve to zero, the supine opening to 5 and the upright opening to 25 cmH₂O. Use a 50 cm upright drop, 10 cmH₂O inlet and 0 cmH₂O outlet. The diaphragm is off.',
+ '30° · sin 30° = 0.5, h = 25 cm, G = 5 + 20 × 0.5 = 15 cmH₂O<br>Q = (10 + 25 − 15) / 1.40253 ≈ 14.260 mL/min<br>60° · sin 60° ≈ 0.866, h ≈ 43.30 cm, G ≈ 22.32 cmH₂O<br>Q ≈ (10 + 43.30 − 22.32) / 1.40253 ≈ 22.089 mL/min',
+ 'The projection uses the sine of tilt. A 30° tilt gives half the upright increment. With a separate 5 cmH₂O fixed valve and a 0/20 gravity accessory, the combined opening pressures are identical.'],
+ ['How does diaphragm position affect flow?',
+ 'Hold both configurations upright with a 50 cm drop, 60 cm tube, 10 cmH₂O inlet, 0 cmH₂O outlet, 25 cmH₂O combined opening and 5 cmH₂O outside the device. Move the diaphragm from 20% to 80% of the tube length measured from the inlet.',
+ 'Unrestricted drive = 10 + 50 − 0 − 25 = 35 cmH₂O<br>A · 12 cm along the tube, 10 cm down. Margin = 10 + 10 − 25 − 5 = −10 cmH₂O, so Q = 0.<br>B · 48 cm along the tube, 40 cm down. Margin = 10 + 40 − 25 − 5 = 20 cmH₂O.<br>Q = min(35 / 1.40253, 20 / (0.8 × 1.40253)) ≈ 17.825 mL/min.',
+ 'This example assumes evenly distributed vertical drop and an ideal pressure floor. Placement changes both the local pressure and the upstream resistance. This is a mathematical demonstration only.'],
+ ['What pressure does the diaphragm take up?',
+ 'Use the same upright setup. In A, disable the diaphragm. In B, place it at 80% with an external pressure of 5 cmH₂O.',
+ 'A · 35 / 1.40253 ≈ 24.955 mL/min<br>B · Q ≈ 17.825 mL/min, Q × R ≈ 25 cmH₂O<br>Diaphragm loss = 35 − 25 = 10 cmH₂O<br>At its inlet, 10 + 40 − 25 − (0.8 × 25) = 5 cmH₂O.',
+ 'The diaphragm limits flow to keep its inlet at the external reference. A real membrane has its own mechanics. These figures do not predict the performance of a particular device.']
  ];
  document.getElementById('examples').innerHTML=`
  <div class="intro"><div><h1>Worked examples</h1><p>Check the arithmetic, then load a pair of configurations into the simulator.</p></div></div>
@@ -673,19 +854,29 @@ function buildReading(){
  <section class="panel">
   <h2>${icon('flask')} What the model represents</h2>
   <p>Imagine two large reservoirs joined by a rigid tube and a one-way valve. The reservoirs maintain fixed pressures as fluid flows. The model calculates the instantaneous steady flow compatible with those boundary conditions. It has no patient inputs or treatment targets.</p>
-  <p><strong>Dr Ganesalingam Narenthiran</strong> contributed to the model design and proposed the comparison of retromastoid and xiphisternal placement of the gravitational unit. The <a href="#examples">worked examples</a> explore how posture, tip separation and valve orientation affect the calculated pressure and flow.</p>
+  <p><strong>Dr Ganesalingam Narenthiran</strong> contributed to the model design, including the comparison of retromastoid and xiphisternal placement of the gravitational unit, the posture controls and the adjustable anti-siphon position. The <a href="#examples">worked examples</a> explore how posture, tip separation and valve orientation affect the calculated pressure and flow.</p>
   ${document.querySelector('#simulator .credit-details').outerHTML}
   <h3>Pressure balance</h3>
   <div class="math">ΔP<sub>tips</sub> = P<sub>proximal</sub> − P<sub>distal</sub><br>ΔP<sub>net</sub> = ΔP<sub>tips</sub> + ρgh − (P<sub>opening</sub> + P<sub>gravity</sub>)</div>
   <p>Enter local pressures relative to a common reference. The signed vertical drop h is positive when the outlet is lower. With ρ = 1,000 kg/m³ and g = 9.80665 m/s², a 1 cm drop adds 1 cmH₂O. If the endpoint pressures already include a common-level hydrostatic correction, avoid counting it twice. See Sahuquillo et al. [4], Figure 2.</p>
-  <p>The fixed opening pressure is an ideal threshold. Under <strong>Valve options</strong>, enter the additional gravitational threshold for the chosen orientation. It stays fixed during a height sweep. This allows height and orientation to be explored independently. A measured opening or closing pressure may differ from a nominal setting.</p>
+  <h3>Posture and gravitational valve</h3>
+  <div class="math">G(θ) = G₀ + (G₉₀ − G₀) sin θ<br>P<sub>threshold</sub> = P<sub>fixed DP</sub> + G(θ)<br>Linked height h = h₉₀ sin θ</div>
+  <p>Body angle θ runs from 0° supine to 90° standing. The valve is aligned with the body. Huang et al. [6] describe the theoretical sine response of a gravity accessory with zero supine contribution. We generalise that relation to two user-defined endpoints. A nonzero supine value represents a baseline threshold. A lower upright setting is a hypothetical inverse response. Actual valves can vary with design, implantation angle and head orientation.</p>
+  <p>For a 5/25 cmH₂O combined valve, set fixed DP to 0 and enter 5 supine and 25 upright. For a separate 5 cmH₂O valve with a 0/20 accessory, enter 5 fixed, 0 supine and 20 upright. Both give the same combined threshold. To remove gravity, set both gravitational pressures to zero.</p>
+  <p>Linked height assumes the tips are level when supine and move together through the selected angle. Uncheck <strong>Link height to angle</strong> to enter the signed vertical drop independently. The guide shows tilt, with the dark dot at the inlet and the ring at the outlet. The gold diamond marks the diaphragm along this idealised path. Manual height can differ from the projection in the guide.</p>
   <h3>Hagen–Poiseuille resistance</h3>
   <div class="math">R<sub>tube</sub> = 128 μL / (πd⁴) = 8 μL / (πr⁴)<br>R<sub>total</sub> = R<sub>tube</sub> + R<sub>open valve</sub></div>
   <p>Here μ is dynamic viscosity, L is total tube length, d is internal diameter and r is radius. Flow is fully developed, steady and laminar, with a Newtonian fluid and no slip at the wall [4, 5]. The default viscosity of 0.70 mPa·s is the low end of the range in Bloomfield et al. [5]. The open-valve resistance defaults to zero to isolate the tube. No brand-specific value is built in.</p>
   <p>Lengths and diameters are converted to metres, and viscosity to Pa·s. Divide the SI resistance in Pa·s/m³ by 60,000,000 × 98.0665 to obtain cmH₂O·min/mL. The pressure selector uses 1 mmHg ≈ 1.35951 cmH₂O and converts resistance as well as pressure. Switching units preserves the unrounded state.</p>
   <h3>One-way flow</h3>
-  <div class="math">Q = max(0, ΔP<sub>net</sub>) / R<sub>total</sub><br>ΔP<sub>tube</sub> = Q × R<sub>tube</sub> &nbsp; · &nbsp; ΔP<sub>valve, resistive</sub> = Q × R<sub>open valve</sub></div>
-  <p>The signed pressure margin can be negative. The ideal valve blocks reverse flow. When open, the two resistive pressure drops sum to the net drive. The opening threshold and open-valve resistance enter the calculation separately. This piecewise linear approximation draws on the near-linear static curves reported by Allin et al. [2].</p>
+  <div class="math">Q₀ = max(0, ΔP<sub>net</sub>) / R<sub>total</sub><br>ΔP<sub>tube</sub> = Q × R<sub>tube</sub> &nbsp; · &nbsp; ΔP<sub>valve, resistive</sub> = Q × R<sub>open valve</sub></div>
+  <p>The signed pressure margin can be negative. The ideal valve blocks reverse flow. With no diaphragm, Q = Q₀. During forward flow the two resistive pressure drops then sum to the net drive. The opening threshold and open-valve resistance enter the calculation separately. This piecewise linear approximation draws on the near-linear static curves reported by Allin et al. [2].</p>
+  <h3>Optional anti-siphon device (ASD)</h3>
+  <p><strong>Ideal diaphragm approximation.</strong> Pressure-sensitive diaphragms respond to local tissue pressure and can shield the upstream system from distal suction [6]. This simulator represents that behaviour using a pressure floor. We derived this simplifying rule for teaching. The published studies did not supply this equation or validate these numerical predictions.</p>
+  <p>The fixed and gravitational valves precede the diaphragm. The position fraction f is the percentage divided by 100. It runs from the inlet (0) to the outlet (1). We allocate fraction f of both the total tube resistance and the signed drop to the upstream segment. A coiled or nonuniform path can have a different vertical profile. The external pressure is adjustable and stays fixed when the device moves.</p>
+  <div class="math">M = P<sub>proximal</sub> + ρgfh − P<sub>threshold</sub> − P<sub>external</sub><br>R<sub>up</sub> = R<sub>open valve</sub> + f R<sub>tube</sub><br>Q = min(Q₀, max(0, M) / R<sub>up</sub>) &nbsp; for R<sub>up</sub> &gt; 0<br>ΔP<sub>ASD</sub> = max(0, ΔP<sub>net</sub> − Q R<sub>total</sub>)</div>
+  <p>M is the pressure margin at the diaphragm before any resistive losses. During forward flow its inlet must remain at or above the external pressure. At M ≤ 0 this idealisation closes. At zero upstream resistance and positive M the flow is Q₀. The open resistance metric excludes the diaphragm. The pre-ASD drive can be positive when the diaphragm has stopped flow.</p>
+  <p>The model omits diaphragm area ratios, membrane preload, encapsulation, intermittent closure, local compression and flow-regulating bypasses. It cannot establish a safe or effective implantation site. Changing the location of a purely gravitational unit at constant alignment has no independent effect in this model.</p>
  </section>
  <section class="panel"><h2>${icon('book')} Published bench measurements</h2>
  <p><strong>UK Shunt Evaluation Laboratory, 1997 [1].</strong> Czosnyka and colleagues tested seven valve models. A long distal catheter increased resistance by 100–200% in their experiments. This motivates including catheter resistance explicitly. The simulator does not apply a fixed percentage increase.</p>
@@ -695,19 +886,20 @@ function buildReading(){
  <tr><td>Resistance with a 76 cm distal catheter</td><td>≈ 3.0 mmHg·min/mL</td></tr>
  <tr><td>Operating pressure shift with the gravitational unit vertical</td><td>+30 cmH₂O</td></tr></tbody></table>
  <p class="note">The paper gives ±0.04 as a 95% confidence limit. The value with the catheter already includes the valve. Adding it to a calculated tube resistance would count tubing twice. The simulated curves contain no measured points or fitted device data.</p>
+ <p><strong>Position experiment, 2001 [7].</strong> Francel and colleagues kept the proximal tip fixed and varied valve height from 4 cm above to 8 cm below it. They measured higher outflow with lower placement in the assemblies tested. Their experiment moved the valve assembly. Our placement slider moves a separate ideal diaphragm, so the results are not directly comparable.</p>
  </section>
  <section class="panel"><h2>Interpreting the graphs</h2>
  <p>Choose A or B to edit that configuration. Select a horizontal axis to vary a single input across both curves, holding all other inputs fixed within each configuration. The markers represent the actual settings. Select a legend entry to hide or restore its curve. Use the pointer or the left and right arrow keys to inspect the same input on both lines.</p>
- <p>When configurations differ only in the variable on the horizontal axis, the curves coincide and the markers can still be distinct. The additional graphs include resistance against diameter or length. CSV results use the selected pressure unit and retain more digits than the display.</p>
+ <p>When configurations differ only in the variable on the horizontal axis, the curves coincide and the markers can still be distinct. The angle sweep recalculates opening pressure and any linked height. The height sweep holds valve orientation fixed. An ASD position sweep leaves a disabled device off. Additional graphs include combined opening against angle and resistance against diameter or length. CSV results use the selected pressure unit and retain more digits than the display.</p>
  <h3>Limits of interpretation</h3>
  <ul><li>Fixed pressures and an unlimited fluid supply omit CSF production, absorption, compliance, ventricular collapse and pressure feedback. The hourly figure is a unit conversion. It cannot estimate a patient’s hourly output.</li>
- <li>The valve has no hysteresis, opening transient, pulsatile response, leak, adjustable flow regulation or automatic antisiphon action. Actual gravitational units depend on alignment and design [1, 2].</li>
+ <li>The valve has no hysteresis, opening transient, pulsatile response, leak or flow-regulating bypass. Anti-siphon action is optional and idealised. Actual gravitational units depend on alignment and design [1, 2].</li>
  <li>One uniform tube omits side holes, connectors, bends, tissue compression, partial blockage, ageing, air bubbles and separate proximal and distal bores [1, 3]. A vertical separation greater than the tubing length is physically impossible. The simulator flags such extrapolations.</li>
  <li>Re = ρvd/μ, using mean speed v = 4Q/(πd²) in SI units. A warning at Re ≥ 2,000 is a conservative prompt to check the laminar approximation, not a transition law. Fully developed flow may be absent even below this value.</li>
  <li>The worked examples test algebra and unit conversions. They do not validate performance for any device or person. Use this tool for education and research only. It cannot guide valve selection, placement, adjustment or patient care.</li></ul>
  </section>
  <section class="panel" id="bibliography"><div class="row refs-top"><h2>${icon('book')} References</h2><div class="actions"><button id="fallback" class="button small">${icon('copy')}View or copy RIS</button><a class="button small primary download" href="#ris" download="CSF-Shunt-Hydrodynamics.ris">${icon('download')}Download RIS</a></div></div>
- <p>Five records checked against PubMed. To import into Zotero, choose <strong>File → Import… → A file</strong>. If the download is unavailable, use <strong>View or copy RIS</strong>, then import from the clipboard.</p>
+ <p>Seven records checked against PubMed. To import into Zotero, choose <strong>File → Import… → A file</strong>. If the download is unavailable, use <strong>View or copy RIS</strong>, then import from the clipboard.</p>
  ${refs.map((r,i)=>`<div class="ref"><h4>[${i+1}] ${r.title}</h4><p class="note">${r.authors.map(a=>{const [family,given]=a.split(', ');return family+' '+given.split(/[ -]/).map(s=>s[0]).join('')}).join(', ')}. <em>${r.journal}</em>. ${r.year}, ${r.volume}${r.issue?'('+r.issue+')':''}, ${r.start}${r.end?'–'+r.end:''}.</p><p>${r.note}</p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/${r.doi}">DOI ${r.doi}</a> <a target="_blank" rel="noopener noreferrer" href="https://pubmed.ncbi.nlm.nih.gov/${r.pmid}/">PubMed ${r.pmid}</a></div>`).join('')}
  </section>`;
 }
@@ -743,12 +935,12 @@ function show(title,html){
 }
 function risFallback(){
  $('#toast').hidden=true;
- show('RIS bibliography','<p>Five journal articles for Zotero. Choose <strong>File → Import… → A file</strong> to open the downloaded RIS. Alternatively, copy the records below and use <strong>File → Import from Clipboard</strong>.</p><textarea aria-label="RIS records" spellcheck="false" readonly></textarea><div class="actions"><button class="button primary" id="copyRIS">'+icon('copy')+'Copy RIS</button><a class="button" href="#ris" download="CSF-Shunt-Hydrodynamics.ris">'+icon('download')+'Save RIS file</a></div><p id="copied" role="status" class="note"></p>');
+ show('RIS bibliography','<p>Seven journal articles for Zotero. Choose <strong>File → Import… → A file</strong> to open the downloaded RIS. Alternatively, copy the records below and use <strong>File → Import from Clipboard</strong>.</p><textarea aria-label="RIS records" spellcheck="false" readonly></textarea><div class="actions"><button class="button primary" id="copyRIS">'+icon('copy')+'Copy RIS</button><a class="button" href="#ris" download="CSF-Shunt-Hydrodynamics.ris">'+icon('download')+'Save RIS file</a></div><p id="copied" role="status" class="note"></p>');
  const area=$('textarea'); area.value=ris();
  $('#copyRIS').onclick=async()=>{
   area.select();
-  try{await navigator.clipboard.writeText(ris());$('#copied').textContent='Copied all five references.'}
-  catch{const ok=document.execCommand('copy');$('#copied').textContent=ok?'Copied all five references.':'The records are selected. Press ⌘C or Ctrl+C to copy.'}
+  try{await navigator.clipboard.writeText(ris());$('#copied').textContent='Copied all seven references.'}
+  catch{const ok=document.execCommand('copy');$('#copied').textContent=ok?'Copied all seven references.':'The records are selected. Press ⌘C or Ctrl+C to copy.'}
  }
 }
 $('#close').onclick=()=>modal.close();
@@ -756,9 +948,31 @@ modal.addEventListener('click',e=>{if(e.target===modal){let r=modal.getBoundingC
 all('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon));
 buildReading();
 const fieldHTML=f=>'<div class="field"><div class="labelfield"><label for="in-'+f.id+'">'+f.label+'</label><button class="help" aria-label="About '+f.label.toLowerCase()+'" title="'+f.help+'" data-help="'+f.id+'">'+icon('info')+'</button><input id="in-'+f.id+'" type="number" inputmode="decimal" step="any" aria-describedby="u-'+f.id+'"><span class="u '+(f.unit==='R'?'long':'')+'" id="u-'+f.id+'"></span></div><input type="range" id="sl-'+f.id+'" class="range" aria-label="'+f.label+' slider"></div>';
-$('#pressures').innerHTML=fields.slice(0,4).map(fieldHTML).join('');
-$('#tubing').innerHTML=fields.slice(4,7).map(fieldHTML).join('');
-$('#valve').innerHTML=fields.slice(7).map(fieldHTML).join('');
+const field=id=>fields.find(f=>f.id===id);
+for(const [container,keys] of Object.entries({
+ tilt:['angle'],heightSettings:['span','height'],fixed:['open'],valve:['g0','g90'],
+ placement:['position'],external:['tissue'],pressures:['prox','dist'],tubing:['len','dia','mu'],valveR:['extra']
+}))get(container).innerHTML=keys.map(k=>fieldHTML(field(k))).join('');
+function pane(name){
+ for(const b of all('[data-pane]')){
+  const selected=b.dataset.pane===name;
+  b.setAttribute('aria-pressed',selected);
+  get(b.dataset.pane).hidden=!selected;
+ }
+}
+$('#linked').onchange=e=>{
+ const s=states[active];
+ if(!e.target.checked)s.height=simulate(s).height;
+ s.linked=e.target.checked;render()
+};
+function toggleASD(on){
+ states[active].asd=on;pane('devices');render();
+}
+$('#asd').onchange=e=>toggleASD(e.target.checked);
+$('#quickASD').onclick=()=>{
+ toggleASD(!states[active].asd);
+ if(states[active].asd)$('#asdControls').scrollIntoView({block:'nearest'});
+};
 $('#scenarios').innerHTML='<div class="menu-label">Replace both configurations</div>'+cases.map((c,i)=>'<button data-scenario="'+i+'">'+c.title+'<small>'+c.subtitle+'</small></button>').join('');
 $('#morePlots').innerHTML=plots.map((p,i)=>i<4?'':'<button data-plot="'+i+'">'+(p.y==='flow'?'Flow vs '+p.label.toLowerCase():p.short)+'</button>').join('');
 function syncField(f,keep=false){
@@ -801,7 +1015,7 @@ for(const f of fields){
 }
 function chart(){
  const p=plots[plot];
- $('#chartTitle').textContent=p.y==='flow'?'Flow curves':'Resistance curves';
+ $('#chartTitle').textContent=p.y==='flow'?'Flow curves':p.y==='threshold'?'Opening pressure':'Resistance curves';
  all('[data-plot]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.plot===plot));
  $('#more').setAttribute('aria-pressed',plot>=4);
  all('[data-line]').forEach(b=>b.setAttribute('aria-pressed',visible[+b.dataset.line]));
@@ -812,40 +1026,87 @@ function card(key,label,value,units,meta){
 }
 function rows(){
  const vals=states.map(simulate);
- const input=fields.map(f=>[f.label,unitOf(f),...states.map(s=>s[f.id]/scale(f))]);
+ const input=[
+  ['Height linked to angle','1 = yes',...states.map(s=>+s.linked)],
+  ['Anti-siphon enabled','1 = yes',...states.map(s=>+s.asd)],
+  ...fields.map(f=>[f.label,unitOf(f),...states.map(s=>{
+   if((f.id==='height'&&s.linked)||(f.id==='span'&&!s.linked)||(['position','tissue'].includes(f.id)&&!s.asd))return null;
+   return s[f.id]/scale(f)
+  })])
+ ];
  const output=[
  ['Flow rate','mL/min','flow',1],['Hourly equivalent','mL/h','hour',1],
- ['Proximal − distal',unit,'gradient',factor],['Pressure including height',unit,'head',factor],
- ['Combined opening threshold',unit,'threshold',factor],['Net driving pressure',unit,'net',factor],
+ ['Current vertical drop','cm','height',1],['Proximal − distal',unit,'gradient',factor],['Pressure including height',unit,'head',factor],
+ ['Gravitational valve at current angle',unit,'gravity',factor],
+ ['Combined opening threshold',unit,'threshold',factor],['Net drive before ASD',unit,'net',factor],
+ ['Flow without ASD','mL/min','free',1],['ASD distance from inlet','cm','distance',1],
+ ['Vertical drop to ASD','cm','drop',1],['Static margin at ASD',unit,'margin',factor],
+ ['Pressure taken up by ASD',unit,'asdLoss',factor],
  ['Catheter resistance',resUnit(),'tube',factor],['Total open resistance',resUnit(),'total',factor],
  ['Pressure loss in catheter',unit,'tubeLoss',factor],['Resistive loss in valve',unit,'valveLoss',factor],
  ['Reynolds number','','re',1]
- ].map(([label,units,key,k])=>[label,units,...vals.map(v=>v[key]/k)]);
+ ].map(([label,units,key,k])=>[label,units,...vals.map((v,i)=>!states[i].asd&&['distance','drop','margin'].includes(key)?null:v[key]/k)]);
  return {input,output}
 }
 function dataTable(data){
- return '<table><thead><tr><th scope="col">Quantity</th><th scope="col"><b class="dot a"></b>A</th><th scope="col"><b class="dot b"></b>B</th><th scope="col">B − A</th></tr></thead><tbody>'+data.map(([name,u,a,b])=>'<tr><td>'+name+' <span>'+u+'</span></td><td>'+fmt(a)+'</td><td>'+fmt(b)+'</td><td>'+(b-a>1e-9?'+':'')+fmt(Math.abs(b-a)<1e-9?0:b-a)+'</td></tr>').join('')+'</tbody></table>';
+ const cell=x=>x===null?'—':fmt(x);
+ return '<table><thead><tr><th scope="col">Quantity</th><th scope="col"><b class="dot a"></b>A</th><th scope="col"><b class="dot b"></b>B</th><th scope="col">B − A</th></tr></thead><tbody>'+data.map(([name,u,a,b])=>'<tr><td>'+name+' <span>'+u+'</span></td><td>'+cell(a)+'</td><td>'+cell(b)+'</td><td>'+(a===null||b===null?'—':(b-a>1e-9?'+':'')+fmt(Math.abs(b-a)<1e-9?0:b-a))+'</td></tr>').join('')+'</tbody></table>';
+}
+function deviceSummary(s,m){
+ const val=x=>Number(x.toFixed(2)),p=x=>val(x/factor),theta=val(s.angle)+'°';
+ const state=!s.asd?'Off':m.net<=0?'No drive':!m.flow?'Closed':m.asdLoss>0?'Limiting':'Open';
+ all('[data-angle]').forEach(b=>b.setAttribute('aria-pressed',s.angle===+b.dataset.angle));
+ $('#linked').checked=s.linked;
+ $('#in-height').closest('.field').hidden=s.linked;
+ $('#in-span').closest('.field').hidden=!s.linked;
+ $('#headNow').textContent=s.linked?val(m.height)+' cm':'';
+ $('#asd').checked=s.asd;
+ $('#asdControls').hidden=!s.asd;
+ $('#openNow').textContent='Total at '+theta+' · '+p(s.open)+' + '+p(m.gravity)+(Math.abs(p(s.open)+p(m.gravity)-p(m.threshold))>.001?' ≈ ':' = ')+p(m.threshold)+' '+unit;
+ $('#locationNow').textContent=val(m.distance)+' cm along tube · '+val(m.drop)+' cm vertical drop from inlet';
+ $('#dropNow').textContent=val(m.height)+' cm';
+ $('#angleNow').textContent=theta+' · '+(!s.linked?'Manual height':!s.angle?'Supine':s.angle===90?'Upright':'Inclined');
+ $('#thresholdNow').textContent=p(m.threshold)+' '+unit;
+ $('#partsNow').textContent=p(s.open)+' fixed + '+p(m.gravity)+' gravity';
+ $('#asdNow').textContent=state;
+ $('#quickASD').setAttribute('aria-controls','asdControls');
+ $('#quickASD').textContent=s.asd?'Disable ASD':'Enable ASD';
+ $('#asdMeta').textContent=s.asd?val(s.position)+'% · '+val(m.distance)+' cm from inlet':'';
+ $('#asdBalance').hidden=!s.asd;
+ $('#asdBalance').textContent='Without ASD, flow would be '+fmt(m.free)+' mL/min. '+(m.net<=0?'There is no forward drive.':m.asdLoss>0?'The diaphragm takes up '+fmt(m.asdLoss/factor)+' '+unit+', leaving '+fmt(m.flow*m.total/factor)+' '+unit+' for the tube and open valve.':'The diaphragm does not limit flow at this setting.');
+ // Angle guide around the outlet. The marked point is a fraction of the
+ // path from the inlet. In manual mode the guide shows orientation only.
+ const r=s.angle*Math.PI/180,x=14+67*Math.cos(r),y=79-67*Math.sin(r),f=s.position/100;
+ const guide=$('#sketch');
+ guide.setAttribute('aria-label','Body angle '+theta+' from horizontal. '+(s.asd?'Diamond at '+val(s.position)+'% from the inlet.':'Anti-siphon off.'));
+ guide.innerHTML='<g fill="none" stroke="#b4c6d4" stroke-width="1.4" stroke-linecap="round"><path d="M14 12V79H81" stroke-dasharray="3 4"/><path d="M14 12 A67 67 0 0 1 81 79" stroke="#d8e4ee"/>'+
+ '<path d="M14 79L42 79A28 28 0 0 0 '+(14+28*Math.cos(r))+' '+(79-28*Math.sin(r))+'Z" fill="currentColor" stroke="none" opacity=".13"/>'+
+ '<path d="M14 79L'+x+' '+y+'" stroke="currentColor" stroke-width="5"/>'+
+ '<circle cx="14" cy="79" r="5" fill="white" stroke="currentColor" stroke-width="3"/><circle cx="'+x+'" cy="'+y+'" r="7" fill="#234563" stroke="white" stroke-width="2"/>'+
+ (s.asd?'<path transform="translate('+(x+(14-x)*f)+' '+(y+(79-y)*f)+')" d="M0 -7L7 0 0 7 -7 0Z" fill="#f9bd51" stroke="#6e4b16" stroke-width="1.5"/>':'')+'</g>';
 }
 function results(){
  const s=states[active],m=simulate(s);
- const tag=m.net>0?'Valve open':m.net===0?'At threshold':'Valve closed';
+ deviceSummary(s,m);
+ const tag=m.net<=0?(m.net===0?'At threshold':'Valve closed'):m.asdLoss>0?(m.flow?'ASD limiting':'ASD closed'):'Valve open';
  $('#metrics').innerHTML=card('flow','Flow rate',fmt(m.flow),'mL/min','<span>'+fmt(m.hour,1)+' mL/h</span>')+
- card('gauge','Net driving pressure',fmt(m.net/factor),unit,'<span class="status '+(m.net>0?'':'closed')+'">'+tag+'</span>')+
- card('res','Total resistance',fmt(m.total/factor),resUnit(),s.extra?'Tube '+fmt(m.tube/factor)+' + valve '+fmt(s.extra/factor):'Catheter only');
- $('#mobileResult').innerHTML='<div><b class="dot '+(active?'b':'a')+'"></b> '+letter(active)+' &nbsp; <strong>'+fmt(m.flow)+'</strong> mL/min</div><div>ΔP<sub>net</sub> &nbsp;<strong>'+fmt(m.net/factor)+'</strong> '+unit+'</div>';
+ card('gauge',s.asd?'Drive before ASD':'Net driving pressure',fmt(m.net/factor),unit,'<span class="status '+(m.flow>0?'':'closed')+'">'+tag+'</span>')+
+ card('res','Open resistance',fmt(m.total/factor),resUnit(),s.extra?'Tube '+fmt(m.tube/factor)+' + valve '+fmt(s.extra/factor):'Catheter only');
+ $('#mobileResult').innerHTML='<div><b class="dot '+(active?'b':'a')+'"></b> '+letter(active)+' &nbsp; <strong>'+fmt(m.flow)+'</strong> mL/min</div><div>ΔP<sub>'+(s.asd?'pre-ASD':'net')+'</sub> &nbsp;<strong>'+fmt(m.net/factor)+'</strong> '+unit+'</div>';
  const warnings=[];
  states.forEach((v,i)=>{
   const o=simulate(v);
+  if(v.g90<v.g0)warnings.push(letter(i)+' · The upright setting is below the supine setting. This inverse response is hypothetical.');
   if(o.impossible)warnings.push(letter(i)+' · Tip separation exceeds tube length. The result is a mathematical extrapolation.');
   if(o.re>=2000)warnings.push(letter(i)+' · Re ≈ '+Math.round(o.re)+'. Laminar flow may no longer hold.');
  });
  $('#warnings').hidden=!warnings.length;
  $('#warnings').innerHTML=icon('warn')+'<div>'+warnings.map(t=>'<p>'+t+'</p>').join('')+'</div>';
- $('#advTag').hidden=!s.grav&&!s.extra;
+
  $('#balanceTag').textContent=letter(active);
  const term=(label,value)=>'<div class="term"><span>'+label+'</span><b>'+fmt(value/factor,scale(fields[0])===1&&Number.isInteger(value)?0:2)+'</b><small>'+unit+'</small></div>';
  const op=t=>'<span class="op">'+t+'</span>';
- $('#equation').innerHTML=term('Proximal',s.prox)+op('+')+term('Hydrostatic',s.height)+op('−')+term('Distal',s.dist)+op('−')+term(s.grav?'Combined':'Opening',m.threshold)+op('=')+term('Net drive',m.net);
+ $('#equation').innerHTML=term('Proximal',s.prox)+op('+')+term('Hydrostatic',m.height)+op('−')+term('Distal',s.dist)+op('−')+term(m.gravity?'Combined':'Opening',m.threshold)+op('=')+term(s.asd?'Pre-ASD':'Net drive',m.net);
  const data=rows();$('#table').innerHTML=dataTable(data.output);$('#inputsTable').innerHTML=dataTable(data.input);
  chart()
 }
@@ -859,10 +1120,12 @@ function render(){
 $('#units').onchange=e=>{unit=e.target.value;factor=unit==='mmHg'?HG:1;render()};
 $('#showMath').onclick=()=>{
  const s=states[active],m=simulate(s),p=x=>fmt(x/factor),n=x=>Number(x.toPrecision(6));
+ const asdMath=!s.asd?'':('<h3>Diaphragm limit</h3><p>At '+fmt(s.position)+'% of the tubing, the projected drop is '+fmt(m.drop)+' cm. The static margin above the external pressure is</p><div class="math">M = '+p(s.prox)+' + ('+p(m.drop)+') − '+p(m.threshold)+' − ('+p(s.tissue)+') = '+p(m.margin)+' '+unit+'<br>R<sub>up</sub> = '+n(s.extra/factor)+' + '+n(s.position/100)+' × '+n(m.tube/factor)+' = '+n(m.upstream/factor)+' '+resUnit()+'</div><p>'+(m.margin<=0?'The static margin is zero or negative. This ideal diaphragm closes.':m.upstream===0?'The margin is positive and upstream resistance is zero. Flow is unrestricted.':'The smaller of the unrestricted flow and M / R<sub>up</sub> = '+n(m.margin/m.upstream)+' mL/min sets the flow.')+'</p><p>Pressure taken up by ASD = '+p(m.asdLoss)+' '+unit+'.</p>');
  show('Calculation · Configuration '+letter(active),
- '<h3>Driving pressure</h3><p>Apply the vertical head once. Subtract the outlet pressure and both opening thresholds.</p><div class="math">'+p(s.prox)+' + ('+p(s.height)+') − ('+p(s.dist)+') − '+p(s.open)+' − '+p(s.grav)+' = <b>'+p(m.net)+' '+unit+'</b></div>'+
+ '<h3>Posture and opening pressure</h3><div class="math">h = '+(s.linked?s.span+' × sin('+s.angle+'°)':'manual')+' = '+fmt(m.height)+' cm<br>G = '+p(s.g0)+' + ('+p(s.g90)+' − '+p(s.g0)+') × sin('+s.angle+'°) = '+p(m.gravity)+' '+unit+'<br>Combined = '+p(s.open)+' + '+p(m.gravity)+' = '+p(m.threshold)+' '+unit+'</div>'+
+ '<h3>Driving pressure before ASD</h3><p>Apply the vertical head once. Subtract the outlet pressure and both opening thresholds.</p><div class="math">'+p(s.prox)+' + ('+p(m.height)+') − ('+p(s.dist)+') − '+p(s.open)+' − '+p(m.gravity)+' = <b>'+p(m.net)+' '+unit+'</b></div>'+
  '<h3>Resistance in series</h3><p>Convert the inputs to metres and Pa·s before applying the Hagen–Poiseuille equation.</p><div class="math">R<sub>tube</sub> = 128 × '+n(s.mu/1000)+' × '+n(s.len/100)+' / (π × '+n(s.dia/1000)+'⁴)<br>= '+(m.tube*98.0665*6e7).toExponential(5)+' Pa·s/m³<br>= '+n(m.tube/factor)+' '+resUnit()+'<br>R<sub>total</sub> = '+n(m.tube/factor)+' + '+n(s.extra/factor)+' = <b>'+n(m.total/factor)+' '+resUnit()+'</b></div>'+
- '<h3>Forward flow</h3><div class="math">Q = max(0, '+n(m.net/factor)+') / '+n(m.total/factor)+'<br>= <b>'+n(m.flow)+' mL/min</b> ≈ '+fmt(m.hour,1)+' mL/h</div><p>The catheter pressure loss Q × R<sub>tube</sub> is '+p(m.tubeLoss)+' '+unit+'. '+(m.net<=0?'The ideal valve blocks reverse flow.':'The additional resistive loss through the valve is '+p(m.valveLoss)+' '+unit+'.')+'</p><p class="note">Displayed values are rounded. The hourly equivalent assumes both pressures remain fixed for an hour.</p><a href="#evidence">View model assumptions</a>');
+ '<h3>Unrestricted forward flow</h3><div class="math">Q₀ = max(0, '+n(m.net/factor)+') / '+n(m.total/factor)+' = '+n(m.free)+' mL/min</div>'+asdMath+'<div class="math">Q = <b>'+n(m.flow)+' mL/min</b> ≈ '+fmt(m.hour,1)+' mL/h</div><p>The catheter pressure loss Q × R<sub>tube</sub> is '+p(m.tubeLoss)+' '+unit+'. '+(m.net<=0?'The ideal valve blocks reverse flow.':'The additional resistive loss through the valve is '+p(m.valveLoss)+' '+unit+'.')+'</p><p class="note">Displayed values are rounded. The hourly equivalent assumes both pressures remain fixed for an hour.</p><a href="#evidence">View model assumptions</a>');
 };
 function closeMenus(){all('.menu').forEach(m=>m.hidden=true);all('[data-menu]').forEach(b=>b.setAttribute('aria-expanded',false))}
 function route(){
@@ -874,8 +1137,8 @@ function route(){
  window.scrollTo(0,0);
 }
 function scenario(i){
- states=cloneCase(i);active=0;visible=[true,true];plot=0;
- $('#advanced').open=states.some(s=>s.grav||s.extra);
+ states=cloneCase(i);active=0;visible=[true,true];plot=i===7?3:i===0?5:i===4?6:[3,5].includes(i)?1:0;
+ pane([0,4,5].includes(i)?'fluid':'devices');
  if(location.hash&&location.hash!=='#simulator')location.hash='simulator';
  else {render();window.scrollTo(0,0)}
  toast('Loaded '+cases[i].title.toLowerCase()+' in A and B.');
@@ -885,7 +1148,7 @@ function expand(){
  const label=on?'Close expanded chart':'Expand chart';
  $('#expand').title=label;$('#expand').setAttribute('aria-label',label);
  $('#expand').innerHTML=icon(on?'x':'expand');
- if(on){all('.mast,.intro,.controlpanel,.metrics,.balance,.compare,.notice,footer').forEach(el=>el.inert=true)}
+ if(on){all('.mast,.intro,.controlpanel,.metrics,.posturePanel,.balance,.compare,.notice,footer').forEach(el=>el.inert=true)}
  else {all('[inert]').forEach(el=>el.inert=false)}
  $('#expand').focus({preventScroll:true});chart()
 }
@@ -900,7 +1163,7 @@ function exportData(which){
  let rowsOut=which==='curves'?curveRows():[['Quantity','Unit','A','B'],...input,...output,
  ['Height within tube length','',...states.map(s=>simulate(s).impossible?'No':'Yes')],
  ['Use','Idealised steady-state educational model only','','']];
- let data=rowsOut.map(row=>row.map(x=>typeof x==='number'?+x.toPrecision(10):'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ let data=rowsOut.map(row=>row.map(x=>x===null?'':typeof x==='number'?+x.toPrecision(10):'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
  download('\ufeff'+data+'\r\n','text/csv;charset=utf-8','ShuntLab-'+which+'.csv');
 }
 let undo;
@@ -914,13 +1177,16 @@ document.addEventListener('click',e=>{
  if(el.tagName==='A'&&el.hasAttribute('download')&&el.getAttribute('href')==='#ris'){
   e.preventDefault();download(ris(),'application/x-research-info-systems;charset=utf-8','CSF-Shunt-Hydrodynamics.ris')
  }
- if(el.classList.contains('download'))return toast('Five RIS references for Zotero. <button id="viewRIS">View or copy records</button>',8000);
+ if(el.classList.contains('download'))return toast('Seven RIS references for Zotero. <button id="viewRIS">View or copy records</button>',8000);
  if(['openRIS','viewRIS','fallback'].includes(el.id))return risFallback();
  if(d.scenario!==undefined)return scenario(+d.scenario);
  if(d.export)return exportData(d.export);
  if(d.help){const f=fields.find(f=>f.id===d.help);return show(f.label,'<p>'+f.help+'</p><p class="note">Control range '+fmt(f.min/scale(f))+' to '+fmt(f.max/scale(f))+' '+unitOf(f)+'. These are exploratory limits.</p>')}
+ if(d.pane)return pane(d.pane);
+ if(d.angle!==undefined){states[active].angle=+d.angle;render();return}
+ if(el.id==='clearDP'){states[active].open=0;render();return}
  if(d.edit!==undefined){active=+d.edit;visible[active]=true;render();return}
- if(d.plot!==undefined){plot=+d.plot;chart();return}
+ if(d.plot!==undefined){plot=+d.plot;chart();if(el.classList.contains('viewPlot'))$('#chartPanel').scrollIntoView({block:'center'});return}
  if(d.line!==undefined){
   const i=+d.line;
   if(visible[i]&&!visible[1-i])visible[1-i]=true;

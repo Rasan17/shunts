@@ -24,7 +24,17 @@ export const refs = [
  title:"Effects of proteins, blood cells and glucose on the viscosity of cerebrospinal fluid",
  authors:["Bloomfield, I. G.", "Johnston, I. H.", "Bilston, L. E."],
  journal:"Pediatric Neurosurgery",year:1998,volume:28,issue:5,start:246,end:251,
- note:"CSF samples from 23 patients showed Newtonian behaviour at the shear rates studied. The reported viscosity range at 37 °C was 0.7–1.0 mPa·s."}
+ note:"CSF samples from 23 patients showed Newtonian behaviour at the shear rates studied. The reported viscosity range at 37 °C was 0.7–1.0 mPa·s."},
+ {pmid:"34411787",doi:"10.1016/j.bj.2021.08.001",
+ title:"Antisiphon device: A review of existing mechanisms and clinical applications to prevent overdrainage in shunted hydrocephalic patients",
+ authors:["Huang, An-Ping","Kuo, Lu-Ting","Lai, Dar-Ming","Yang, Shih-Hung","Kuo, Meng-Fai"],
+ journal:"Biomedical Journal",year:2022,volume:45,issue:1,start:95,end:108,
+ note:"The review describes an ideal sine relation for an aligned gravitational unit. It distinguishes pressure-sensitive diaphragms from gravitational and flow-regulating devices."},
+ {pmid:"11305770",doi:"10.1007/s003810000415",
+ title:"The importance of valve alignment in determining the pressure/flow characteristics of differential pressure shunt valves with anti-gravity devices",
+ authors:["Francel, P. C.","Stevens, F. A.","Tompkins, P.","Pollay, M."],
+ journal:"Child's Nervous System",year:2001,volume:17,issue:3,start:163,end:167,
+ note:"With the proximal tip fixed, the investigators measured outflow as they changed assembly height. These bench measurements motivate the position comparison. They do not calibrate the simulated diaphragm."}
 ];
 export function ris(){
  return refs.map(r=>["TY  - JOUR",...r.authors.map(a=>"AU  - "+a),"TI  - "+r.title,

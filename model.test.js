@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {base,simulate,cases,plots,sample,fields,HG} from './model.js';
+import {base,simulate,cases,plots,sample,fields,HG,axisValue} from './model.js';
 import {refs,ris} from './references.js';
 const near=(a,b,tol=1e-9)=>assert.ok(Math.abs(a-b)<tol,'Expected '+b+', got '+a);
 const check=(x)=>simulate({...base,...x});
@@ -15,11 +15,11 @@ test('At and below threshold no reverse flow, above threshold positive',()=>{
  for(const prox of [-20,0,4.9999,5])assert.equal(check({prox}).flow,0);
  near(check({prox:6}).flow,0.712996705);
  near(check({dist:5}).net,0);near(check({open:10}).flow,0);
- near(check({open:0,prox:-10,height:15}).net,5);
+ near(check({open:0,prox:-10,height:15,linked:false}).net,5);
 });
 test('Gravity acts once and sign changes are respected',()=>{
- near(check({height:50,grav:20}).net,35);
- near(check({height:-10}).net,-5);
+ near(check({angle:90,g90:20}).net,35);
+ near(check({height:-10,linked:false}).net,-5);
  near(check({prox:25,dist:15}).flow,check().flow);
  near(check({prox:10*HG,dist:5*HG,open:2*HG}).net/HG,3);
 });
@@ -33,35 +33,85 @@ test('One cmH2O min/mL extra valve resistance and dissipative pressure balance',
  let s=check({extra:1});near(s.flow,2.08113857687);near(s.tubeLoss+s.valveLoss,5);
  near(check({extra:1,open:20}).valveLoss,0);
 });
-test('All six worked examples, both configurations',()=>{
- const numbers=[[3.564984,1.719224],[3.564984,24.954885],[39.214819,24.954885],[0,.712997],[3.564984,1.782492],[3.564984,2.081139]];
+test('All nine worked examples, both configurations',()=>{
+ const numbers=[[3.564984,1.719224],[3.564984,24.954885],[39.214819,24.954885],[0,.712997],[3.564984,1.782492],[3.564984,2.081139],[14.259934,22.089181],[0,17.824918],[24.954885,17.824918]];
  assert.equal(cases.length,numbers.length);
  cases.forEach((c,i)=>c.states.forEach((s,j)=>near(simulate(s).flow,numbers[i][j],.000001)));
 });
-test('All eleven curves pass through operating points and respond to the correct input',()=>{
- assert.equal(plots.length,11);
+test('All sixteen curves pass through operating points and respond to the correct input',()=>{
+ assert.equal(plots.length,16);
  for(let p of plots)for(let c of cases)for(let s of c.states){
-  near(sample(s,p,s[p.key]),simulate(s)[p.y]);
+  near(sample(s,p,axisValue(s,p)),simulate(s)[p.y]);
   const x=sample(s,p,p.from),y=sample(s,p,p.to);
   assert.ok(Number.isFinite(x+y)&&Math.min(x,y)>=0);
+  if(p.key==='angle'||p.key==='position')continue;
   if(p.y==='total'?p.key==='len':['height','prox','dia'].includes(p.key))assert.ok(y>=x);else assert.ok(y<=x);
  }
 });
-test('All 512 extreme combinations are finite, forward only, and conserve pressure when open',()=>{
- for(let k=0;k<2**fields.length;k++){
-  let s=Object.fromEntries(fields.map((f,i)=>[f.id,k&(1<<i)?f.max:f.min])),m=simulate(s);
-  assert.ok(m.flow>=0&&m.total>0&&m.re>=0);
+test('Gravity combines the selected endpoints with the fixed DP exactly once',()=>{
+ for(const [angle,sin] of [[0,0],[30,.5],[45,Math.SQRT1_2],[60,Math.sqrt(3)/2],[90,1]]){
+  const m=check({angle});
+  near(m.height,50*sin);near(m.threshold,5+20*sin);near(m.net,5+30*sin);
+  near(check({angle,g0:5,g90:25,open:0}).flow,m.flow);
+  near(check({angle,g0:4,g90:4}).threshold,9);
+  near(check({angle,linked:false,height:3}).net,8-20*sin);
+  near(check({angle,g90:0}).net,5+50*sin);
+ }
+});
+test('Diaphragm location, local floor and downstream pressure agree independently',()=>{
+ const s={angle:90,asd:true};
+ let low=check(s),high=check({...s,position:80});
+ near(low.flow,0);near(low.margin,-10);near(low.asdLoss,35);
+ near(high.distance,48);near(high.drop,40);near(high.margin,20);
+ near(high.flow,25/1.40253102583);near(high.asdLoss,10);
+ const inlet=10+40-25-high.flow*high.upstream;
+ const outlet=0-10+high.flow*high.tube*.2;
+ near(inlet,5);near(outlet,-5);near(inlet-outlet,high.asdLoss);
+ near(check({...s,position:80,extra:1}).flow,20/(1+.8*high.tube));
+ near(check({...s,position:80,tissue:-5}).flow,high.free);
+ near(check({...s,position:80,asd:false,tissue:25}).flow,high.free);
+ near(check({...s,position:100,tissue:0}).flow,high.free);
+ near(check({asd:true,position:0,tissue:5}).flow,0);
+ near(check({asd:true,position:0,tissue:4}).flow,check().flow);
+ near(check({asd:true,position:0,tissue:4,extra:1}).flow,1);
+});
+test('The direction of the position effect is conditional, and the off state is invariant',()=>{
+ for(const angle of [0,12.5,55,90]){
+  for(const position of [0,5,20,50,100]){
+   near(check({angle,position,tissue:20}).flow,check({angle}).flow);
+  }
+ }
+ near(check({asd:true,angle:0,position:80,tissue:1}).flow,check().flow);
+ assert.ok(check({asd:true,position:10,tissue:4}).flow>check({asd:true,position:80,tissue:4}).flow);
+});
+test('Axis sweeps preserve the physical meaning of height and angle',()=>{
+ const s={...base,angle:30,asd:true,position:80};
+ const [tilt,,height,position,threshold]=plots;
+ near(axisValue(s,height),25);
+ near(sample(s,height,50),check({...s,linked:false,height:50}).flow);
+ near(sample(s,tilt,90),17.82491762359);
+ near(sample(s,threshold,90),25);
+ near(sample(s,position,20),0);
+ near(sample(s,tilt,30),sample(s,height,25));
+});
+test('All 65,536 input corners are finite, forward only and conserve the positive pressure budget',()=>{
+ for(const linked of [true,false])for(const asd of [true,false])for(let k=0;k<2**fields.length;k++){
+  const s={linked,asd};
+  fields.forEach((f,i)=>s[f.id]=k&(1<<i)?f.max:f.min);
+  const m=simulate(s);
+  assert.ok(m.flow>=0&&m.flow<=m.free&&m.total>0&&m.re>=0);
   assert.ok(Object.values(m).every(x=>typeof x==='boolean'||Number.isFinite(x)));
-  near(m.tubeLoss+m.valveLoss,Math.max(m.net,0));
-  assert.equal(m.impossible,Math.abs(s.height)>s.len)
+  near(m.tubeLoss+m.valveLoss+m.asdLoss,Math.max(m.net,0));
+  if(asd&&m.flow>0)assert.ok(m.margin>=m.flow*m.upstream-1e-10);
+  assert.equal(m.impossible,Math.abs(m.height)>s.len);
  }
 });
 test('RIS asset and clipboard have identical tagged content and verified identifiers',()=>{
  assert.equal(fs.readFileSync(new URL('./CSF-Shunt-Hydrodynamics.ris',import.meta.url),'utf8'),ris());
- const expected=['9010399 10.1136/jnnp.62.1.43','16808836 10.1186/1743-8454-3-9','22295926 10.3171/2011.11.PEDS11255','33803977 10.3390/jcm10061210','9732257 10.1159/000028659'];
+ const expected=['9010399 10.1136/jnnp.62.1.43','16808836 10.1186/1743-8454-3-9','22295926 10.3171/2011.11.PEDS11255','33803977 10.3390/jcm10061210','9732257 10.1159/000028659','34411787 10.1016/j.bj.2021.08.001','11305770 10.1007/s003810000415'];
  assert.deepEqual(refs.map(r=>r.pmid+' '+r.doi),expected);
- assert.equal(ris().match(/^TY  - JOUR/gm).length,5);assert.equal(ris().match(/^ER  - /gm).length,5);
- assert.equal(ris().match(/^AU  - /gm).length,24);assert.match(ris(),/Gándara/);
+ assert.equal(ris().match(/^TY  - JOUR/gm).length,7);assert.equal(ris().match(/^ER  - /gm).length,7);
+ assert.equal(ris().match(/^AU  - /gm).length,33);assert.match(ris(),/Gándara/);
 });
 test('Standalone has inline scripts and no external asset dependencies',()=>{
  const s=fs.readFileSync(new URL('./ShuntLab-Offline.html',import.meta.url),'utf8');

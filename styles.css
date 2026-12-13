@@ -251,3 +251,75 @@ dialog::backdrop{background:#0e263e61}
  .controlpanel .field{scroll-margin-top:4.5rem}
 }
 @media(max-width:380px){#mobileResult{font-size:.77rem;padding:.58rem .48rem}#mobileResult strong{font-size:.925rem}}
+
+/* Posture and valve controls */
+#scenarios,#morePlots{max-height:min(66vh,33rem);overflow:auto;overscroll-behavior:contain}
+#scenarios button{display:block;line-height:1.35}
+.config{margin-bottom:1.08rem}
+#angles,.checkline,.asdTitle,.paramTabs,.ends{display:flex;align-items:center;justify-content:space-between}
+#angles{gap:3px;margin-top:.26rem}
+#angles button{border:1px solid transparent;border-radius:6px;background:#f1f5f9;padding:.27rem .12rem;font-size:.78rem;font-weight:560;flex:1;color:#51647b;white-space:nowrap}
+#angles button:first-child,#angles button:last-child{flex:1.95}
+#angles button[aria-pressed=true],#angles button:hover{color:var(--ink);background:color-mix(in srgb,var(--active) 11%,white);border-color:color-mix(in srgb,var(--active) 34%,white)}
+.checkline{font-size:.86rem;font-weight:500;justify-content:flex-start;gap:.45rem;margin-top:.95rem;cursor:pointer}
+.checkline b{margin-left:auto;color:#285474}
+.checkline input{margin:0;width:1rem;height:1rem;accent-color:var(--active);cursor:pointer}
+.paramTabs{gap:.3rem;border-top:1px solid var(--line)}
+.paramTabs button{flex:auto;color:var(--muted);border-bottom:3px solid transparent;padding:.7rem 0 .55rem;font-size:.885rem;font-weight:600;white-space:nowrap}
+.paramTabs button[aria-pressed=true]{color:var(--ink);border-color:var(--active)}
+.paramTabs button:hover{color:var(--teal)}
+#devices .group,#fluid .group{padding:.95rem 0}
+#clearDP,.viewPlot{font-size:.8rem}
+#devices h4{font-weight:630;font-size:.89rem;margin:.67rem 0 0}
+#devices .field{margin-top:.5rem}
+.hint,.ends,.settings{font-size:.82rem;color:var(--muted);line-height:1.42}
+.hint{margin-top:.36rem}
+.settings{background:#f0f6fa;color:#254363;font-weight:550;border-radius:7px;padding:.45rem .58rem;margin:.48rem 0 .1rem}
+.asdTitle{cursor:pointer;font-size:.965rem;position:relative}
+.asdTitle input{opacity:0;position:absolute;right:0;width:2.6rem;height:100%;cursor:pointer}
+.asdTitle span{background:#a2b1c4;border-radius:30px;width:2.55rem;padding:3px;display:flex}
+.asdTitle span:after{content:"";background:white;border-radius:50%;width:1rem;height:1rem;box-shadow:0 1px 3px #17294832}
+.asdTitle input:checked+span{background:var(--active);justify-content:flex-end}
+.asdTitle input:focus-visible+span{outline:3px solid #5bbecb;outline-offset:2px}
+.viewPlot{margin:.5rem 0 .1rem}
+.posturePanel{display:grid;grid-template-columns:6rem .9fr 1.2fr 1.05fr;align-items:center;padding:.6rem 1.04rem;gap:.72rem;font-variant-numeric:tabular-nums}
+.posturePanel>div{display:grid;gap:.18rem}
+.posturePanel>div+div{padding-left:1.15rem;border-left:1px solid var(--line)}
+.posturePanel span,.posturePanel small{color:var(--muted);font-size:.825rem;line-height:1.35}
+.posturePanel span{font-weight:550;color:#384f68;font-size:.89rem}
+.posturePanel strong{font-size:1.15rem;letter-spacing:-.018em}
+#sketch{width:100%;height:5.4rem;display:block;color:var(--active)}
+#asdBalance{margin-bottom:.2rem;padding-top:.75rem;border-top:1px solid var(--line);color:#354d63}
+@media (min-width:761px){.output{position:sticky;top:.65rem}.output:has(.big){position:static}}
+@media (max-height:800px) and (min-width:761px){.output{top:-.2rem;gap:.75rem}}
+@media(max-width:1060px){
+ .posturePanel{grid-template-columns:4.6rem .9fr 1.2fr 1fr;gap:.56rem;padding:.52rem .65rem}
+ .posturePanel>div+div{padding-left:.65rem}
+ .posturePanel span{font-size:.8rem}
+ .posturePanel small{font-size:.765rem}
+ .posturePanel strong{font-size:1rem}
+ #angles button{font-size:.735rem}
+ .paramTabs button{font-size:.82rem}
+}
+@media(max-width:920px) and (min-width:761px),(max-width:550px){
+ .posturePanel{grid-template-columns:4.7rem 1fr 1fr;gap:.45rem .56rem}
+ .posturePanel>div:last-child{grid-column:1/-1;padding:.43rem 0 0;border-left:none;border-top:1px solid var(--line);display:flex;align-items:baseline;gap:.4rem;flex-wrap:wrap}
+ .posturePanel>div:last-child strong{font-size:.87rem}
+ #sketch{height:4.36rem}
+ .posturePanel strong{font-size:.93rem}
+ .posturePanel span{font-size:.79rem}
+}
+@media(max-width:550px){
+ #angles button{font-size:.78rem}
+ .plotTabs>button{white-space:nowrap;flex:auto}
+ .posturePanel{grid-template-columns:4rem .85fr 1.15fr}
+ .panel.compare td{overflow-wrap:anywhere}
+}
+@media(max-width:380px){
+ .posturePanel{grid-template-columns:3.4rem .85fr 1.15fr;gap:.35rem}
+ .posturePanel>div+div{padding-left:.38rem}
+ #angles button{font-size:.715rem}
+ .plotTabs>button{padding-inline:.16rem}
+ .paramTabs button{font-size:.795rem}
+}
+#quickASD{font-size:.82rem;justify-content:start;width:fit-content}#asdMeta:empty{display:none}

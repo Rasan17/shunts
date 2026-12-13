@@ -1,4 +1,4 @@
-import {plots,sample,simulate} from './model.js';
+import {plots,sample,axisValue,sweep} from './model.js';
 const colors=['#009693','#8055d7'], dark=['#007873','#6b43ba'];
 const graph=document.querySelector('#graph'), svg=document.querySelector('#svg'),tip=document.querySelector('#hover');
 const n=(x,d=2)=>Math.abs(x)>1e-12&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d).replace('-','−');
@@ -8,28 +8,39 @@ let context,position;
 export function draw(states,index,unit,divisor,visible){
  let p=plots[index],factor=p.field.unit==='P'||p.field.unit==='R'?divisor:1, yfactor=p.y==='flow'?1:divisor;
  let xunit=p.field.unit==='P'?unit:p.field.unit==='R'?unit+'·min/mL':p.field.unit;
- let yunit=p.y==='flow'?'mL/min':unit+'·min/mL';
- let xlabel=p.label+' ('+xunit+')',ylabel=(p.y==='flow'?'Flow rate':'Total resistance')+' ('+yunit+')';
+ let yunit=p.y==='flow'?'mL/min':p.y==='threshold'?unit:unit+'·min/mL';
+ let xlabel=p.label+' ('+xunit+')',ylabel=(p.y==='flow'?'Flow rate':p.y==='threshold'?'Combined opening':'Open resistance')+' ('+yunit+')';
  let w=graph.clientWidth,h=graph.clientHeight;
  if(!w || !h)return;
  let small=w<480,tiny=w<360;
- let xs=states.map(s=>s[p.key]/factor);
+ let xs=states.map(s=>axisValue(s,p)/factor);
  let lo=Math.min(p.from/factor,...xs),hi=Math.max(p.to/factor,...xs);
- const dx=nice((hi-lo)/(small?5:8));
+ const dx=p.key==='angle'?(small?30:15):p.key==='position'?20:nice((hi-lo)/(small?5:8));
  let min=Math.floor(lo/dx+1e-8)*dx,max=Math.ceil(hi/dx-1e-8)*dx;
  min=Math.max(p.field.min/factor,min);max=Math.min(p.field.max/factor,max);
+ const pointActive=states.map(s=>s.asd||!['position','tissue'].includes(p.key));
  const value=(i,x)=>sample(states[i],p,x*factor)/yfactor;
  const grid=Array.from({length:241},(_,i)=>min+(max-min)*i/240);
- // Include the opening breakpoint exactly, even between regular samples.
+ // Include transitions in drive, local margin and the diaphragm flow cap.
+ // For an angle sweep the pressure terms are affine in sin(theta).
  for(const [i,s] of states.entries()){
-  let slope={prox:1,height:1,dist:-1,open:-1,grav:-1}[p.key];
-  if(slope){let edge=xs[i]-simulate(s).net/slope/factor;if(edge>min&&edge<max)grid.push(edge)}
-  grid.push(xs[i]);
+  const breaks=x=>{
+   const m=sweep(s,p,x*factor);
+   return [m.net,m.margin,m.margin*m.total-m.net*m.upstream]
+  };
+  const a=breaks(min),b=breaks(max);
+  if(p.y==='flow')for(let j=0;j<(s.asd?3:1);j++){
+   if(a[j]*b[j]>=0)continue;
+   const fraction=a[j]/(a[j]-b[j]);
+   const x=p.key==='angle'?Math.asin(fraction)*180/Math.PI:min+(max-min)*fraction;
+   grid.push(x);
+  }
+  if(pointActive[i])grid.push(xs[i]);
  }
  grid.sort((a,b)=>a-b);
  let high=0,invalid=false,turbulent=false;
  states.forEach((s,i)=>{if(visible[i])for(const x of grid){
-  let m=simulate({...s,[p.key]:x*factor});
+  let m=sweep(s,p,x*factor);
   high=Math.max(high,m[p.y]/yfactor);
   if(p.y==='flow'){invalid ||= m.impossible;turbulent ||= m.re>=2000}
  }});
@@ -62,14 +73,16 @@ export function draw(states,index,unit,divisor,visible){
  const overlap=visible.every(Boolean)&&paths[0]===paths[1];
  for(let i=0;i<2;i++)if(visible[i]){
   a+=path(paths[i]+'L'+right+' '+btm+'H'+left+'Z','fill="url(#area'+i+')"');
+  if(!pointActive[i])continue;
   let {x,y}=points[i];
   a+=path('M'+x+' '+y+'V'+btm,'stroke="'+colors[i]+'" stroke-width="1.4" opacity=".58" stroke-dasharray="4 4"');
  }
  for(let i=0;i<2;i++)if(visible[i])a+=path(paths[i],'stroke="'+colors[i]+'" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+(i?2.75:3.2)+'" '+(i?'stroke-dasharray="8 7"':''));
  let labels=[];
  for(let i=0;i<2;i++)if(visible[i]){
+  if(!pointActive[i])continue;
   let {x,y,v}=points[i],str=n(v),width=str.length*7.6+16;
-  let close=visible[1-i]&&Math.abs(x-points[1-i].x)<width+20&&Math.abs(y-points[1-i].y)<46;
+  let close=visible[1-i]&&pointActive[1-i]&&Math.abs(x-points[1-i].x)<width+20&&Math.abs(y-points[1-i].y)<46;
   let ascend=value(i,max)>value(i,min);
   let anchor=x+width+14>right||(ascend&&x-width-14>left)?x-width-11:x+11;
   const below=close&&points[1-i].y<y&&y<btm-12;
@@ -78,7 +91,7 @@ export function draw(states,index,unit,divisor,visible){
   if(i&&close&&labels.length&&Math.abs(ay-labels[0][1])<26){
    ay=labels[0][1]-27;if(ay<0)ay=labels[0][1]+27;
   }
-  if(i===1&&Math.abs(x-points[0].x)<1&&Math.abs(y-points[0].y)<1&&visible[0]){
+  if(i===1&&pointActive[0]&&Math.abs(x-points[0].x)<1&&Math.abs(y-points[0].y)<1&&visible[0]){
    a+='<circle cx="'+x+'" cy="'+y+'" r="8.5" fill="none" stroke="'+colors[i]+'" stroke-width="2"/>';continue;
   }
   a+='<circle cx="'+x+'" cy="'+y+'" r="11" fill="'+colors[i]+'" opacity=".13"/><circle cx="'+x+'" cy="'+y+'" r="6" stroke="white" stroke-width="2.4" fill="'+colors[i]+'"/>';
@@ -89,11 +102,19 @@ export function draw(states,index,unit,divisor,visible){
   a+=text(ax+ww/2,ay+16,str,'middle','font-size="13" font-weight="bold" fill="'+dark[i]+'"');
  }
  a+='</g><g id="crosshair" pointer-events="none"></g>';
- svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('aria-label',ylabel+' against '+xlabel+'. '+points.map((v,i)=>(i?'B':'A')+' '+n(v.v)+' at '+n(xs[i])).join('. '));
+ svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('aria-label',ylabel+' against '+xlabel+'. '+points.map((v,i)=>(i?'B':'A')+' '+n(v.v)+(pointActive[i]?' at '+n(xs[i]):' with ASD off')).join('. '));
  svg.innerHTML=a;
  context={min,max,left,right,btm,upper,value,X,Y,visible,xunit,yunit,p,grid,factor,yfactor,xs,w,h,xlabel,ylabel};
  const notes=[];
- if(!high)notes.push('No forward flow in this range.');
+ if(p.key==='height')notes.push('The height sweep varies the actual vertical drop at each fixed body angle.');
+ if(['position','tissue'].includes(p.key)){
+  const off=states.map((s,i)=>!s.asd&&visible[i]?(i?'B':'A'):'').filter(Boolean);
+  if(off.length)notes.push('ASD off in '+off.join(' and ')+'. Enable it to explore its effect.');
+  if(p.key==='position'&&states.some((s,i)=>visible[i]&&s.asd))notes.push('0% is the inlet and 100% is the outlet. The diamond in the angle guide marks the ASD.');
+ }
+ if(p.key==='angle'&&p.y==='flow'&&states.some((s,i)=>visible[i]&&!s.linked))notes.push('Manual height stays fixed during the tilt sweep.');
+
+ if(!high)notes.push(p.y==='threshold'?'The opening pressure is zero at every angle.':'No forward flow in this range.');
  if(overlap)notes.push('The curves coincide when '+p.label.toLowerCase()+' is varied. Both calculations use the same horizontal-axis value at each point.');
  if(invalid)notes.push('Where |height| exceeds tube length, the curve is a mathematical extrapolation.');
  if(turbulent)notes.push('Some flows reach Re ≥ 2,000. The laminar assumption may fail.');

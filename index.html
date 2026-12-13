@@ -48,26 +48,62 @@
    <div class="config" role="group" aria-label="Edit configuration">
     <button data-edit="0"><b class="dot a"></b>Configuration A</button><button data-edit="1"><b class="dot b"></b>Configuration B</button>
    </div>
-   <div class="group topgroup"><div class="row">
-    <h3>Pressure &amp; height</h3>
-    <div class="unitbox"><select id="units" aria-label="Pressure units"><option>cmH₂O</option><option>mmHg</option></select><i data-icon="chev"></i></div>
-   </div><div id="pressures"></div></div>
-   <div class="group"><h3>Catheter &amp; fluid</h3><div id="tubing"></div></div>
-   <details id="advanced" class="group">
-    <summary>Valve options<span id="advTag" hidden>Active</span><i data-icon="chev"></i></summary>
-    <div id="valve"></div>
-    <p class="note">The gravitational threshold is set independently of height. Open-valve resistance adds to tube resistance.</p>
-   </details>
+   <div class="group topgroup">
+    <div class="row"><h3>Posture</h3>
+     <div class="unitbox"><select id="units" aria-label="Pressure units"><option>cmH₂O</option><option>mmHg</option></select><i data-icon="chev"></i></div>
+    </div>
+    <div id="tilt"></div>
+    <div id="angles" role="group" aria-label="Set body angle">
+     <button data-angle="0">0° Supine</button><button data-angle="30">30°</button><button data-angle="45">45°</button><button data-angle="60">60°</button><button data-angle="90">90° Upright</button>
+    </div>
+    <label class="checkline"><input type="checkbox" id="linked">Link height to angle <b id="headNow"></b></label>
+    <div id="heightSettings"></div>
+   </div>
+   <div class="paramTabs" role="group" aria-label="Parameter group">
+    <button data-pane="devices" aria-pressed="true">Valves &amp; ASD</button><button data-pane="fluid" aria-pressed="false">Pressures &amp; tube</button>
+   </div>
+   <div id="devices">
+    <div class="group">
+     <div class="row"><h3>Opening pressures</h3><button id="clearDP" class="textbtn">Zero fixed DP</button></div>
+     <div id="fixed"></div>
+     <h4>Gravitational valve</h4>
+     <div id="valve"></div>
+     <div class="settings" id="openNow"></div>
+     <p class="hint">For combined valve settings, set fixed DP to 0. For a separate gravity unit, enter its added pressures.</p>
+    </div>
+    <div class="group">
+     <label class="asdTitle"><strong>Anti-siphon device</strong><input type="checkbox" role="switch" id="asd"><span aria-hidden="true"></span></label>
+     <p class="hint">Idealised pressure-sensitive diaphragm after the valves.</p>
+     <div id="asdControls" hidden>
+      <div id="placement"></div>
+      <div class="ends"><span>Inlet</span><span>Outlet</span></div>
+      <p class="settings" id="locationNow"></p>
+      <div id="external"></div>
+      <button data-plot="3" class="textbtn viewPlot">Plot flow vs ASD position</button>
+     </div>
+    </div>
+   </div>
+   <div id="fluid" hidden>
+    <div class="group"><h3>Tip pressures</h3><div id="pressures"></div></div>
+    <div class="group"><h3>Catheter &amp; fluid</h3><div id="tubing"></div></div>
+    <div class="group"><h3>Valve resistance</h3><div id="valveR"></div><p class="hint">This adds to tube resistance. The opening thresholds are under Valves &amp; ASD.</p></div>
+   </div>
   </aside>
   <div class="output">
    <div class="metrics" aria-live="polite" aria-atomic="true" id="metrics"></div>
+   <section class="panel posturePanel" aria-label="Posture and device effects">
+    <svg id="sketch" viewBox="0 0 96 92" role="img"></svg>
+    <div><span>Vertical drop</span><strong id="dropNow"></strong><small id="angleNow"></small></div>
+    <div><span>Opening pressure</span><strong id="thresholdNow"></strong><small id="partsNow"></small></div>
+    <div><span>Anti-siphon</span><strong id="asdNow"></strong><small id="asdMeta"></small><button class="textbtn" id="quickASD"></button></div>
+   </section>
    <div id="warnings" hidden role="status"></div>
    <section class="panel chart" id="chartPanel">
     <div class="chartTop row">
      <h2><i data-icon="chart"></i><span id="chartTitle">Flow curves</span></h2>
      <div class="curve-tools">
       <div class="plotTabs" role="group" aria-label="Horizontal axis">
-       <button data-plot="0">Pressure</button><button data-plot="1">Height</button><button data-plot="2">Diameter</button><button data-plot="3">Length</button>
+       <button data-plot="0">Angle</button><button data-plot="1">Pressure</button><button data-plot="2">Height</button><button data-plot="3">ASD position</button>
        <div class="pop"><button data-menu="morePlots" id="more" aria-label="More graphs" aria-expanded="false"><i data-icon="more"></i></button><div class="menu" id="morePlots" hidden></div></div>
       </div>
       <button id="expand" class="iconbtn" aria-label="Expand chart" title="Expand chart"><i data-icon="expand"></i></button>
@@ -81,7 +117,7 @@
    </section>
    <section class="panel balance">
     <div class="row"><h2><i data-icon="scale"></i>Pressure balance <span id="balanceTag"></span></h2><button class="textbtn" id="showMath"><i data-icon="fx"></i>Calculation</button></div>
-    <div id="equation"></div>
+    <div id="equation"></div><p id="asdBalance" class="note" hidden></p>
    </section>
   </div>
  </div>
