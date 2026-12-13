@@ -69,7 +69,7 @@ export const refs = [
  title:"The Impact of Valsalva Manoeuvres and Exercise on Intracranial Pressure and Cerebrovascular Dynamics in Idiopathic Intracranial Hypertension",
  authors:["Yiangou, Andreas","Weaver, Samuel R. C.","Thaller, Mark","Mitchell, James L.","Lyons, Hannah S.","Tsermoulas, Georgios","Mollan, Susan P.","Lucas, Samuel J. E.","Sinclair, Alexandra J."],
  journal:"Neuro-Ophthalmology",year:2024,volume:48,issue:2,start:122,end:133,
- note:"In three participants with idiopathic intracranial hypertension, mean ICP rose 29.4 mmHg (≈ 40 cmH₂O) in phase I relative to sitting baseline."},
+ note:"For 17 manoeuvres in three women with idiopathic intracranial hypertension, mean ICP rose 29.4 ± 13.5 mmHg (mean ± SD) over the first two seconds relative to the seated baseline."},
  {pmid:"24575741",doi:"10.1080/02640414.2014.889845",
  title:"Intra-abdominal pressures during activity in women using an intra-vaginal pressure transducer",
  authors:["Shaw, Janet M.","Hamad, Nadia M.","Coleman, Tanner J.","Egger, Marlene J.","Hsu, Yvonne","Hitchcock, Robert","Nygaard, Ingrid E."],

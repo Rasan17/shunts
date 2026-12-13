@@ -227,7 +227,8 @@ function rows(){
  ['Resting ICP',unit,'restICP',factor],['Resting upper reference IAP',unit,'refIAP',factor],
  ['BMI contribution to IAP',unit,'bmiDelta',factor],['Site depth below reference','cm','siteDrop',1],
  ['Pressure from site depth',unit,'siteDelta',factor],['Valsalva ICP increment',unit,'strainICP',factor],
- ['Valsalva IAP increment',unit,'strainIAP',factor]]:[]),
+ ['Valsalva IAP increment',unit,'strainIAP',factor],
+ ['Change in net drive from strain before ASD',unit,'strainDrive',factor]]:[]),
  ['Current distal pressure',unit,'distal',factor],['Applied neck flexion','°','flexion',1],
  ['Unit axis from horizontal','°','valveAngle',1],['Signed tilt from vertical','°','verticalAngle',1],
  ['Current vertical drop','cm','height',1],['Proximal − distal',unit,'gradient',factor],['Pressure including height',unit,'head',factor],
@@ -282,8 +283,13 @@ function deviceSummary(s,m){
   $('#icpNow').textContent=fmt(m.proximal/factor);
   $('#iapNow').textContent=fmt(m.distal/factor);
   $('#upperNow').textContent=fmt((m.refIAP+m.bmiDelta+m.strainIAP)/factor);
+  if(s.vals){
+   $('#strainChange').textContent=signed(m.strainDrive)+' '+unit;
+   $('#strainCalculation').textContent='At '+fmt(s.effort,2)+'% · ICP '+signed(m.strainICP)+' · IAP '+signed(m.strainIAP)+' '+unit;
+  }
   $('#vpBalance').textContent=(s.pelvis?'Pelvic offset '+fmt(m.siteDrop)+' cm adds '+signed(m.siteDelta)+' '+unit+' to IAP. Net change in drive '+signed(m.siteDrop-m.siteDelta)+' '+unit+'. ':'The upper peritoneum is the pressure reference. ')+
-   (m.strain>0?'Strain changes ICP by '+signed(m.strainICP)+' and IAP by '+signed(m.strainIAP)+' '+unit+'. Snapshot only.':'Resting ICP and IAP vary with body angle.');
+   (s.vals?'Strain adds '+signed(m.strainICP)+' to ICP and '+signed(m.strainIAP)+' to IAP ('+unit+'). Change in drive '+signed(m.strainDrive)+' '+unit+'. '+
+    (m.net<=0?'No forward flow at this instant. ':'')+(s.asd?'The diaphragm also responds to local pressure. ':'')+'Snapshot only.':'Resting ICP and IAP vary with body angle.');
  }
  $('#linked').checked=s.linked;
  $('#distLinked').checked=s.distLinked;

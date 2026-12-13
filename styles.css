@@ -360,6 +360,9 @@ dialog::backdrop{background:#0e263e61}
 .vp-block summary{font-weight:600;font-size:.87rem;cursor:pointer;color:#284960;display:list-item}
 .vp-block .labelfield{flex-wrap:wrap;font-size:.85rem;gap:.23rem}
 .vp-block .checkline{margin-top:.65rem}
+#strainControls .hint{font-size:.875rem}
+.strain-result{margin:.65rem 0;padding:.6rem .75rem;border:1px solid #cedeeb;border-radius:8px;background:white;display:grid;gap:.24rem;color:#365469;font-size:.875rem;line-height:1.4;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.strain-result strong{font-size:1.15rem;color:var(--active)}
 .vp-sites,.vp-graphs{display:flex;gap:.28rem;flex-wrap:wrap}
 .vp-sites button,.vp-graphs button{background:#fff;border:1px solid #c8dbdf;border-radius:7px;color:#25475b;font-size:.82rem;font-weight:600;padding:.43rem .6rem}
 .vp-sites button{flex:1 1 auto}

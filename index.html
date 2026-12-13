@@ -7,9 +7,9 @@
 <title>CSF shunt hydrodynamics · ShuntLab</title>
 <meta name="DC.date" content="2026-12-13">
 <meta name="DC.contributor" content="Dr Ganesalingam Narenthiran">
-<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=1.4.1">
-<script type="importmap">{"imports":{"./model.js":"./model.js?v=1.4.1","./icons.js":"./icons.js?v=1.4.1","./references.js":"./references.js?v=1.4.1","./plot.js":"./plot.js?v=1.4.1","./reading.js":"./reading.js?v=1.4.1","./course.js":"./course.js?v=1.4.1","./trends.js":"./trends.js?v=1.4.1"}}</script>
-<script type="module" src="app.js?v=1.4.1"></script>
+<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=1.4.2">
+<script type="importmap">{"imports":{"./model.js":"./model.js?v=1.4.2","./icons.js":"./icons.js?v=1.4.2","./references.js":"./references.js?v=1.4.2","./plot.js":"./plot.js?v=1.4.2","./reading.js":"./reading.js?v=1.4.2","./course.js":"./course.js?v=1.4.2","./trends.js":"./trends.js?v=1.4.2"}}</script>
+<script type="module" src="app.js?v=1.4.2"></script>
 </head>
 <body>
 <header class="mast"><div class="wrap top">
@@ -28,7 +28,7 @@
   <div><h1>CSF shunt hydrodynamics</h1><p>Quasi-steady educational model developed with <strong class="contributor">Dr Ganesalingam Narenthiran</strong></p>
    <div class="credit-details">
     <a href="mailto:g_narenthiran@hotmail.com"><i data-icon="mail"></i>g_narenthiran@hotmail.com</a>
-    <time datetime="2026-12-13"><i data-icon="calendar"></i>13 December 2026</time>
+    <time datetime="2026-12-13"><i data-icon="calendar"></i>Released 13 December 2026</time>
    </div>
   </div>
   <div class="actions">
@@ -37,7 +37,7 @@
     <div class="menu" id="scenarios" hidden></div></div>
    <div class="pop"><button class="button" data-menu="exports" aria-expanded="false"><i data-icon="export"></i>Export<i data-icon="chev"></i></button>
     <div class="menu" id="exports" hidden>
-     <a class="offline" href="ShuntLab-Offline.html?v=1.4.1" download="ShuntLab-Offline.html">Offline simulator <small>HTML</small></a>
+     <a class="offline" href="ShuntLab-Offline.html?v=1.4.2" download="ShuntLab-Offline.html">Offline simulator <small>HTML</small></a>
      <button data-export="results">Configurations &amp; results <small>CSV</small></button>
      <button data-export="curves">Curve data <small>CSV</small></button>
      <button data-export="figure">Chart image <small>SVG</small></button>
@@ -114,7 +114,15 @@
       <label class="checkline"><input type="checkbox" id="vals">Valsalva manoeuvre</label>
       <div id="strainControls" hidden>
        <div id="rises"></div>
-       <p class="hint">Each snapshot scales both illustrative rises together. The default ICP rise is +30 cmH₂O. Yiangou et al. [14] reported +29.4 mmHg (≈ +40 cmH₂O) in phase I.</p>
+       <p class="hint">The same percentage applies to each rise you set. The change in drive is the ICP rise minus the IAP rise. Equal rises cancel. Each setting is a snapshot, with no timing or valve dynamics.</p>
+       <div class="strain-result" aria-live="polite" aria-atomic="true">
+        <span>Change in drive from strain</span><strong id="strainChange"></strong>
+        <span id="strainCalculation"></span>
+       </div>
+       <details id="strainStudy"><summary>Example settings and measured ICP</summary>
+        <p class="hint">The example uses +30 cmH₂O for ICP and +40 cmH₂O for IAP. These values are illustrative and independently editable.</p>
+        <p class="hint">Yiangou et al. [14] found a higher mean ICP rise of 29.4 ± 13.5 mmHg (about 40 ± 18 cmH₂O, mean ± SD) over the first two seconds. They recorded 17 manoeuvres in three women with idiopathic intracranial hypertension. This study supplies no paired IAP setting.</p>
+       </details>
       </div>
       <button data-plot="0" class="textbtn viewPlot">Plot flow vs body angle</button>
      </div>
@@ -218,7 +226,7 @@
 <section id="evidence" class="page reading" hidden></section>
 <noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
 </main>
-<footer class="wrap"><span>ShuntLab 1.4.1 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<footer class="wrap"><span>ShuntLab 1.4.2 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 </body></html>

@@ -370,6 +370,9 @@ dialog::backdrop{background:#0e263e61}
 .vp-block summary{font-weight:600;font-size:.87rem;cursor:pointer;color:#284960;display:list-item}
 .vp-block .labelfield{flex-wrap:wrap;font-size:.85rem;gap:.23rem}
 .vp-block .checkline{margin-top:.65rem}
+#strainControls .hint{font-size:.875rem}
+.strain-result{margin:.65rem 0;padding:.6rem .75rem;border:1px solid #cedeeb;border-radius:8px;background:white;display:grid;gap:.24rem;color:#365469;font-size:.875rem;line-height:1.4;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.strain-result strong{font-size:1.15rem;color:var(--active)}
 .vp-sites,.vp-graphs{display:flex;gap:.28rem;flex-wrap:wrap}
 .vp-sites button,.vp-graphs button{background:#fff;border:1px solid #c8dbdf;border-radius:7px;color:#25475b;font-size:.82rem;font-weight:600;padding:.43rem .6rem}
 .vp-sites button{flex:1 1 auto}
@@ -482,7 +485,7 @@ dialog::backdrop{background:#0e263e61}
   <div><h1>CSF shunt hydrodynamics</h1><p>Quasi-steady educational model developed with <strong class="contributor">Dr Ganesalingam Narenthiran</strong></p>
    <div class="credit-details">
     <a href="mailto:g_narenthiran@hotmail.com"><i data-icon="mail"></i>g_narenthiran@hotmail.com</a>
-    <time datetime="2026-12-13"><i data-icon="calendar"></i>13 December 2026</time>
+    <time datetime="2026-12-13"><i data-icon="calendar"></i>Released 13 December 2026</time>
    </div>
   </div>
   <div class="actions">
@@ -568,7 +571,15 @@ dialog::backdrop{background:#0e263e61}
       <label class="checkline"><input type="checkbox" id="vals">Valsalva manoeuvre</label>
       <div id="strainControls" hidden>
        <div id="rises"></div>
-       <p class="hint">Each snapshot scales both illustrative rises together. The default ICP rise is +30 cmH₂O. Yiangou et al. [14] reported +29.4 mmHg (≈ +40 cmH₂O) in phase I.</p>
+       <p class="hint">The same percentage applies to each rise you set. The change in drive is the ICP rise minus the IAP rise. Equal rises cancel. Each setting is a snapshot, with no timing or valve dynamics.</p>
+       <div class="strain-result" aria-live="polite" aria-atomic="true">
+        <span>Change in drive from strain</span><strong id="strainChange"></strong>
+        <span id="strainCalculation"></span>
+       </div>
+       <details id="strainStudy"><summary>Example settings and measured ICP</summary>
+        <p class="hint">The example uses +30 cmH₂O for ICP and +40 cmH₂O for IAP. These values are illustrative and independently editable.</p>
+        <p class="hint">Yiangou et al. [14] found a higher mean ICP rise of 29.4 ± 13.5 mmHg (about 40 ± 18 cmH₂O, mean ± SD) over the first two seconds. They recorded 17 manoeuvres in three women with idiopathic intracranial hypertension. This study supplies no paired IAP setting.</p>
+       </details>
       </div>
       <button data-plot="0" class="textbtn viewPlot">Plot flow vs body angle</button>
      </div>
@@ -672,7 +683,7 @@ dialog::backdrop{background:#0e263e61}
 <section id="evidence" class="page reading" hidden></section>
 <noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
 </main>
-<footer class="wrap"><span>ShuntLab 1.4.1 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<footer class="wrap"><span>ShuntLab 1.4.2 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
@@ -680,7 +691,7 @@ dialog::backdrop{background:#0e263e61}
 const mod_model=(()=>{
 // Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-const release='ShuntLab 1.4.1';
+const release='ShuntLab 1.4.2';
 function display(x,d=2){
  return (Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d)).replaceAll('-','−');
 }
@@ -744,7 +755,7 @@ const vpFields=[
  ['depth90','Erect offset','cm',0,50,1,'Additional vertical drop to the pelvic tip when standing. This is a geometric assumption, not additional tube length.'],
  ['transmission','IAP gradient','%',0,120,1,'Percentage of a water column added to local abdominal pressure per centimetre of depth. 100% means 1 cmH₂O/cm. Explore other values as hypotheses.'],
  ['bmi','BMI','kg/m²',15,55,.5,'Illustrative adult BMI. Relative to BMI 25 the model applies 0.31 mmHg per kg/m² to reference IAP at both angles. Disable if the endpoints already incorporate body habitus.'],
- ['effort','Strain fraction','%',0,100,1,'Fraction of the two entered pressure increments applied together. It represents a snapshot, not elapsed time or measured effort.'],
+ ['effort','Strain fraction','%',0,100,1,'Apply the same percentage to each independently entered rise. This is a pressure snapshot. The fraction measures neither elapsed time nor physical effort.'],
  ['icpRise','ICP rise','P',0,150,1,'Assumed rise above resting ICP at 100% strain. The default +30 cmH₂O is illustrative. Yiangou et al. [14] measured a mean phase I rise of +29.4 mmHg (about +40 cmH₂O).'],
  ['iapRise','IAP rise','P',0,200,1,'Assumed rise above resting IAP at 100% strain. No fixed transfer ratio to the cranial compartment is assumed.']
 ].map(([id,label,unit,min,max,step,help])=>({id,label,unit,min,max,step,help}));
@@ -828,7 +839,7 @@ function vpBoundary(s,t){
  const proximal=restICP+strainICP,distal=refIAP+bmiDelta+siteDelta+strainIAP;
  const height=baseHeight+z;
  const span=s.pelvis?Math.max(Math.abs(s.depth0),Math.hypot(s.refSpan+s.depth90,Math.max(0,s.depth0))):s.refSpan;
- return {baseHeight,siteDrop:z,restICP,refIAP,bmiDelta,siteDelta,strainICP,strainIAP,strain,
+ return {baseHeight,siteDrop:z,restICP,refIAP,bmiDelta,siteDelta,strainICP,strainIAP,strain,strainDrive:strainICP-strainIAP,
   proximal:s.probe?.key==='prox'?s.probe.x:proximal,distal:s.probe?.key==='dist'?s.probe.x:distal,
   height:s.probe?.key==='height'?s.probe.x:height,spanInvalid:s.probe?.key!=='height'&&span>s.len+1e-9};
 }
@@ -1103,7 +1114,7 @@ const refs = [
  title:"The Impact of Valsalva Manoeuvres and Exercise on Intracranial Pressure and Cerebrovascular Dynamics in Idiopathic Intracranial Hypertension",
  authors:["Yiangou, Andreas","Weaver, Samuel R. C.","Thaller, Mark","Mitchell, James L.","Lyons, Hannah S.","Tsermoulas, Georgios","Mollan, Susan P.","Lucas, Samuel J. E.","Sinclair, Alexandra J."],
  journal:"Neuro-Ophthalmology",year:2024,volume:48,issue:2,start:122,end:133,
- note:"In three participants with idiopathic intracranial hypertension, mean ICP rose 29.4 mmHg (≈ 40 cmH₂O) in phase I relative to sitting baseline."},
+ note:"For 17 manoeuvres in three women with idiopathic intracranial hypertension, mean ICP rose 29.4 ± 13.5 mmHg (mean ± SD) over the first two seconds relative to the seated baseline."},
  {pmid:"24575741",doi:"10.1080/02640414.2014.889845",
  title:"Intra-abdominal pressures during activity in women using an intra-vaginal pressure transducer",
  authors:["Shaw, Janet M.","Hamad, Nadia M.","Coleman, Tanner J.","Egger, Marlene J.","Hsu, Yvonne","Hitchcock, Robert","Nygaard, Ingrid E."],
@@ -1640,7 +1651,7 @@ function buildReading(){
  'B · IAP increment = (35 − 25) × 0.31 = 3.10 mmHg ≈ 4.214 cmH₂O.<br>A · net drive = 3 cmH₂O, flow ≈ 2.139 mL/min.<br>B · net drive ≈ −1.214 cmH₂O, flow = 0.',
  'This uses a cross-sectional association as a sensitivity test. BMI correlated with pressure upright and supine [11]. Applying the same numerical slope at both angles is an extrapolation. The example cannot predict a response to weight change.'],
  ['How do independent Valsalva pressure rises affect flow?',
- 'Use VP mode supine with resting ICP 12 and IAP 5 cmH₂O. B adds an illustrative +30 to ICP and +40 to IAP at full strain. The opening threshold is 5 cmH₂O.',
+ 'Use VP mode supine with resting ICP 12 and IAP 5 cmH₂O. At 100%, B adds 30 cmH₂O to ICP and 40 cmH₂O to IAP. At 50%, the rises are 15 and 20 cmH₂O, reducing drive by 5 cmH₂O. The opening threshold is 5 cmH₂O.',
  'A · 12 − 5 − 5 = 2 cmH₂O, Q ≈ 1.426 mL/min.<br>B · 42 − 45 − 5 = −8 cmH₂O, Q = 0.<br>Equal rises would cancel in the overall pressure difference.',
  'These are static snapshots with the ASD off. The apparent transition at 20% of these chosen rises has no physiological time scale. With an ASD the local pressure margin can change even when the overall difference stays fixed.'],
  ['Can pulsation produce flow at the opening threshold?',
@@ -1696,8 +1707,11 @@ function buildReading(){
   <p>Depth z is positive downwards. In cmH₂O the gradient fraction k = 1 represents a full water column. Moving the tip adds (1 − k)z to total driving pressure. At k = 1 the two terms cancel. Regional pressure transmission is an assumption, not a measured map. Use independent bench inputs for known local tip pressures. Never add a depth correction twice. Changing the geometry also moves the model ASD vertically because it stays at the selected fraction of the total drop. Its external pressure is independently imposed.</p>
   <h3>BMI and the Valsalva manoeuvre</h3>
   <p><strong>BMI sensitivity.</strong> Sahuquillo et al. [12] observed a slope of 0.31 mmHg per kg/m² (r = 0.52) in 60 patients during surgery. We use only the slope, centred at BMI 25. The increment in cmH₂O is 0.31 × 1.35951 × (BMI − 25). The selected resting IAP supplies the baseline. Böse et al. [11] found positive correlations between BMI and intraperitoneal pressure upright (r = 0.51) and supine (r = 0.65). These correlations support an association in both positions. They do not establish equal slopes or validate extrapolation to extreme BMI values. Disable it if the entered pressures already include body habitus. BMI does not directly set ICP.</p>
-  <p><strong>Valsalva.</strong> e is the strain fraction from 0 to 1, or zero with the switch off. Fixed increments at 100% are assumed at the selected posture. Yiangou et al. [14, Table 2] measured a phase I ICP rise from sitting baseline of 29.4 ± 13.5 mmHg (about 40.0 ± 18.4 cmH₂O) in three participants with idiopathic intracranial hypertension. The simulator’s +30 cmH₂O ICP and +40 cmH₂O IAP defaults are independent examples. Neither value was derived from that study. Shaw et al. [15] found variable abdominal responses using an intravaginal pressure sensor. These studies do not establish a transfer ratio or a paired VP response.</p>
-  <p>A strain setting represents a hypothetical instantaneous pressure state. It omits time, respiration, release, rebound, valve transients and feedback. No hourly volume is reported during strain. The graph varies both rises together as a fraction, independently of body angle. It does not model an actual manoeuvre.</p>
+  <p><strong>Valsalva.</strong> Set the full ICP and IAP rises independently. The slider applies the same fraction e to each, preserving their ratio. With strain off, e = 0. At fixed posture and cardiac phase, the inlet rise adds to the drive and the outlet rise subtracts from it.</p>
+  <div class="math">Change in net drive before the ASD = e × (ΔICP − ΔIAP)<br>At 50% with the example rises, 0.5 × (30 − 40) = −5 cmH₂O.</div>
+  <p>Equal rises leave net drive unchanged. The ideal diaphragm can still change flow because its margin depends on local inlet pressure and its external pressure is held fixed. The ideal one-way valve allows no forward flow when the drive after the opening threshold is zero or negative. It prevents reverse flow by assumption.</p>
+  <p><strong>Measured ICP.</strong> Yiangou et al. [14, Table 2] recorded 17 manoeuvres in three women with idiopathic intracranial hypertension. Phase I was the average over the first two seconds. Relative to the preceding minute seated, the mean ICP rise was 29.4 ± 13.5 mmHg (mean ± SD, about 40.0 ± 18.4 cmH₂O). This describes a change in mean pressure over a short interval, distinct from a waveform peak. The simulator’s +30 cmH₂O ICP and +40 cmH₂O IAP defaults are independent examples. Neither value was derived from that study. Shaw et al. [15] found variable abdominal responses using an intravaginal pressure sensor. These studies do not establish a transfer ratio or a paired VP response.</p>
+  <p>Each point is a quasi-steady snapshot. The 100% setting applies the chosen increments in full and need not correspond to a physiological peak. Cranial and abdominal responses may differ in timing and magnitude. The model imposes simultaneous changes and omits phases I–IV, release, rebound and transient valve opening or closure. It cannot estimate drainage over a manoeuvre. No hourly volume is reported during active strain.</p>
   <h3>Bench mode · distal pressure and posture</h3>
   <div class="math">Linked outlet P(θ) = P₀ + (P₉₀ − P₀) sin θ</div>
   <p>Fixed pressure is the default bench condition. With an abdominal outlet, holding distal pressure at zero can overstate upright drive if intra-abdominal pressure rises. <strong>Link distal pressure to tilt</strong> interpolates between two absolute endpoint pressures. This is an illustrative interpolation, independent of the height control. Enter the actual tip-to-tip vertical drop once. Shortening the drop to represent abdominal pressure as well as entering a higher outlet pressure would count that effect twice.</p>
@@ -2518,7 +2532,8 @@ function rows(){
  ['Resting ICP',unit,'restICP',factor],['Resting upper reference IAP',unit,'refIAP',factor],
  ['BMI contribution to IAP',unit,'bmiDelta',factor],['Site depth below reference','cm','siteDrop',1],
  ['Pressure from site depth',unit,'siteDelta',factor],['Valsalva ICP increment',unit,'strainICP',factor],
- ['Valsalva IAP increment',unit,'strainIAP',factor]]:[]),
+ ['Valsalva IAP increment',unit,'strainIAP',factor],
+ ['Change in net drive from strain before ASD',unit,'strainDrive',factor]]:[]),
  ['Current distal pressure',unit,'distal',factor],['Applied neck flexion','°','flexion',1],
  ['Unit axis from horizontal','°','valveAngle',1],['Signed tilt from vertical','°','verticalAngle',1],
  ['Current vertical drop','cm','height',1],['Proximal − distal',unit,'gradient',factor],['Pressure including height',unit,'head',factor],
@@ -2573,8 +2588,13 @@ function deviceSummary(s,m){
   $('#icpNow').textContent=fmt(m.proximal/factor);
   $('#iapNow').textContent=fmt(m.distal/factor);
   $('#upperNow').textContent=fmt((m.refIAP+m.bmiDelta+m.strainIAP)/factor);
+  if(s.vals){
+   $('#strainChange').textContent=signed(m.strainDrive)+' '+unit;
+   $('#strainCalculation').textContent='At '+fmt(s.effort,2)+'% · ICP '+signed(m.strainICP)+' · IAP '+signed(m.strainIAP)+' '+unit;
+  }
   $('#vpBalance').textContent=(s.pelvis?'Pelvic offset '+fmt(m.siteDrop)+' cm adds '+signed(m.siteDelta)+' '+unit+' to IAP. Net change in drive '+signed(m.siteDrop-m.siteDelta)+' '+unit+'. ':'The upper peritoneum is the pressure reference. ')+
-   (m.strain>0?'Strain changes ICP by '+signed(m.strainICP)+' and IAP by '+signed(m.strainIAP)+' '+unit+'. Snapshot only.':'Resting ICP and IAP vary with body angle.');
+   (s.vals?'Strain adds '+signed(m.strainICP)+' to ICP and '+signed(m.strainIAP)+' to IAP ('+unit+'). Change in drive '+signed(m.strainDrive)+' '+unit+'. '+
+    (m.net<=0?'No forward flow at this instant. ':'')+(s.asd?'The diaphragm also responds to local pressure. ':'')+'Snapshot only.':'Resting ICP and IAP vary with body angle.');
  }
  $('#linked').checked=s.linked;
  $('#distLinked').checked=s.distLinked;

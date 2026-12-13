@@ -1,4 +1,4 @@
-# ShuntLab 1.4.1
+# ShuntLab 1.4.2
 
 An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrodynamics, developed with **Dr Ganesalingam Narenthiran** · [g_narenthiran@hotmail.com](mailto:g_narenthiran@hotmail.com) · 13 December 2026
 
@@ -9,6 +9,14 @@ An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrody
 For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, 27 simulator graphs, two time-course charts, 21 worked examples and 21 references. No installation or internet connection is required.
 
 Choose **Load scenario → Flat vs upright** to see how a 50 cm vertical drop and a 20 cmH₂O gravitational threshold change the driving pressure. Edit configurations A and B independently. Select a graph axis to vary one parameter while the others stay fixed. The markers indicate the values selected in the controls. Export the results and curve data as CSV or the chart as SVG.
+
+## Version 1.4.2
+
+Choose **Load scenario → Rest vs Valsalva**, select B and change the strain fraction under **VP pressures**. The controls and configuration CSV report the signed change in net drive before the diaphragm. At 50%, the illustrative +30 and +40 cmH₂O rises become +15 and +20 cmH₂O, reducing drive by 5 cmH₂O. Equal rises cancel in this difference but may change the diaphragm margin. A snapshot cannot resolve brief valve transitions. The pressure and flow equations are unchanged.
+
+[Yiangou et al. (2024)](https://doi.org/10.1080/01658107.2023.2281433) reported a seated phase I mean ICP increase of 29.4 ± 13.5 mmHg over the first two seconds (mean ± SD, 17 manoeuvres in three participants). The adjustable examples represent no measured ICP/IAP pair. Reference 14 remains in the 21-article bibliography.
+
+The displayed date and DC.date identify the release date. The test suite checks the hosted page structure, versioned imports, time-course modules and inline bibliography numbers against the same data that generate the standalone file and RIS.
 
 ## Version 1.4.1
 

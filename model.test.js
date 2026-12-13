@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {base,simulate,beatSummary,motionFields,neckAngle,cases,plots,sample,fields,HG,axisValue,display,flags,release,inputRange,inputValue,inputText,roundingRisk} from './model.js';
+import {base,simulate,beatSummary,vpFields,motionFields,neckAngle,cases,plots,sample,fields,HG,axisValue,display,flags,release,inputRange,inputValue,inputText,roundingRisk} from './model.js';
 import {refs,ris} from './references.js';
 const near=(a,b,tol=1e-9)=>assert.ok(Math.abs(a-b)<tol,'Expected '+b+', got '+a);
 const check=(x)=>simulate({...base,...x});
@@ -848,4 +848,83 @@ test('Slow uptake, rapid transients and long runs retain a bounded residual',()=
   near(r.maxResidual,0,1e-7);near(r.maxResidual,Math.max(...r.samples.map(z=>Math.abs(z.residual))));
   for(const z of r.samples)assert.equal(z.residual,z.produced-z.absorbed-z.shunted-(z.volume-r.V0));
  }
+});
+
+import {buildReading} from './reading.js';
+import {createTrends} from './trends.js';
+
+test('One document shell and one set of assets in each distribution',()=>{
+ const read=name=>fs.readFileSync(new URL('./'+name,import.meta.url),'utf8');
+ for(const name of ['index.html','ShuntLab-Offline.html']){
+  const online=name==='index.html',page=read(name);
+  // The offline bundle includes JS strings with HTML templates. Count static
+  // elements only, leaving the actual script tags in place.
+  const html=page.replace(/(<script\b[^>]*>)[\s\S]*?<\/script>/gi,'$1</script>');
+  const count=(re,n)=>assert.equal((html.match(re)||[]).length,n,name+' '+re);
+  assert.match(html,/^<!doctype html>\s*<html lang="en-GB">/i);
+  count(/<!doctype html>/gi,1);
+  for(const tag of ['html','head','body','footer']){
+   count(new RegExp('<'+tag+'\\b','gi'),1);count(new RegExp('</'+tag+'>','gi'),1);
+  }
+  count(/<link\b[^>]*rel="icon"/gi,1);
+  count(/<link\b[^>]*rel="stylesheet"/gi,+online);
+  count(/<style\b/gi,+!online);
+  count(/<script\b[^>]*type="importmap"/gi,+online);
+  count(/<script\b[^>]*type="module"/gi,+online);
+  count(/<script\b/gi,online?2:1);
+  count(/<a\b[^>]*href="ShuntLab-Offline\.html[^"]*"/gi,+online);
+  count(/id="strainControls"/g,1);
+  const footer=html.match(/<footer\b[\s\S]*?<\/footer>/)[0];
+  assert.ok(footer.includes(release));
+  assert.deepEqual(footer.match(/ShuntLab \d+\.\d+\.\d+/g),[release]);
+  if(online){
+   const ver=release.split(' ')[1];
+   assert.ok(html.includes('href="styles.css?v='+ver+'"'));
+   assert.ok([...page.matchAll(/\?v=(\d+\.\d+\.\d+)/g)].every(x=>x[1]===ver));
+   const imports=JSON.parse(page.match(/<script type="importmap">(.+?)<\/script>/)[1]).imports;
+   for(const target of Object.keys(imports))assert.ok(read(target.slice(2)).length>0);
+  }
+ }
+ assert.equal(typeof createTrends,'function');assert.equal(typeof solveCourse,'function');
+});
+test('Inline citations are in range and consistently numbered in the rendered evidence and RIS',()=>{
+ const nodes={evidence:{},examples:{}},previous=globalThis.document;
+ try{
+  globalThis.document={getElementById:id=>nodes[id],querySelector:()=>({outerHTML:''})};
+  buildReading();
+ }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous}
+ const [evidence,biblio]=nodes.evidence.innerHTML.split('<section class="panel" id="bibliography">');
+ const text=[evidence,nodes.examples.innerHTML,fs.readFileSync(new URL('./index.html',import.meta.url),'utf8'),
+    ...[...vpFields,...fields,...motionFields].map(f=>f.help)].join(' ');
+ const numbers=new Set();
+ for(const citation of text.matchAll(/\[(\d+(?:,\s*\d+)*)(?:,\s*(?:Fig|Table|p\.)[^\]]*)?\]/g)){
+  for(const num of citation[1].split(',').map(Number))numbers.add(num);
+ }
+ assert.deepEqual([...numbers].sort((a,b)=>a-b),refs.map((_,i)=>i+1));
+ const doi=[...ris().matchAll(/^DO  - (.+)$/gm)].map(m=>m[1]);
+ for(const [i,r] of refs.entries()){
+  assert.ok(biblio.includes('['+(i+1)+'] '+r.title+'</h4>'));
+  assert.equal(doi[i],r.doi);
+ }
+ assert.match(text,/Yiangou et al\. \[14, Table 2\]/);
+ assert.equal(refs[13].pmid,'38487358');assert.equal(doi[13],'10.1080/01658107.2023.2281433');
+ near(29.4*HG,39.969594,1e-6);
+});
+test('Strain reports the signed difference before the diaphragm at fixed posture and cardiac phase',()=>{
+ for(const angle of [0,37,90])for(const pelvis of [false,true])for(const pulse of [false,true]){
+  const s={vp:true,angle,pelvis,pulse,bmi:32,time:.2,asd:true,position:40};
+  const rest=check(s);
+  for(const [effort,icpRise,iapRise,expected] of [[50,30,40,-5],[25,46,10,9],[100,40,40,0],[0,150,200,0],[100,0,40,-40]]){
+   const z=check({...s,vals:true,effort,icpRise,iapRise});
+   near(z.strainDrive,expected);near(z.net-rest.net,expected);
+   near(z.proximal-rest.proximal,icpRise*effort/100);
+   near(z.distal-rest.distal,iapRise*effort/100);
+   assert.ok(z.flow>=0);if(z.net<=0)near(z.flow,0);
+  }
+ }
+ const z=check({vp:true,vals:true,effort:50});
+ near(z.net,-3);near(z.flow,0);
+ const s={vp:true,asd:true,position:10,tissue:8,icpRise:20,iapRise:20};
+ const a=check(s),b=check({...s,vals:true});
+ near(a.flow,0);near(a.net,b.net);near(b.margin-a.margin,20);assert.ok(b.flow>0);
 });
