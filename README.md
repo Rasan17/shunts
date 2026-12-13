@@ -1,6 +1,6 @@
 # ShuntLab 1.5.1
 
-An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrodynamics, developed with **Dr Ganesalingam Narenthiran** · [g_narenthiran@hotmail.com](mailto:g_narenthiran@hotmail.com) · 13 December 2026
+An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrodynamics, developed with **Dr Ganesalingam Narenthiran* FEBNS FRCS(SN)* · [g_narenthiran@hotmail.com](mailto:g_narenthiran@hotmail.com) · 13 December 2026
 
 [Open the simulator](https://rasan17.github.io/shunts/) · [Alternate site](https://csf-shunt-lab.valiantolm8.chatgpt.site) · [Standalone HTML](ShuntLab-Offline.html) · [Zotero bibliography](CSF-Shunt-Hydrodynamics.ris)
 
