@@ -840,7 +840,7 @@ button.term-info:hover,button.term-info:focus-visible,.vp-graphs button.term-inf
    </div>
    <div id="fluid" hidden>
     <div id="benchTips" class="group"><h3>Tip pressures</h3><div id="pressures"></div><p class="hint" id="outletNote"></p></div>
-    <div class="group"><h3>Catheter &amp; fluid</h3><div id="tubing"></div><p class="hint">Ideal uniform bore. Real tubing and connectors can add resistance. <a href="#evidence">See the 90 cm comparison</a>.</p></div>
+    <div class="group"><h3>Catheters &amp; fluid</h3><div id="tubing"></div><button class="textbtn" id="bactiseal" title="Kit 82-3072: ventricular 14 cm × 1.4 mm, distal 120 cm × 1.0 mm">Use Bactiseal kit 82-3072</button><p class="hint">Ventricular catheter, then distal catheter, each an ideal uniform bore, with resistances in series. Set the ventricular length to 0 for a single uniform tube. Real tubing and connectors can add resistance. <a href="#evidence">See the 90 cm comparison</a>.</p></div>
     <div class="group"><h3>Valve resistance</h3><div id="valveR"></div><button class="textbtn" id="proGAV">Use proGAV measured 0.53 mmHg·min/mL [2]</button><p class="hint">This adds to tube resistance. The default of zero isolates the tube for teaching. Measured valves add resistance, and with zero the snapshot flow can exceed CSF production many times over. The opening thresholds are under Valves &amp; ASD.</p></div>
    </div>
   </aside>
@@ -859,12 +859,18 @@ button.term-info:hover,button.term-info:focus-visible,.vp-graphs button.term-inf
       <label>Draws<select id="mcN"><option>500</option><option selected>1000</option><option>5000</option></select></label>
       <label>ICP SD<span><input id="mcICP" type="number" step="any" min="0" inputmode="decimal"><small class="mcU"></small></span></label>
       <label>Outlet / IAP SD<span><input id="mcIAP" type="number" step="any" min="0" inputmode="decimal"><small class="mcU"></small></span></label>
-      <label>Threshold SD<span><input id="mcOpen" type="number" step="any" min="0" inputmode="decimal"><small class="mcU"></small></span></label>
+      <label>Opening pressure<select id="mcOpenMode"><option value="sd">± SD</option><option value="uniform">Range, uniform</option><option value="normal95">Range, 95%</option></select></label>
+      <label id="mcOpenSD">Threshold SD<span><input id="mcOpen" type="number" step="any" min="0" inputmode="decimal"><small class="mcU"></small></span></label>
+      <label class="mcRange" hidden><span id="mcLoName">Lowest opening</span><span><input id="mcLo" type="number" step="any" min="0" inputmode="decimal"><small class="mcU"></small></span></label>
+      <label class="mcRange" hidden><span id="mcHiName">Highest opening</span><span><input id="mcHi" type="number" step="any" min="0" inputmode="decimal"><small class="mcU"></small></span></label>
       <label>Resistance CV<span><input id="mcCV" type="number" step="any" min="0" inputmode="decimal"><small>%</small></span></label>
+      <label>Ventricular length SD<span><input id="mcVent" type="number" step="any" min="0" inputmode="decimal"><small>cm</small></span></label>
      </div>
+     <p class="hint mcRange" id="mcRangeHint" hidden></p>
+     <label class="checkline"><input type="checkbox" id="mcInfeasible">Include draws whose sampled geometry is infeasible (extrapolation)</label>
      <label class="checkline"><input type="checkbox" id="mcAuto">Use the Sahuquillo prediction spread for IAP in VP mode with BMI</label>
      <div id="mcOut" aria-live="polite"></div>
-     <p class="hint">Propagates the stated spreads through the model at the current settings (a prior predictive simulation with a fixed seed). It is not a posterior and ignores error in the model's structure. Spreads other than the IAP option are illustrative. The cited inputs themselves, such as the 0.53 mmHg·min/mL proGAV resistance and the 0.31 mmHg BMI slope, enter as point values unless you add a spread here. The resistance spread applies to tube and open-valve resistance only. A custom ASD inlet resistance stays fixed, because it is a separate hypothetical input; vary it directly to test its effect.</p>
+     <p class="hint">Propagates the stated spreads through the model at the current settings (a prior predictive simulation with a fixed seed). It is not a posterior and ignores error in the model's structure. Spreads other than the IAP option are illustrative. The cited inputs themselves, such as the 0.53 mmHg·min/mL proGAV resistance and the 0.31 mmHg BMI slope, enter as point values unless you add a spread here. The resistance spread applies to tube and open-valve resistance only. Catheter diameters are taken as exact, so the resistance CV stands for valve variation, deposits and trimming; the ventricular catheter length is varied separately. A custom ASD inlet resistance stays fixed, because it is a separate hypothetical input; vary it directly to test its effect.</p>
     </div>
    </section>
    <section class="panel vp-summary" id="vpSummary" hidden>
@@ -978,7 +984,7 @@ button.term-info:hover,button.term-info:focus-visible,.vp-graphs button.term-inf
 <section id="evidence" class="page reading" hidden></section>
 <noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
 </main>
-<footer class="wrap"><span>ShuntLab 1.9.7 · 14 December 2026 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<footer class="wrap"><span>ShuntLab 2.0.5 · 14 December 2026 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
@@ -997,15 +1003,17 @@ button.term-info:hover,button.term-info:focus-visible,.vp-graphs button.term-inf
 const mod_model=(()=>{
 // Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-const release='ShuntLab 1.9.7';
+const release='ShuntLab 2.0.5';
 function display(x,d=2){
  return (Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d)).replaceAll('-','−');
 }
 // Two different values must not print as the same number: add decimal places,
 // up to 8, until they differ. f is the usual formatter for the context.
 function distinct(a,b,f=display){
+ // Below 0.005 display uses significant figures, so increase those instead.
+ const more=(v,d)=>(Math.abs(v)>0&&Math.abs(v)<.005?v.toPrecision(d):v.toFixed(d)).replaceAll('-','−');
  let x=f(a),y=f(b);
- for(let d=3;x===y&&Math.abs(a-b)>1e-12&&d<=8;d++){x=display(a,d);y=display(b,d)}
+ for(let d=3;x===y&&Math.abs(a-b)>1e-12&&d<=10;d++){x=more(a,d);y=more(b,d)}
  return [x,y];
 }
 // VP mode has its own reference geometry and resting endpoints. Toggling it
@@ -1077,8 +1085,12 @@ function activation(s){
 }
 const asdDefaults={asdMode:'ideal',asdOpen:4,asdClose:2,asdR:0.5,asdPrior:false};
 const base={...asdDefaults,device:'ideal',...motionDefaults,...vpDefaults,prox:10,dist:0,distLinked:false,dist90:20,offset:0,height:0,span:50,linked:true,angle:0,open:5,g0:0,g90:20,
- len:60,dia:1.2,mu:.7,extra:0,asd:false,position:20,tissue:5,gravityAfter:false,independentDrop:false,dropShare:20};
+ ventLen:0,ventDia:1.4,len:60,dia:1.2,mu:.7,extra:0,asd:false,position:20,tissue:5,gravityAfter:false,independentDrop:false,dropShare:20};
 const upright={...base,angle:90};
+// Bactiseal catheter kit 82-3072 (barium-impregnated): ventricular 14 cm and distal
+// 120 cm (FDA GUDID), internal diameters 1.4 and 1.0 mm (registry protocol
+// NCT04496414, model 823072; FDA 510(k) K110751).
+const bactiseal={ventLen:14,ventDia:1.4,len:120,dia:1};
 const bmiPair={...base,vp:true,bmi:29};
 const vpUpright={...upright,vp:true};
 const cranial={...base,retro:true,offset:10,pillow:20,erectFlex:20};
@@ -1109,8 +1121,13 @@ const cases=[
  {title:'ASD hysteresis',subtitle:'Same pressure, two prior states',plot:'prox:flow',pane:'devices',diaphragm:true,
   states:[diaphragmDemo,{...diaphragmDemo,asdPrior:true}]},
  {title:'Realistic valve resistance',subtitle:'90 cm tube, ideal valve vs proGAV 0.53 mmHg·min/mL',plot:'prox:flow',pane:'fluid',
-  states:[{...base,len:90},{...base,len:90,extra:.53*HG}]}
+  states:[{...base,len:90},{...base,len:90,extra:.53*HG}]},
+ // Start-up configuration: Bactiseal catheters (Integra FDA 510(k) K110751).
+ {title:'Bactiseal catheters (kit 82-3072)',subtitle:'Ventricular 14 cm × 1.4 mm; distal 1.0 mm, as supplied (120 cm) vs trimmed to 90 cm',plot:'prox:flow',pane:'fluid',
+  states:[{...base,...bactiseal},{...base,...bactiseal,len:90}]}
 ];
+// Index of the start-up and reset configuration.
+const startCase=cases.length-1;
 const fields = [
  ['prox','Proximal pressure','P',-20,40,.1,'Inlet pressure at the catheter tip. In VP mode this represents ventricular ICP. In bench mode it is the upstream reservoir pressure. With pulsation on this sets the mean. Use the same pressure reference as the distal tip.'],
  ['dist','Distal pressure','P',-15,35,.1,'Outlet compartment pressure at the distal tip. Raising it opposes forward flow. When linked to angle, this field specifies the supine endpoint.'],
@@ -1122,11 +1139,13 @@ const fields = [
  ['open','Fixed DP valve','P',0,35,.1,'The fixed differential-pressure threshold applies at every angle. Without a gravitational device it sets the full opening pressure. For the generic profile, use zero if the entered gravity values already include fixed DP.'],
  ['g0','Supine opening','P',0,60,.1,'Opening pressure of the gravitational unit at 0°. Use zero for an ideal gravity-only accessory. A nonzero value represents a baseline threshold.'],
  ['g90','Upright opening','P',0,60,.1,'Opening pressure of the same unit at 90°. The fixed DP setting is added separately. Set both gravity values to zero to remove the unit.'],
- ['len','Catheter length','cm',10,160,1,'Total length of the uniform tube. Doubling the length doubles tube resistance.'],
- ['dia','Internal diameter','mm',.5,2,.01,'Lumen diameter. Tube resistance varies as the inverse fourth power of this value.'],
+ ['ventLen','Ventricular catheter length','cm',0,40,1,'Length of the ventricular catheter, upstream of the distal catheter. Its resistance is added in series. Set 0 to model the whole shunt as one uniform tube (the distal catheter values below). Bactiseal kit 82-3072 ventricular catheter: 14 cm, trimmed at surgery.'],
+ ['ventDia','Ventricular internal diameter','mm',.5,2.5,.01,'Lumen diameter of the ventricular catheter. Its resistance varies as the inverse fourth power of this value. Bactiseal kit 82-3072 ventricular catheter: 1.4 mm (outer 2.7 mm). Ignored when the ventricular length is 0.'],
+ ['len','Distal catheter length','cm',10,160,1,'Length of the distal (peritoneal) catheter, or of the whole shunt when the ventricular length is 0. Doubling it doubles its resistance. Bactiseal kit 82-3072 distal catheter: 120 cm, usually trimmed at surgery.'],
+ ['dia','Distal internal diameter','mm',.5,2,.01,'Lumen diameter of the distal (peritoneal) catheter. Its resistance varies as the inverse fourth power of this value. Bactiseal kit 82-3072 distal catheter: 1.0 mm (outer 2.2 mm). Other Bactiseal products may differ.'],
  ['mu','Fluid viscosity','mPa·s',.5,2,.01,'Dynamic viscosity. Bloomfield et al. reported 0.7–1.0 mPa·s at 37 °C under their test conditions.'],
  ['extra','Open-valve resistance','R',0,40,.01,'Linear series resistance upstream of the diaphragm, excluding tubing. Zero models a pure threshold valve.'],
- ['position','ASD position','%',0,100,1,'Distance along the tubing from inlet (0%) to outlet (100%). Sets the share of tube resistance before the diaphragm. By default it also sets the share of vertical drop. The fixed valve and extra resistance always precede the diaphragm.'],
+ ['position','ASD position','%',0,100,1,'Distance along the whole catheter path (ventricular then distal) from inlet (0%) to outlet (100%). Sets the tube resistance before the diaphragm, segment by segment. By default it also sets the share of vertical drop. The fixed valve and extra resistance always precede the diaphragm.'],
  ['tissue','External pressure','P',-5,25,.1,'Pressure outside the diaphragm, relative to the same reference as the tips. The example value is illustrative. This idealised device limits flow to maintain its inlet at or above this pressure.']
 ].map(([id,label,unit,min,max,step,help])=>({id,label,unit,min,max,step,help}));
 const vpFields=[
@@ -1185,7 +1204,7 @@ function inputText(f,k,baseValue,editing=false){
  const value=baseValue/k;
  if(editing)return String(value);
  if(k!==1)return value.toFixed(2);
- const label=value.toFixed(['dia','mu','extra'].includes(f.id)?2:0);
+ const label=value.toFixed(['dia','ventDia','mu','extra'].includes(f.id)?2:0);
  return Number(label)===value?label:String(value);
 }
 function controlRangeFor(s,f){
@@ -1268,7 +1287,7 @@ function vpBoundary(s,t){
  const tipSpan=s.pelvis?Math.hypot(s.refSpan+s.depth90,s.depth0):s.refSpan;
  return {baseHeight,siteDrop:z,restICP,refIAP,bmiDelta,restUpper,siteDelta,strainICP,strainIAP,strain,strainDrive:strainICP-strainIAP,
   proximal:s.probe?.key==='prox'?s.probe.x:proximal,distal:s.probe?.key==='dist'?s.probe.x:distal,
-  height:s.probe?.key==='height'?s.probe.x:height,tipSpan,spanInvalid:s.probe?.key!=='height'&&tipSpan>s.len+1e-9};
+  height:s.probe?.key==='height'?s.probe.x:height,tipSpan,spanInvalid:s.probe?.key!=='height'&&tipSpan>(s.ventLen>0?s.ventLen:0)+s.len+1e-9};
 }
 // Cohort means are read-only comparators. They never enter a pressure calculation.
 // Return all quantities in cmH2O, with posture defined explicitly at each endpoint.
@@ -1318,17 +1337,36 @@ function heartbeat(s){
  // Preserve the specified baseline at exact half-cycle crossings.
  return Number.isInteger(2*cycles)?0:s.pp/2*Math.sin(2*Math.PI*cycles);
 }
+// Catheter path: an optional ventricular catheter (ventLen, ventDia) followed by
+// the distal catheter (len, dia), in series. With ventLen 0 the path is the
+// original single uniform tube and every result is unchanged.
+// Hagen–Poiseuille per segment: R = 128μL/(πd⁴). Inertance per segment for
+// laminar (parabolic) flow: 4ρL/(3A) = 16ρL/(3πd²).
+function catheter(s){
+ const vL=s.ventLen>0?s.ventLen:0,vD=vL?s.ventDia:s.dia,mu=s.mu/1000,rho=1000;
+ const r=(L,d)=>128*mu*(L/100)/(Math.PI*(d/1000)**4);
+ const rV=vL?r(vL,vD):0,rD=r(s.len,s.dia);
+ // Resistance (Pa·s/m³) from the inlet to a physical distance x (cm) along the path.
+ const upTo=x=>(vL?r(Math.min(x,vL),vD):0)+r(Math.max(0,x-vL),s.dia);
+ const inert=(L,d)=>16*rho*(L/100)/(3*Math.PI*(d/1000)**2);
+ return {two:vL>0,ventLen:vL,ventDia:vD,length:vL+s.len,rV,rD,rSI:rV+rD,upTo,
+  narrow:Math.min(vD,s.dia),inertance:(vL?inert(vL,vD):0)+inert(s.len,s.dia)};
+}
 function simulate(s){
  validate(s);
  s=effectiveSetup(s);
- const length=s.len/100, diameter=s.dia/1000, viscosity=s.mu/1000;
- const rSI=128*viscosity*length/(Math.PI*diameter**4);
+ const length=s.len/100, viscosity=s.mu/1000,cat=catheter(s);
+ // The narrowest lumen carries the highest velocity and Reynolds number.
+ const diameter=cat.narrow/1000;
+ const rSI=cat.two?cat.rSI:128*viscosity*length/(Math.PI*(s.dia/1000)**4);
  // Monte Carlo perturbations. Absent in every ordinary calculation.
  const kR=s.mcR??1,dICP=s.mcICP??0,dOut=s.mcIAP??0,dOpen=s.mcOpen??0;
  // Pa·s/m³ → cmH2O·min/mL: × 1e-6 (m³ per mL) ÷ 60 (s per min) ÷ 98.0665 (Pa per cmH2O).
  const tube=rSI*1e-6/(60*PA_CM)*kR,extra=s.extra*kR;
  const custom=s.asd&&s.asdMode==='custom';
- const intrinsic=custom?s.asdR:0,opening=custom?s.asdOpen:0,closing=custom?s.asdClose:0;
+ // A gap between opening and closing within the 1e-10 cmH₂O tolerance is one
+ // threshold (the closing value), here and in the time course.
+ const intrinsic=custom?s.asdR:0,closing=custom?s.asdClose:0,opening=custom?(s.asdOpen-s.asdClose>1e-10?s.asdOpen:s.asdClose):0;
  const bare=tube+extra,total=bare+intrinsic;
  // Invalid resistance is an input/model error, never a closed-valve result.
  if(!Number.isFinite(total)||total<=0)throw new RangeError('Total resistance must be finite and positive.');
@@ -1353,14 +1391,24 @@ function simulate(s){
  // law follows the opening law's activation, not the bare sine projection.
  const weight=spring?(s.g90?gravity/s.g90:projection):projection;
  const distal=(vp?vp.distal:s.probe?.key==='dist'?s.probe.x:s.distLinked?s.dist+(s.dist90-s.dist)*tilt:s.dist)+dOut;
- const nominal=s.open+gravity,threshold=Math.max(0,nominal+dOpen),openDP=Math.max(0,s.open+dOpen);
+ // An uncertainty shift acts on the DP valve alone. Its opening pressure cannot
+ // fall below zero, so a negative shift never cancels the gravitational unit.
+ // The uncertainty shift acts on the valve's horizontal (supine) opening: the DP
+ // setting plus any supine baseline G₀ of a generic gravitational unit, so that
+ // entering the horizontal opening in either field gives the same result. The
+ // horizontal opening cannot fall below zero, and the angle-dependent increment
+ // G(α) − G₀ is never reduced by a negative shift.
+ const base0=spring?0:s.g0,shift=Math.max(dOpen,-(s.open+base0));
+ const nominal=s.open+gravity,openDP=Math.max(0,s.open+shift),threshold=Math.max(0,nominal+shift);
  const gradient=proximal-distal,head=gradient+height;
  // Valve hysteresis. With separate closing pressures, an open valve follows
  // its closing threshold on the open branch, exactly as in the time course.
  const vc=valveClosing(s,nominal,weight);
- const closeT=vc.valid?Math.min(threshold,Math.max(0,vc.closing+dOpen)):threshold;
+ // The closing pressure moves by the same (limited) shift, and a negative shift
+ // cannot take it below the gravitational part unless it was already lower.
+ const closeT=vc.valid?Math.min(threshold,Math.max(0,vc.closing+shift,shift<0?Math.min(vc.closing,Math.max(0,gravity-base0)):0)):threshold;
  const valveGap=Math.max(0,threshold-closeT),hysteresis=valveGap>1e-10;
- const f=s.position/100,distance=f*s.len;
+ const f=s.position/100,pathLength=cat.length,distance=f*pathLength;
  const dropFraction=s.asd&&s.independentDrop?s.dropShare/100:f;
  const drop=dropFraction*height;
  // With gravity downstream, assign the opening–closing gap to fixed DP first.
@@ -1382,7 +1430,12 @@ function simulate(s){
  // Idealised diaphragm, downstream of fixed DP and the extra resistance. At positive flow the
  // inlet pressure must be >= external pressure. No fitted device constants.
  const beforeASD=valveOpen?upClose:s.asd&&s.gravityAfter?openDP:threshold;
- const upstream=extra+f*tube+intrinsic;
+ // Tube resistance before the diaphragm. In a single tube it is the length fraction.
+ // With two catheters it is summed segment by segment up to the diaphragm.
+ const toCm=1e-6/(60*PA_CM)*kR;
+ const upVent=cat.two?(cat.upTo(Math.min(distance,cat.ventLen))*toCm):0;
+ const upTube=cat.two?cat.upTo(distance)*toCm:f*tube,upDistal=upTube-upVent;
+ const upstream=extra+upTube+intrinsic;
  const margin=snap(proximal+drop-beforeASD-s.tissue);
  // A pressure relay acts on the static margin, with the hold threshold
  // subtracted only from the regulating branch. Never subtract it again from D.
@@ -1394,23 +1447,26 @@ function simulate(s){
  const asdLoss=s.asd&&flow>0?Math.max(0,snap(net-flow*total)):0;
  const unallocated=flow===0?Math.max(net,0):0;
  const singular=s.asd&&upstream===0;
- const spanInvalid=vp?vp.spanInvalid:s.linked&&s.span>s.len+1e-9;
+ const spanInvalid=vp?vp.spanInvalid:s.linked&&s.span>pathLength+1e-9;
  // In linked mode the selected drop share projects the same fraction of
  // the chord at every angle. In manual mode only vertical bounds are known.
  const extent=s.probe?.key==='height'?Math.abs(height):vp?vp.tipSpan:s.linked?s.span:Math.abs(height);
  const segmentInvalid=!!(s.asd&&s.independentDrop&&(dropFraction*extent>distance+1e-9||
-   (1-dropFraction)*extent>s.len-distance+1e-9));
+   (1-dropFraction)*extent>pathLength-distance+1e-9));
  const velocity=flow/6e7/(Math.PI*(diameter/2)**2);
  const re=1000*velocity*diameter/viscosity;
  return {...vp,custom,opening,closing,available,gateOpen,prior,valvePrior,valveOpen,hysteresis,valveGap,closingThreshold:closeT,closingValid:vc.valid,activeThreshold,openDrive,upClose,intrinsic,bare,series,passageLoss:flow*intrinsic,meanICP,pulsation,flexion,verticalAngle,proximal,tube,total,gradient,head,threshold,net,flow,hour:60*flow,tubeLoss:tube*flow,
  valveLoss:extra*flow,re,velocity,dropFraction,beforeASD,segmentInvalid,height,gravity,free,drop,distance,upstream,margin,asdLoss,
  valveAngle,projection,weight,distal,unallocated,singular,spanInvalid,
- impossible:spanInvalid||segmentInvalid||Math.abs(height)>s.len+1e-9};
+ asdOpenNow:valveOpen&&gateOpen,pathLength,upVent,upDistal,upTube,tubeVent:cat.rV*1e-6/(60*PA_CM)*kR,tubeDistal:cat.rD*1e-6/(60*PA_CM)*kR,
+ impossible:spanInvalid||segmentInvalid||Math.abs(height)>pathLength+1e-9};
 }
 // Scale estimates only. Do not add them to pressure losses or filter the beat.
 function flowScales(s,m){
- const d=s.dia/1000,mu=s.mu/1000,rho=1000;
- const omega=2*Math.PI*(s.pulse?s.bpm:0)/60,tau=rho*d*d/(24*mu); // Laminar (parabolic) inertance 4ρL/(3A), the low-frequency limit.
+ const cat=catheter(s),d=cat.narrow/1000,mu=s.mu/1000,rho=1000;
+ // Laminar (parabolic) inertance 4ρL/(3A), the low-frequency limit. For one tube
+ // τ = I/R = ρd²/(24μ). For two catheters τ = (I_v + I_d)/(R_v + R_d).
+ const omega=2*Math.PI*(s.pulse?s.bpm:0)/60,tau=cat.two?cat.inertance/cat.rSI:rho*d*d/(24*mu);
  return {dynamicHead:.5*rho*m.velocity**2/PA_CM,
   ...(m.re>0&&m.re<2000?{entryLength:.05*m.re*d*100}:{}),
   ...(s.pulse?{womersley:d/2*Math.sqrt(omega*rho/mu),inertiaRatio:omega*tau,inertiaMs:1000*tau}:{})};
@@ -1480,19 +1536,72 @@ function monteCarlo(s,o){
  const n=Math.max(100,Math.min(20000,Math.round(o.n||1000)));
  const auto=o.iapAuto===true&&!!s.vp&&!!s.bmiOn;
  const sdIAP=auto?iapPredictiveSD(s.bmi):o.sdIAP,sl=Math.sqrt(Math.log(1+(o.cvR/100)**2));
- for(const v of [o.sdICP,sdIAP,o.sdOpen,o.cvR])if(!Number.isFinite(v)||v<0)throw RangeError('Uncertainty settings must be zero or positive.');
+ for(const v of [o.sdICP,sdIAP,o.sdOpen,o.cvR,o.sdVent??0])if(!Number.isFinite(v)||v<0)throw RangeError('Uncertainty settings must be zero or positive.');
+ const vent=s.ventLen>0&&(o.sdVent??0)>0;
+ // Opening pressure: setting ± SD, or a stated range for this configuration's DP
+ // valve (e.g. a manufacturer's specification), drawn uniformly or treated as a
+ // 95% interval of a normal distribution. The range is absolute, in cmH₂O.
+ const mode=o.openMode==='uniform'||o.openMode==='normal95'?o.openMode:'sd';
+ const range=openRange(s);
+ if(mode!=='sd'&&!(Number.isFinite(range.lo)&&Number.isFinite(range.hi)&&range.lo>=0&&range.hi>=range.lo))throw RangeError('The opening range must have 0 ≤ lowest ≤ highest.');
+ // Normal draws are truncated at zero: a DP opening pressure below zero is drawn
+ // again, because a valve cannot open below zero (at most 1,000 attempts, then 0).
+ const truncated=(mean,sd)=>{for(let k=0;k<1000;k++){const v=mean+sd*normal();if(v>=0)return v}return 0};
+ const h0=horizontalOpening(s);
+ const drawOpen=mode==='uniform'?()=>range.lo+(range.hi-range.lo)*rand()-h0:
+  mode==='normal95'?()=>truncated((range.lo+range.hi)/2,(range.hi-range.lo)/2/1.959964)-h0:
+  ()=>truncated(h0,o.sdOpen)-h0;
  const F=s.production??0,flows=new Float64Array(n),drives=new Float64Array(n);
- let pos=0,over=0;
+ let pos=0,over=0,used=0;
+ const bad={any:0,span:0,segment:0,height:0};
  for(let i=0;i<n;i++){
-  const d={...s,mcICP:o.sdICP*normal(),mcIAP:sdIAP*normal(),mcOpen:o.sdOpen*normal(),mcR:Math.exp(sl*normal()-sl*sl/2)};
-  const m=simulate(d),q=s.pulse?beatSummary(d).flowMean:m.flow;
-  flows[i]=q;drives[i]=m.net;if(q>0)pos++;if(F>0&&q>F)over++;
+  let d={...s,mcICP:o.sdICP*normal(),mcIAP:sdIAP*normal(),mcOpen:drawOpen(),mcR:Math.exp(sl*normal()-sl*sl/2)};
+  // Ventricular catheter length, normal about the entered length, kept within
+  // (0, 40] cm by redrawing. Drawn only when a ventricular catheter is present,
+  // so single-tube results and their random sequence are unchanged.
+  if(vent)d=ventDraw(d,(()=>{for(let k=0;k<1000;k++){const v=s.ventLen+o.sdVent*normal();if(v>0&&v<=40)return v}return s.ventLen})());
+  const m=simulate(d);
+  // A draw whose sampled geometry fails the model's own check (tubing too short
+  // for the span, or for a segment to the diaphragm) is counted by reason. By
+  // default it is left out: the summary is then conditional on feasible
+  // geometry. With includeInfeasible it is kept and labelled an extrapolation.
+  if(m.impossible){
+   if(m.spanInvalid)bad.span++;
+   if(m.segmentInvalid)bad.segment++;
+   if(!m.spanInvalid&&!m.segmentInvalid)bad.height++;
+   bad.any++;
+   if(!o.includeInfeasible)continue;
+  }
+  const q=s.pulse?beatSummary(d).flowMean:m.flow;
+  flows[used]=q;drives[used]=m.net;used++;if(q>0)pos++;if(F>0&&q>F)over++;
  }
  const q=(a,p)=>{const h=(a.length-1)*p,l=Math.floor(h);return a[l]+(a[Math.min(l+1,a.length-1)]-a[l])*(h-l)};
- flows.sort();drives.sort();
+ const fl=flows.subarray(0,used).sort(),dr=drives.subarray(0,used).sort();
  const sum=a=>{let t=0;for(const v of a)t+=v;return t/a.length};
- const stat=a=>({lo:q(a,.025),med:q(a,.5),hi:q(a,.975),mean:sum(a)});
- return {n,sdIAP,auto,flow:stat(flows),drive:stat(drives),pPos:pos/n,pOver:F>0?over/n:null,production:F};
+ const none={lo:null,med:null,hi:null,mean:null};
+ const stat=a=>a.length?{lo:q(a,.025),med:q(a,.5),hi:q(a,.975),mean:sum(a)}:none;
+ return {n,used,infeasible:bad,included:!!o.includeInfeasible,sdIAP,auto,vent,sdVent:vent?o.sdVent:0,openMode:mode,range,
+  flow:stat(fl),drive:stat(dr),pPos:used?pos/used:null,pOver:F>0&&used?over/used:null,production:F};
+}
+// A draw of the ventricular catheter length (its diameter is fixed). The valve
+// and anything downstream of it stay where they are: a diaphragm in the distal
+// catheter keeps its distance from the junction and its share of the vertical
+// drop; one inside the ventricular catheter keeps its fractional position.
+function ventDraw(s,L){
+ if(!(s.ventLen>0))return s;
+ const old=s.ventLen+s.len,d0=s.position/100*old,neu=L+s.len;
+ const d=d0>=s.ventLen?d0+(L-s.ventLen):d0*L/s.ventLen;
+ const drop=s.asd&&s.independentDrop?s.dropShare:s.position;
+ return {...s,ventLen:L,position:Math.min(100,Math.max(0,100*d/neu)),...(s.asd?{independentDrop:true,dropShare:drop}:{})};
+}
+// Horizontal (supine) opening pressure: DP setting plus the supine baseline G₀
+// of a generic gravitational unit (spring profiles have none).
+function horizontalOpening(s){s=effectiveSetup(s);const d=profile(s);return s.open+(d.spring||d.absent?0:s.g0)}
+// A configuration's stated opening range, for its horizontal opening; by default
+// that opening ± 1 cmH₂O.
+function openRange(s){
+ const h=horizontalOpening(s),lo=s.openLo??Math.max(0,h-1),hi=s.openHi??h+1;
+ return {lo,hi,set:s.openLo!==undefined&&s.openHi!==undefined};
 }
 const plots=[
  ['angle','Angle','Body angle',0,90],
@@ -1500,8 +1609,8 @@ const plots=[
  ['height','Height','Hydrostatic height',-10,60],
  ['position','ASD position','ASD position from inlet',0,100],
  ['angle','Opening pressure vs angle','Body angle',0,90,'threshold'],
- ['dia','Diameter','Internal diameter',.6,1.6],
- ['len','Length','Catheter length',20,140],
+ ['dia','Diameter','Distal internal diameter',.6,1.6],
+ ['len','Length','Distal catheter length',20,140],
  ['dist','Distal pressure','Distal pressure',-5,20],
  ['open','Fixed DP','Fixed DP valve',0,20],
  ['mu','Viscosity','Fluid viscosity',.5,1.5],
@@ -1509,8 +1618,8 @@ const plots=[
  ['g90','Upright opening','Upright opening',0,30],
  ['tissue','External pressure','External pressure',0,15],
  ['extra','Open-valve resistance','Open-valve resistance',0,10],
- ['dia','Resistance vs diameter','Internal diameter',.6,1.6,'total'],
- ['len','Resistance vs length','Catheter length',20,140,'total'],
+ ['dia','Resistance vs diameter','Distal internal diameter',.6,1.6,'total'],
+ ['len','Resistance vs length','Distal catheter length',20,140,'total'],
  ['offset','Implant angle','Implant angle',-90,90],
  ['angle','Distal pressure vs angle','Body angle',0,90,'distal'],
  ['angle','ICP vs angle','Body angle',0,90,'proximal'],
@@ -1569,14 +1678,14 @@ function flags(s,m){
  if(m.impossible)a.push(geometryWarning(m));
  if(m.re>=2000)a.push('Re ≥ 2,000. Laminar flow may fail');
  if(m.singular)a.push('Zero upstream resistance. Equality closes the ideal ASD');
- if(s.splitClose&&!m.closingValid)a.push('Closing pressure exceeds opening. Hysteresis ignored until corrected');
+ if(s.splitClose&&!m.closingValid){const v=valveClosing(s,0,0);a.push((v.c90<0||v.c0<0?'Derived closing pressure is negative ('+(v.c0<0?'supine':'upright')+')':'Closing pressure exceeds opening')+'. Hysteresis ignored until corrected')}
  if(m.hysteresis)a.push('Valve hysteresis. Open branch uses the closing threshold');
  if(m.unallocated>0)a.push('Closed ASD. Static pressure split unknown');
  if(s.g90<s.g0)a.push('Hypothetical inverse gravity response');
  return a;
 }
 
-return {PA_CM,release,display,distinct,valveClosing,cycleStates,iapPredictiveSD,monteCarlo,vpDefaults,motionDefaults,devices,profile,unitAxis,effectiveSetup,configure,permittedAxis,activation,asdDefaults,base,cases,fields,vpFields,motionFields,asdFields,parameters,motionActive,usesRegression,iapLabel,vpActive,inputRange,inputValue,inputText,controlRangeFor,roundingRisk,vpBoundary,iapPostures,neckAngle,simulate,flowScales,beatSummary,plots,axisValue,sweepState,sweep,sample,geometryWarning,flags,PA_HG,HG};
+return {PA_CM,release,display,distinct,openRange,horizontalOpening,ventDraw,catheter,startCase,bactiseal,valveClosing,cycleStates,iapPredictiveSD,monteCarlo,vpDefaults,motionDefaults,devices,profile,unitAxis,effectiveSetup,configure,permittedAxis,activation,asdDefaults,base,cases,fields,vpFields,motionFields,asdFields,parameters,motionActive,usesRegression,iapLabel,vpActive,inputRange,inputValue,inputText,controlRangeFor,roundingRisk,vpBoundary,iapPostures,neckAngle,simulate,flowScales,beatSummary,plots,axisValue,sweepState,sweep,sample,geometryWarning,flags,PA_HG,HG};
 })();
 const mod_icons=(()=>{
 const icons={
@@ -1662,7 +1771,7 @@ add('Retromastoid unit|Applied neck flexion|Neck flexion','A device behind the e
 add('Unit axis from horizontal|Unit inclination','Orientation of the gravitational unit relative to horizontal. An aligned upright device is at 90°.','Axis angle = body angle + implant offset + applicable neck flexion');
 add('Signed tilt from vertical','The signed difference between the unit axis and vertical. Zero means vertical. Negative means short of vertical and positive means past vertical.','Tilt = unit angle from horizontal − 90°');
 add('Anti-siphon device|Anti-siphon enabled|Anti-siphon','The optional diaphragm limits drainage when pressure at its inlet would fall below the surrounding tissue pressure. In custom mode the diaphragm also has its own opening and closing margins and inlet resistance. These settings do not change the gravitational valve.');
-add('ASD position from inlet|ASD distance from inlet','Position of the anti-siphon diaphragm along the tubing. Zero is at the inlet, 100% at the outlet. Moving it changes upstream tube resistance and usually changes the drop to the diaphragm.','Distance along tube = position fraction × catheter length');
+add('ASD position from inlet|ASD distance from inlet','Position of the anti-siphon diaphragm along the tubing. Zero is at the inlet, 100% at the outlet. Moving it changes upstream tube resistance and usually changes the drop to the diaphragm.','Distance along path = position fraction × (ventricular + distal length); upstream tube R = ventricular part up to that distance + distal part beyond the junction');
 add('Drop to ASD|Vertical drop to ASD|Independent drop to ASD','The vertical distance from the inlet to the anti-siphon diaphragm. Normally it follows the fraction of tubing upstream. Independent drop lets you choose a separate fraction of the vertical height.');
 add('Gravity unit after ASD|Upstream threshold at ASD','Only pressure thresholds upstream of the diaphragm enter the inlet pressure available to keep it open. Placing gravity downstream leaves only the fixed DP upstream. The total opening threshold stays the same.');
 add('Static margin at ASD','Pressure available above the external tissue pressure at the diaphragm before any upstream resistive loss.','Margin = proximal pressure + hydrostatic pressure to ASD − upstream threshold − tissue pressure','The ideal diaphragm closes at zero. The custom diaphragm opens above its opening setting and closes at or below its closing setting. Between those levels, its prior state matters.');
@@ -1671,7 +1780,7 @@ add('ASD previously open','At a static margin between closing and opening, this 
 add('ASD passage loss','Pressure lost to the linear inlet resistance in the custom ASD. The diaphragm may produce a further flow-dependent loss.','Passage loss = flow × ASD resistance');
 add('Open passage flow','Maximum flow with all series resistances, including the custom inlet passage, but without diaphragm regulation. The opening threshold of the separate valve still applies.');
 add('ASD regulating head','Static margin above tissue pressure minus the selected closing setting. This limits the conducting branch and can be negative.');
-add('ASD gate open','The local pressure switch can permit flow. The whole shunt still requires positive net drive.');
+add('ASD gate open','The local pressure switch can permit flow. It is reported as closed whenever the DP valve is closed. The whole shunt still requires positive net drive.');
 add('Flow without ASD','Predicted flow with the diaphragm constraint removed. All other settings, including the gravity unit, remain the same.');
 add('Flowing pressure loss at ASD','Extra pressure taken up by the diaphragm during forward flow. It is zero if the diaphragm is not limiting and is left blank when no flow occurs.','ASD loss = net drive − flow × total open resistance');
 add('Unallocated static pressure','Positive drive left when the diaphragm blocks flow. At zero flow the model cannot determine the pressure split across the closed components.');
@@ -1688,9 +1797,9 @@ add('Arterial ICP pulse|Mean ICP before cardiac pulse|Cardiac pressure change|Lo
 add('Flow at mean ICP','Flow evaluated once at the average pressure. Valve thresholds can make this differ from the average flow over a beat.');
 add('Cycle mean flow|Mean flow','The average of the instantaneous flows over one full modelled beat, including intervals of closure or diaphragm limitation. Pulses can open the valve during part of a cycle even if the mean pressure is below threshold.');
 add('Minimum flow|Maximum flow','The smallest or largest predicted instantaneous flow over one imposed cardiac cycle, evaluated at the pressure trough or peak.');
-add('Womersley number','Dimensionless measure of how strongly pulsatile inertia can affect a flow profile. Larger values make a sequence of steady profiles less convincing.','α = radius × √(density × angular frequency / viscosity)');
-add('Inertial time scale','Characteristic time for tube inertia relative to viscous resistance. This is a diagnostic estimate, not a measured valve response time.','τ = density × internal diameter² / (24 × viscosity)','Uses the low-frequency inertance of a parabolic laminar profile, 4ρL/(3A). A plug-flow column, ρL/A, would give 3/4 of this value.');
-add('Inertial ratio ωτ','Dimensionless comparison of the imposed heart frequency with the tube response time. Larger values suggest a greater potential effect from neglected inertia.','ωτ = Womersley number² / 6');
+add('Womersley number','Dimensionless measure of how strongly pulsatile inertia can affect a flow profile. Larger values make a sequence of steady profiles less convincing. With two catheters it is given for the narrower bore.','α = radius × √(density × angular frequency / viscosity)');
+add('Inertial time scale','Characteristic time for tube inertia relative to viscous resistance. This is a diagnostic estimate, not a measured valve response time.','τ = density × internal diameter² / (24 × viscosity) for one bore; with two catheters τ = (I_v + I_d)/(R_v + R_d), with inertance I = 4ρL/(3A) per catheter','Uses the low-frequency inertance of a parabolic laminar profile, 4ρL/(3A). A plug-flow column, ρL/A, would give 3/4 of this value.');
+add('Inertial ratio ωτ','Dimensionless comparison of the imposed heart frequency with the tube response time. Larger values suggest a greater potential effect from neglected inertia.','ωτ = Womersley number² / 6 for a single bore. With two catheters ωτ uses τ = (I_v + I_d)/(R_v + R_d), and the Womersley number shown is that of the narrower bore, so the identity is approximate (e.g. 0.481 vs 0.468 for Bactiseal kit 82-3072 at 75 bpm).');
 add('Initial ICP','Pressure at the start of each independent run. By default it follows resting simulator ICP. Entering a number sets a manual starting pressure. The value can differ from the eventual equilibrium.');
 add('Equilibrium ICP|Equilibrium','A reachable pressure where total outflow balances production and CSF volume stops changing. The model follows valve history to find the limit. It can be unavailable if volume is exhausted or production continues without an outlet.','CSF production = native absorption + shunt drainage');
 add('CSF production|Production|Produced','The rate at which new fluid enters the model, in mL/min. Produced volume is the total added since the start. The editable example uses 0.33 mL/min.','Produced volume = production rate × elapsed time');
@@ -1708,7 +1817,7 @@ add('Shunted','Cumulative CSF volume removed through the shunt from the start of
 add('Compliance model','Constant compliance gives a straight-line pressure–volume relation. The exponential model follows Marmarou et al. [18]: each PVI millilitres of added volume multiplies P − P₀ tenfold, so compliance falls as pressure rises.','Exponential · P − P₀ = (P(0) − P₀) × 10^(ΔV / PVI) · C(P) = 0.4343 PVI / (P − P₀)','Equilibrium pressure does not depend on the compliance law. Only the time course and volume change do.');
 add('Pressure–volume index','The volume that raises P − P₀ tenfold in the exponential model. A smaller PVI means a stiffer system. The default 25 mL is illustrative.','PVI = ΔV / log₁₀[(P₂ − P₀)/(P₁ − P₀)]');
 add('Reference pressure P₀','The pressure at which exponential compliance becomes unbounded. ICP must start above it. The run stops 0.01 cmH₂O above P₀ because the law has no physical meaning there. In upright postures with negative ICP, set P₀ lower.');
-add('Monte Carlo uncertainty','Repeats the instantaneous calculation many times with inputs drawn at random around the current settings, then reports the median and the central 95% range of the results. ICP, outlet pressure and the valve thresholds receive normal shifts. All open resistance except the ASD passage is multiplied by a mean-one log-normal factor. With a pulse on, each draw uses the cycle-mean flow.','Reported interval = 2.5th to 97.5th percentile of the draws','The IAP option uses the spread of individual values about the Sahuquillo et al. [12] regression, reconstructed from the published slope, correlation and BMI distribution. The other spreads are user assumptions. The seed is fixed, so the same settings give the same answer.');
+add('Monte Carlo uncertainty','Repeats the instantaneous calculation many times with inputs drawn at random around the current settings, then reports the median and the central 95% range of the results. ICP and outlet pressure receive normal shifts. The valve’s horizontal (supine) opening pressure, the DP setting plus any supine baseline G₀ of a generic gravitational unit, either receives a normal shift about its value or, for a valve specified by an opening-pressure range, is drawn from that range: uniformly, or as a 95% interval of a normal distribution. Normal draws are truncated at zero, because a valve cannot open below zero, and the angle-dependent gravitational increment is added after the draw, never reduced by it. The closing pressure moves by the same amount. A manufacturer’s stated range is a tolerance: it does not establish how opening pressures are distributed across manufactured valves, so the two range options are different assumptions. The 95% option allows about 5% of valves outside the stated range; the uniform option allows none. The 95% interval is that of the normal distribution before truncation at zero, so when the lower end is near zero slightly more than 95% of draws fall inside it (97.4% for 0–4 cmH₂O). All open resistance except the ASD passage is multiplied by a mean-one log-normal factor. With two catheters, the ventricular catheter length can also be drawn (normal about the entered length, within 0–40 cm); its internal diameter is fixed. The valve and any diaphragm downstream of it keep their position relative to the junction and their height. A sampled length can make the geometry infeasible (tubing too short for the vertical drop or for the segment to the diaphragm). Such draws are counted by reason and, by default, left out, so the summary is conditional on feasible geometry; an option keeps them as a labelled extrapolation. With a pulse on, each draw uses the cycle-mean flow.','Reported interval = 2.5th to 97.5th percentile of the draws','The IAP option uses the spread of individual values about the Sahuquillo et al. [12] regression, reconstructed from the published slope, correlation and BMI distribution. The other spreads are user assumptions. The seed is fixed, so the same settings give the same answer.');
 add('Residual','A check of fluid conservation. Production, native absorption and drainage are integrated separately. Small nonzero results can reflect numerical rounding.','Residual = produced − absorbed − shunted − change in volume');
 add('B − A','The value in configuration B minus the corresponding value in A. Positive means B is higher. A dash means a quantity is unavailable or inapplicable in at least one configuration.');
 add('Applied pressure','The pressure difference imposed across the test apparatus. It already includes the hydrostatic contribution.');
@@ -1855,7 +1964,7 @@ return {refs,ris};
 const mod_course=(()=>{
 // One well-mixed cranial CSF compartment. Pressure is in cmH2O, volume
 // in mL and time in min. This model describes a trend at fixed posture.
-const {simulate,profile,effectiveSetup,valveClosing}=mod_model;
+const {simulate,profile,effectiveSetup,valveClosing,catheter}=mod_model;
 const courseDefaults={initial:10,followICP:true,volume:120,production:.33,
  compliance:1,nativeOn:true,sinus:5,rout:15,
  // Constructed so the unshunted, illustrative VP starting pressures balance
@@ -1938,7 +2047,10 @@ function integrate(input,duration,compact){
  let a=lim.closing-H,b=upstreamClosing+s.tissue+m.closing-m.drop,on=lim.opening-H;
  // In the time course the custom diaphragm has a separate pressure relay.
  // Its thresholds reference the open DP branch. An upstream closure resets it.
- const relay=m.custom&&m.opening>m.closing;
+ // A diaphragm gap below the 1e-10 cmH₂O tolerance is no gap: treat it as a
+ // single threshold, as simulate() does (opening = closing). Otherwise the trigger
+ // is merged with the closing pressure below while the relay stays switched on.
+ const relay=m.custom&&m.opening>m.closing+1e-10;
  let trigger=b+(m.opening-m.closing);
  // Group coincident thresholds. Two switching pressures computed by different
  // routes (e.g. 10.4 and 10.399999999999999) must be one pressure, or the solver
@@ -2007,7 +2119,7 @@ function integrate(input,duration,compact){
    throw Error('Invalid CSF balance. Check the inputs.');
   // Scale-relative sanity check. Analytic limits give |storage| ≈ 1e-13 in testing.
   if(limit&&Math.abs(storage)>1e-9*Math.max(1,F,flow,native))throw Error('No reliable equilibrium. Check the pressure and flow settings.');
-  const re=flow*4*1000/(6e7*Math.PI*(s.dia/1000)*(s.mu/1000));
+  const re=flow*4*1000/(6e7*Math.PI*(catheter(s).narrow/1000)*(s.mu/1000));
   return {...common,proximal:pressure,flow,native,storage,volume:Math.max(0,volume),re};
  }
  // dP/dt=(F-N-Q)/C. N and Q are affine between breakpoints.
@@ -2033,7 +2145,10 @@ function integrate(input,duration,compact){
    q=through(p,open);diff=F-n-q;
    // Zero inlet resistance can give repeated instantaneous switching.
    // A single static equilibrium then has no physical meaning.
-   if(gate&&U===0&&p>=b&&b>a&&F-absorption(b)<(b-a)/R&&F>absorption(trigger)&&limit)
+   // The cycle needs ICP to reach the closing pressure b, so b must lie above
+   // the floor (zero volume or the exponential P₀ limit); otherwise the run
+   // ends at the floor and is reported as such.
+   if(gate&&U===0&&p>=b&&b>a&&b>floor&&F-absorption(b)<(b-a)/R&&F>absorption(trigger)&&limit)
     return result(null,null,null,'Cycling','No steady equilibrium at this ideal switching boundary. Add inlet resistance or select At time.');
   }
   // A singular ideal ASD has a jump from zero to free flow. Do not
@@ -2086,7 +2201,7 @@ function integrate(input,duration,compact){
    if(direction&&k===0)return result(null,null,null,'Unbounded','No finite equilibrium with production and no outflow.');
    const change=direction?rate/k:0;
    const eq=p+change;
-   if(eq<=floor)return result(null,null,null,'Depleted',expo&&pvFloor>=volFloor?'ICP approaches the reference pressure P₀ before a usable equilibrium.':'Zero CSF volume reached before a usable equilibrium.');
+   if(eq<=floor)return expo&&pvFloor>=volFloor?result(null,null,null,'P₀ limit','ICP approaches the reference pressure P₀ before a usable equilibrium.'):result(null,null,null,'Depleted','Zero CSF volume reached before a usable equilibrium.');
    const native=absorption(eq);
    // Use the approached branch at the one-sided, singular ASD limit.
    const flow=sliding?q:open&&gate&&s.asd&&U===0&&eq===b&&direction<0?Math.max(0,(eq-a)/R):through(eq,open);
@@ -2131,7 +2246,7 @@ function integrate(input,duration,compact){
   return {p:z.p+change,absorbed:z.absorbed+uptake,shunted:z.shunted+drain};
  }
  // Exact pressure on an exponential-compliance segment, with the flow
- // integrals by Gauss–Legendre quadrature of a closed-form, monotone curve.
+ // integrals in closed form (Gauss–Legendre quadrature only near x = 0).
  function expShare(z,t){
   const c=lam*(z.diff+z.kk*(z.p-Pref)),x=c*t;
   const phi=Math.abs(x)<1e-8?1-x/2:-Math.expm1(-x)/x;
@@ -2168,14 +2283,16 @@ function integrate(input,duration,compact){
  function at(time){
   if(!Number.isFinite(time))throw RangeError('Invalid time.');
   const u=Math.max(0,Math.min(time,t));
-  const seg=segments.find(z=>u<z.end)||segments.at(-1);
-  const v=u===t?{p,absorbed,shunted}:stateIn(seg,u-seg.start);
-  const isOpen=u===t?open:seg.open,latched=u===t?gate:seg.gate;
+  // A run that stops at t = 0 (e.g. a start exactly at the P₀ limit) has no
+  // segment; its only state is the starting one.
+  const seg=segments.find(z=>u<z.end)||segments.at(-1)||null,sliding=!!seg&&seg.sliding;
+  const v=u===t||!seg?{p,absorbed,shunted}:stateIn(seg,u-seg.start);
+  const isOpen=u===t||!seg?open:seg.open,latched=u===t||!seg?gate:seg.gate;
   const volume=Math.max(0,volumeAt(v.p));
   const residual=F*u-v.absorbed-v.shunted-(volume-V0);
   return {t:u,p:v.p,volume,produced:F*u,absorbed:v.absorbed,shunted:v.shunted,residual,
-   flow:seg.sliding?seg.q:through(v.p,isOpen,latched),native:absorption(v.p),
-   status:statusFor(isOpen,latched,seg.sliding)};
+   flow:sliding?seg.q:through(v.p,isOpen,latched),native:absorption(v.p),
+   status:statusFor(isOpen,latched,sliding)};
  }
  if(compact){
   if(stopped&&(limit||t<=target)){
@@ -2208,7 +2325,7 @@ return {courseDefaults,courseBounds,limits,setTotals,resting,venousBoundary,solv
 // Built-in self-tests. Independent reference values, a separate RK4 integrator
 // and step-by-step brute-force averaging check the analytic solvers in the browser.
 const mod_selftest=(()=>{
-const {base,simulate,beatSummary,monteCarlo,HG}=mod_model;
+const {base,simulate,beatSummary,monteCarlo,ventDraw,horizontalOpening,HG}=mod_model;
 const {courseDefaults,solveCourse,bmiResponse}=mod_course;
 function rk4Gap(r,expo){
  const s=r.s,m=r.m,H=m.height-m.distal,R=m.total,U=m.upstream,a=r.lim.closing-H,on=r.lim.opening-H;
@@ -2307,6 +2424,43 @@ function run(){
   const st={...B,asd:true,asdMode:'ideal',tissue:0,prox:8,open:5,splitClose:true,close0:4.999};
   check('ASD graph','Narrow DP hysteresis band (5.0/4.999) detected by the caption',+mod_asd.pressureSweep(st,simulate(st)).history,1,0);
  }
+ const mcBase={...B,open:10,prox:10.5},mcOpt={n:20000,sdICP:0,sdIAP:0,sdOpen:1,cvR:0,iapAuto:false};
+ check('Monte Carlo','Stated range 8–12 cmH₂O, uniform: P(flow > 0) vs (10.5 − 8)/4',monteCarlo({...mcBase,openLo:8,openHi:12},{...mcOpt,openMode:'uniform'}).pPos,.625,.015);
+ check('Monte Carlo','Zero-width range reproduces the single calculation (mL/min)',monteCarlo({...mcBase,openLo:10,openHi:10},{...mcOpt,openMode:'uniform'}).flow.med,simulate(mcBase).flow,1e-12);
+ // Two catheters in series (2.0). Reviewer's example: 15 cm × 1.4 mm + 90 cm × 1.1 mm at 0.7 mPa·s.
+ const twoCat={...B,ventLen:15,ventDia:1.4,len:90,dia:1.1,mu:.7,extra:0,prox:20};
+ const k2=128*7e-4/Math.PI/(6e7*98.0665);
+ check('Catheters','Two-catheter tube resistance = Σ 128μL/(πd⁴) (cmH₂O·min/mL)',simulate(twoCat).bare,k2*(.15/1.4e-3**4+.9/1.1e-3**4),1e-12);
+ const atEnd=simulate({...twoCat,asd:true,asdMode:'custom',asdR:0,position:100*15/105});
+ check('Catheters','ASD at the end of the ventricular catheter: upstream = ventricular resistance only',atEnd.upstream,k2*.15/1.4e-3**4,1e-12);
+ check('Catheters','Ventricular length 0 reproduces the single tube exactly (mL/min)',simulate({...twoCat,ventLen:0,len:105}).flow,simulate({...B,len:105,dia:1.1,mu:.7,extra:0,prox:20}).flow,0);
+ const vd={...twoCat,asd:true,asdMode:'custom',asdR:0,position:50,height:20,linked:false},moved=ventDraw(vd,20);
+ check('Monte Carlo','Ventricular length draw keeps a distal diaphragm’s distance from the junction (cm)',moved.position/100*(20+90)-20,.5*105-15,1e-9);
+ check('Monte Carlo','Ventricular SD 0 reproduces the result without it (mL/min)',monteCarlo(twoCat,{n:300,sdICP:1,sdIAP:1,sdOpen:1,cvR:10,sdVent:0}).flow.med,monteCarlo(twoCat,{n:300,sdICP:1,sdIAP:1,sdOpen:1,cvR:10}).flow.med,0);
+ // 2.0.1 review: sampled ventricular lengths can make the ASD segment infeasible.
+ const geo={...B,ventLen:15,ventDia:1.4,len:45,dia:1.1,angle:90,linked:false,height:50,asd:true,asdMode:'ideal',position:25,tissue:0,prox:-7,dist:10,open:5,device:'none',g0:0,g90:0},geoOpt={n:5000,sdICP:0,sdIAP:0,sdOpen:0,cvR:0,sdVent:3};
+ const geoRun=monteCarlo(geo,geoOpt);
+ check('Monte Carlo','Infeasible sampled geometry is counted and excluded (draws excluded of 5,000)',geoRun.infeasible.segment,989,0);
+ check('Monte Carlo','Feasible-only 97.5th percentile of flow (mL/min)',geoRun.flow.hi,3.1170,5e-4);
+ // Execution-based review of 2.0.2.
+ const lock={...B,prox:5,dist:0,open:5,asd:true,asdMode:'custom',asdClose:2,asdOpen:2+5e-11,asdR:.5,tissue:2,position:100,asdPrior:false,nativeOn:false,production:.33,compliance:1};
+ check('Threshold equality','Diaphragm gap below 1e-10 behaves as one threshold: ICP at 240 min (cmH₂O)',solveCourse(lock,240).last.p,solveCourse({...lock,asdOpen:2},240).last.p,1e-9);
+ const hz={n:4000,sdICP:0,sdIAP:0,sdOpen:2,cvR:0,openMode:'sd'};
+ check('Monte Carlo','Horizontal opening in G₀ or in the DP field gives the same median flow (mL/min)',monteCarlo({...B,angle:30,open:0,g0:5,g90:25},hz).flow.med,monteCarlo({...B,angle:30,open:5,g0:0,g90:20},hz).flow.med,1e-12);
+ check('Monte Carlo','No feasible draws gives an empty summary, not NaN',+(monteCarlo({...B,ventLen:5,ventDia:1.4,len:10,dia:1.1,angle:90,linked:false,height:55,prox:10,open:5},{n:200,sdICP:0,sdIAP:0,sdOpen:0,cvR:0,sdVent:2}).flow.med===null),1,0);
+ const tiny={...B,prox:9+1.2e-10,dist:0,open:5,asd:true,asdMode:'custom',asdClose:2,asdOpen:2+5e-11,asdR:0,position:0,tissue:2,asdPrior:false,nativeOn:true,sinus:0,rout:15,production:0,followICP:true};
+ check('Threshold equality','Diaphragm gap below 1e-10: simulator and time course agree at t = 0 (mL/min)',simulate(tiny).flow,solveCourse(tiny,1).start.flow,1e-12);
+ check('Monte Carlo','No gravitational unit: horizontal opening ignores G₀ (cmH₂O)',horizontalOpening({...B,device:'none',open:5,g0:10,g90:20}),5,0);
+ check('Monte Carlo','No feasible draws: net drive summary is empty, not 0',+(monteCarlo({...B,ventLen:5,ventDia:1.4,len:10,dia:1.1,angle:90,linked:false,height:55,prox:10,open:5},{n:100,sdICP:0,sdIAP:0,sdOpen:0,cvR:0,sdVent:2}).drive.med===null),1,0);
+ // Third review: stop at t = 0, and cycling versus a floor above the closing pressure.
+ const atFloor={...B,pvMode:'exponential',pvi:25,pref:5,followICP:false,initial:5.01+1e-12,open:5.01,dist:0,height:0,linked:false,nativeOn:false,production:0};
+ check('Time course','Start at the P₀ limit and a valve threshold: stops at t = 0 without error (min)',solveCourse(atFloor,10).end,0,0);
+ const floorFirst={...B,asd:true,asdMode:'custom',asdClose:2,asdOpen:4,asdR:0,position:0,open:5,dist:0,height:0,linked:false,tissue:4,nativeOn:false,production:.33,compliance:50,followICP:false,initial:15,asdPrior:true};
+ check('Equilibrium','Zero-resistance diaphragm reaching zero volume before its closing pressure: not “Cycling”',+(bmiResponse(floorFirst,null).status==='Depleted'),1,0);
+ check('Equilibrium','Same with exponential compliance: reports the P₀ limit',+(bmiResponse({...floorFirst,pvMode:'exponential',pvi:25,pref:12,compliance:1},null).status==='P₀ limit'),1,0);
+ const gav={...B,device:'ideal',angle:90,g0:0,g90:20,prox:20,dist:0,height:0,span:0,linked:false,open:0},gOpt={n:2000,sdICP:0,sdIAP:0,sdOpen:1,cvR:0,iapAuto:false};
+ check('Monte Carlo','DP 0 ± 1 SD with a 20 cmH₂O gravitational unit, ICP 20: P(flow > 0)',monteCarlo(gav,gOpt).pPos,0,0);
+ check('Monte Carlo','Range 0–4 as a 95% interval, same unit: P(flow > 0)',monteCarlo({...gav,open:2,openLo:0,openHi:4},{...gOpt,openMode:'normal95'}).pPos,0,0);
  const top=solveCourse({...B,pvMode:'exponential',pvi:5,shuntOn:false,nativeOn:false,followICP:false,initial:10},40);
  check('Time course','Upper simulation boundary: stop time 5·log₁₀(25)/0.33 (min)',top.end,5*Math.log10(25)/.33,1e-9);
  const fast=solveCourse({...B,pvMode:'exponential',pvi:2.1417,pref:-1.3727,followICP:false,initial:81.69,production:.998,sinus:4.07,rout:8.3676,len:10.348,dia:1.8058,open:6.463},30);
@@ -2413,7 +2567,7 @@ function summary(s){
   (s.offset>0?' anterior':s.offset<0?' posterior':' aligned')+
   (s.retro?', retromastoid, neck '+s.pillow+'/'+s.erectFlex+'° (supine/erect), current flexion '+neckAngle(s)+'°':', body fixed')+
   ', signed axis from vertical '+simulate(s).verticalAngle+'°')+
-  (s.pulse?', ICP wave '+s.pp+' cmH₂O peak to peak at '+s.bpm+' bpm, time '+s.time+' s':', cardiac pulse off')+', tube '+s.len+' cm × '+s.dia+
+  (s.pulse?', ICP wave '+s.pp+' cmH₂O peak to peak at '+s.bpm+' bpm, time '+s.time+' s':', cardiac pulse off')+(s.ventLen>0?', ventricular catheter '+s.ventLen+' cm × '+s.ventDia+' mm':'')+', '+(s.ventLen>0?'distal catheter ':'tube ')+s.len+' cm × '+s.dia+
   ' mm, μ '+s.mu+' mPa·s, extra R '+s.extra+' cmH₂O·min/mL, ASD '+(s.asd?(s.asdMode==='custom'?'custom O/C '+s.asdOpen+'/'+s.asdClose+' cmH₂O, R '+s.asdR+' cmH₂O·min/mL, prior '+(s.asdPrior?'open':'closed')+', ':'ideal ')+s.position+'% at '+s.tissue+' cmH₂O, '+(s.device==='none'?'DP → ASD':s.gravityAfter?'DP → ASD → G':'DP → G → ASD')+', drop '+(s.independentDrop?s.dropShare+'%':'linked'):'off');
 }
 
@@ -2999,7 +3153,7 @@ function buildReading(){
   <p>The cycle mean holds posture, strain, resistance and outlet pressure fixed for one beat. The solver splits the wave at valve opening, diaphragm closure and flow-limiting branch changes, then integrates each linear pressure–flow segment analytically. The mean can differ from flow evaluated at mean ICP. With zero upstream resistance, the ideal diaphragm can switch abruptly. A uniform time grid may miss part of a brief opening. The reported mean uses the switching times and does not depend on the plotted samples. Heart rate changes the period but cannot change the cycle mean at fixed amplitude in this rate-independent model. Hourly extrapolations are suppressed.</p>
   <h4>How much could inertia matter?</h4>
   <p>The <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6404934/" target="_blank" rel="noopener">Womersley number</a> compares oscillatory and viscous effects in a tube. A simple estimate treats the fluid as an accelerating column. For a fully developed parabolic profile at low frequency, the inertance is 4ρL/(3 × area), which is 4/3 of the plug-flow value ρL/area because the kinetic energy of a parabolic profile is concentrated near the axis. Dividing this by Poiseuille resistance gives a time scale τ. These are tube calculations only.</p>
-  <div class="math">ω = 2π × bpm / 60<br>α<sub>W</sub> = (d/2) √(ωρ/μ)<br>τ = ρd²/(24μ) · ωτ = α<sub>W</sub>²/6 &nbsp; (plug flow: ρd²/(32μ), α<sub>W</sub>²/8)</div>
+  <div class="math">ω = 2π × bpm / 60<br>α<sub>W</sub> = (d/2) √(ωρ/μ)<br>τ = ρd²/(24μ) · ωτ = α<sub>W</sub>²/6 &nbsp; (plug flow: ρd²/(32μ), α<sub>W</sub>²/8) — single bore<br>Two catheters: τ = (I<sub>v</sub> + I<sub>d</sub>)/(R<sub>v</sub> + R<sub>d</sub>), I = 4ρL/(3A); α<sub>W</sub> is reported for the narrower bore</div>
   <p>At 75 bpm, 1.20 mm and 0.70 mPa·s, α<sub>W</sub> ≈ 2.01, τ ≈ 86 ms and ωτ ≈ 0.67. At 2.00 mm, ωτ ≈ 1.87. A larger ratio suggests that a quasi-steady approximation may miss changes in amplitude and timing. A ratio of 0.67 does not mean a 67% reduction in flow. No inertial correction is applied.</p>
   <p>The quasi-steady assumption has a size. Treating the tube as a first-order system with time constant τ, a sinusoidal pressure would drive a flow attenuated by 1/√(1 + (ωτ)²) and delayed by arctan(ωτ). At ωτ ≈ 0.67 that is about 17% attenuation and 34° of phase lag (11% and 27° with plug-flow inertance). The exact Womersley solution for a rigid circular tube driven by a sinusoidal pressure gradient gives 17.8% and 33.5°, so the first-order estimate is close. The simulator itself still computes quasi-steady flow. Valve and catheter compliance, which the model omits, would usually add a slower response than the tube alone.</p>
   <p>Real ICP waveforms can have several peaks. This approximation omits the P1–P3 morphology, intracranial compliance, inertia, wave propagation, pressure feedback, distal pulsation and valve response time. It cannot predict the amount drained during a real cardiac cycle or Valsalva manoeuvre.</p>
@@ -3019,7 +3173,7 @@ function buildReading(){
   <p>Using the intraoperative estimate as the upper abdominal reference at every tilt is a modelling assumption. The study did not provide an upright equation or local pelvic pressures. In both methods, pelvic depth and strain are separate additions. Neither method predicts an individual pressure. At low BMI the linear fit can give negative gauge pressures. Treat these values as extrapolations.</p>
   <p><strong>Evidence for the slope.</strong> Böse et al. [11] found positive correlations between BMI and intraperitoneal pressure upright (r = 0.51) and supine (r = 0.65). These correlations support an association in both positions. They do not establish equal slopes or validate extrapolation to extreme BMI values. Disable it if the entered pressures already include body habitus. BMI does not directly set ICP.</p>
   <h3>Monte Carlo uncertainty</h3>
-  <p>Switch on <strong>Uncertainty</strong> beside the results to propagate input spreads through the model. Each draw adds normal shifts to mean ICP, outlet pressure and both valve thresholds, and multiplies tube and open-valve resistance by a mean-one log-normal factor. The panel reports the median, the 2.5th–97.5th percentile range, P(flow &gt; 0) and P(flow &gt; production). The random seed is fixed, so results are reproducible. This is forward (prior predictive) propagation. It is not a posterior from patient data and it ignores error in the model's own structure.</p>
+  <p>Switch on <strong>Uncertainty</strong> beside the results to propagate input spreads through the model. Each draw adds normal shifts to mean ICP and outlet pressure, shifts the valve's horizontal opening (DP plus any supine baseline G₀) and its closing pressure together (normal about the setting, or drawn from a stated range, uniformly or as a 95% interval; normal draws are truncated at zero and never reduce the angle-dependent gravitational increment), multiplies tube and open-valve resistance by a mean-one log-normal factor, and, with two catheters, draws the ventricular catheter length (diameter fixed) while keeping the valve and any downstream diaphragm in place. The panel reports the median, the 2.5th–97.5th percentile range, P(flow &gt; 0) and P(flow &gt; production). The random seed is fixed, so results are reproducible. This is forward (prior predictive) propagation. It is not a posterior from patient data and it ignores error in the model's own structure.</p>
   <div class="math">IAP spread at BMI x = s<sub>e</sub> √[1 + 1/n + (x − x̄)² / ((n − 1) s<sub>x</sub>²)] × 1.35951 cmH₂O/mmHg<br>s<sub>e</sub> = b s<sub>x</sub> √(1 − r²) / r × √[(n − 1)/(n − 2)] ≈ 2.47 mmHg</div>
   <p>The optional IAP spread reconstructs the scatter of individual patients about the Sahuquillo et al. [12] line from the published n = 60, BMI 28.1 ± 4.8 kg/m², slope b = 0.31 and r = 0.52. It gives about 3.4 cmH₂O at the mean BMI and assumes normal, constant-variance residuals. The abstract reports P = 0.018 for r = 0.52, whereas r = 0.52 with n = 60 corresponds to P ≈ 2 × 10⁻⁵. If the correlation was reported imprecisely, the reconstructed spread changes accordingly. Use a manual value if you prefer.</p>
   <p><strong>Valsalva.</strong> Set the full ICP and IAP rises independently. The slider applies the same fraction e to each, preserving their ratio. With strain off, e = 0. At fixed posture and cardiac phase, the inlet rise adds to the drive and the outlet rise subtracts from it.</p>
@@ -3038,7 +3192,8 @@ function buildReading(){
   <p>On sitting, intracranial pressure fell and abdominal pressure rose. Together the sitting pressures offset about <strong>67%</strong> of the hydrostatic head. The remaining 14.0 / 42.9 was about <strong>33%</strong>. This ratio compares pressures in one cohort. It gives no percentage reduction in flow.</p>
   <p class="note">The original bench mode holds proximal pressure fixed during a tilt sweep. VP mode varies resting ICP and, with a custom baseline, the upper IAP. Linking the outlet alone therefore cannot reproduce both measured changes. The simulator applies no 67% correction.</p>
   <h3>Hagen–Poiseuille resistance</h3>
-  <div class="math">R<sub>tube</sub> = 128 μL / (πd⁴) = 8 μL / (πr⁴)<br>R<sub>bare</sub> = R<sub>tube</sub> + R<sub>open valve</sub><br>R<sub>total</sub> = R<sub>bare</sub> + R<sub>ASD passage</sub></div>
+  <div class="math">R = 128 μL / (πd⁴) = 8 μL / (πr⁴) for each catheter<br>R<sub>tube</sub> = R<sub>ventricular</sub> + R<sub>distal</sub><br>R<sub>bare</sub> = R<sub>tube</sub> + R<sub>open valve</sub><br>R<sub>total</sub> = R<sub>bare</sub> + R<sub>ASD passage</sub></div>
+  <p><strong>Two catheters.</strong> The ventricular and distal (peritoneal) catheters are separate segments in series, each with its own length and internal diameter. Because resistance varies as L/d⁴, a short, wider ventricular catheter contributes little: with Bactiseal kit 82-3072 catheters (ventricular 14 cm × 1.4 mm, distal 120 cm × 1.0 mm; FDA GUDID, 510(k) K110751, registry protocol NCT04496414) it is about 3% of the tube resistance. These dimensions belong to that kit; other Bactiseal products, such as the Clear catheters, may have other bores. The ASD position is measured along the whole path, and the tube resistance upstream of the diaphragm is summed segment by segment, so a diaphragm at the end of the ventricular catheter sees only that catheter's small resistance, not a share in proportion to length. This matters whenever flow is limited by the diaphragm. Velocity and Reynolds number are reported in the narrower lumen, and the inertial time scale is τ = (I<sub>v</sub> + I<sub>d</sub>)/(R<sub>v</sub> + R<sub>d</sub>), with inertance I = 4ρL/(3A) per segment. A ventricular length of 0 gives a single uniform tube, as in earlier versions.</p>
   <p>Here μ is dynamic viscosity, L is total tube length, d is internal diameter and r is radius. At each sampled instant the flow is treated as fully developed, steady and laminar, with a Newtonian fluid and no slip at the wall [4, 5]. The default viscosity of 0.70 mPa·s is the low end of the range in Bloomfield et al. [5]. The open-valve resistance defaults to zero to isolate the tube. No brand-specific value is built in.</p>
   <p>Lengths and diameters are converted to metres, and viscosity to Pa·s. Divide the SI resistance in Pa·s/m³ by 60,000,000 × 98.0665 to obtain cmH₂O·min/mL. The pressure selector uses 1 mmHg ≈ 1.35951 cmH₂O and converts resistance as well as pressure. Switching units preserves the unrounded state.</p>
   <p><strong>Entering converted values.</strong> Base-unit entries preserve all stored digits. Select a converted pressure or resistance field to see its full value in mmHg. The input comparison and configuration CSV retain full numerical precision. If retyping a rounded pressure could change the flow state, the controls show the full value and a warning. For example, the upper proximal limit of 40 cmH₂O is approximately 29.422365 mmHg. Entering 29.42 keeps that value. Entering 29.43 applies the exact upper limit and shows a notice. This allowance extends only to the first hundredth beyond a converted endpoint. Larger errors restore the previous setting. Use the slider’s Home or End key to select an exact limit.</p>
@@ -3048,15 +3203,15 @@ function buildReading(){
   <h3>Optional anti-siphon device (ASD)</h3>
   <p><strong>Ideal diaphragm approximation.</strong> Pressure-sensitive diaphragms respond to local tissue pressure and can shield the upstream system from distal suction [6]. This simulator represents that behaviour using a pressure floor. We derived this simplifying rule for teaching. The published studies did not supply this equation or validate these numerical predictions.</p>
   <p><strong>Device order.</strong> Fixed DP and the added open resistance always precede the diaphragm. By default the gravitational unit also precedes it, so P<sub>up</sub> = fixed DP + G. With <strong>Gravity unit after ASD</strong>, P<sub>up</sub> = fixed DP. Both thresholds still oppose flow through the full shunt. The location of a component matters here because the diaphragm responds to a local pressure.</p>
-  <p><strong>Routing.</strong> The fraction f of tube length before the diaphragm sets its share of resistance. The fraction u of signed drop to the diaphragm equals f by default. Select <strong>Set vertical drop separately</strong> to vary u from 0 to 1. For example, spare tubing coiled downstream could make u greater than f. At a 50 cm drop, f = 20% and u = 35% give a 17.5 cm drop to the diaphragm, with 20% of tubing resistance upstream.</p>
+  <p><strong>Routing.</strong> For a single tube, the fraction f of tube length before the diaphragm sets its share of resistance. With two catheters, the upstream tube resistance at distance x along the path is R<sub>v</sub>(min(x, L<sub>v</sub>)) + R<sub>d</sub>(max(0, x − L<sub>v</sub>)), each part by Hagen–Poiseuille in its own bore; the open-valve resistance and any custom ASD inlet resistance are added, and the height to the diaphragm is set separately. The fraction u of signed drop to the diaphragm equals f by default. Select <strong>Set vertical drop separately</strong> to vary u from 0 to 1. For example, spare tubing coiled downstream could make u greater than f. At a 50 cm drop, f = 20% and u = 35% give a 17.5 cm drop to the diaphragm, with 20% of tubing resistance upstream.</p>
   <p>For linked geometry, u also specifies the fraction of straight-line distance to the diaphragm at every tilt. For manual height only vertical distances are known. The simulator flags a segment if it needs more tubing than assigned. This simplification omits paths that reverse the direction of the drop. External pressure stays fixed when the device moves.</p>
-  <div class="math">M = P<sub>proximal</sub> + ρguh − P<sub>up</sub> − P<sub>external</sub><br>R<sub>up</sub> = R<sub>open valve</sub> + f R<sub>tube</sub><br>Q = min(Q₀, max(0, M) / R<sub>up</sub>) &nbsp; for R<sub>up</sub> &gt; 0<br>When Q &gt; 0, ΔP<sub>ASD</sub> = ΔP<sub>net</sub> − Q R<sub>total</sub></div>
+  <div class="math">M = P<sub>proximal</sub> + ρguh − P<sub>up</sub> − P<sub>external</sub><br>R<sub>up</sub> = R<sub>open valve</sub> + R<sub>tube, upstream</sub><br>R<sub>tube, upstream</sub> = f R<sub>tube</sub> (one tube) or R<sub>v</sub>(min(x, L<sub>v</sub>)) + R<sub>d</sub>(max(0, x − L<sub>v</sub>)) (two catheters, x = distance along the path)<br>Q = min(Q₀, max(0, M) / R<sub>up</sub>) &nbsp; for R<sub>up</sub> &gt; 0<br>When Q &gt; 0, ΔP<sub>ASD</sub> = ΔP<sub>net</sub> − Q R<sub>total</sub></div>
   <p>M is the pressure margin at the diaphragm before any resistive losses. During forward flow its inlet must remain at or above the external pressure. At M ≤ 0 this idealisation closes. At zero upstream resistance and positive M the flow is Q₀. The ideal diaphragm has no passage resistance. The custom model adds a series resistance to the open resistance metric. When the diaphragm stops flow, any positive residual drive remains unallocated. The static drop across each closed element cannot be inferred from flow alone.</p>
   <p><strong>Inlet boundary.</strong> With position and extra resistance both zero, the model chooses closure at equality and unrestricted flow immediately above it. A gap separates those branches on a graph. A pressure within 10⁻¹⁰ cmH₂O of zero is treated as zero. Small edits, including typing a rounded converted value, can therefore change the state. This abrupt switch is an idealisation.</p>
   <h3>Custom diaphragm and hysteresis</h3>
   <p>Select <strong>Valves &amp; ASD</strong>, enable the anti-siphon device and choose <strong>Custom diaphragm</strong>. The opening and closing settings are intrinsic margins above the external pressure. They do not replace the differential-pressure valve. Opening at 4, closing at 2 cmH₂O and inlet resistance 0.50 cmH₂O·min/mL are illustrative inputs. No clinical or commercial settings are implied.</p>
   <p>The pressure switch uses the static margin M above. A closed diaphragm opens when M exceeds Oₐ. An open one closes when M is at or below Cₐ. For Cₐ &lt; M ≤ Oₐ the result depends on the prior state. Set both thresholds and passage resistance to zero to recover the ideal diaphragm. In a static calculation the checkbox sets the history for each point independently. The order of slider edits has no effect.</p>
-  <div class="math">0 ≤ Cₐ ≤ Oₐ, Rₐ ≥ 0<br>Rᵤ = R<sub>open valve</sub> + f R<sub>tube</sub> + Rₐ<br>Q<sub>passage</sub> = max(0, ΔP<sub>net</sub>) / (R<sub>bare</sub> + Rₐ)<br>Closed · Q = 0<br>Open · Q = min(Q<sub>passage</sub>, (M − Cₐ) / Rᵤ) for Rᵤ &gt; 0</div>
+  <div class="math">0 ≤ Cₐ ≤ Oₐ, Rₐ ≥ 0<br>Rᵤ = R<sub>open valve</sub> + R<sub>tube, upstream</sub> + Rₐ<br>Q<sub>passage</sub> = max(0, ΔP<sub>net</sub>) / (R<sub>bare</sub> + Rₐ)<br>Closed · Q = 0<br>Open · Q = min(Q<sub>passage</sub>, (M − Cₐ) / Rᵤ) for Rᵤ &gt; 0</div>
   <p>Rₐ is a linear inlet passage ahead of the diaphragm. The same passage belongs to the upstream segment and the complete shunt. Its pressure loss Q × Rₐ enters the full pressure balance once. At zero upstream resistance an open diaphragm passes Q<sub>passage</sub>. The floor Cₐ only limits local pressure. It is never subtracted again from the pressure across the entire shunt.</p>
   <p><strong>Reading the graph.</strong> The horizontal coordinate is the inlet (proximal) pressure, with posture and outlet fixed. This is a whole-shunt experiment, not a measurement across an isolated device. The solid curve starts with the DP valve and the diaphragm closed and follows rising pressure. The dashed curve starts with both open and follows falling pressure. Each point keeps both switch states left by the point before it, so the curves use the same thresholds as the main simulator: once the DP valve opens, its closing pressure applies, and the static margin at the diaphragm rises accordingly. The shaded interval shows where the diaphragm's state depends on history. Where the branches overlap, both directions produce the same flow. A jump at opening can occur. Flow can remain zero if the shunt has insufficient net drive. The dotted line shows the limit after the passage resistance alone. The readout gives the static margin for each branch. Open the <a href="#examples">worked examples</a> to load the pressure-history comparison.</p>
   <p>With pulses, each half of the sinusoid starts with the state left by the preceding half-cycle. If neither threshold is crossed, the checkbox supplies the state. Flow at mean pressure is the separate non-pulsatile snapshot. In the time course, switching uses the upstream valve’s conducting threshold and the solver tracks opening and closure events. Closing the upstream valve resets the custom relay. An ideal zero-resistance relay with a gap can cycle without reaching a steady equilibrium. The solver flags this limit.</p>
@@ -3080,6 +3235,14 @@ function buildReading(){
  <p><strong>1.9.5 corrections.</strong> The ASD graph caption also compares the rising and falling curves midway between neighbouring switching pressures, so a hysteresis band narrower than the plotting grid (for example DP opening 5.0 and closing 4.9 cmH₂O) is no longer reported as “Both pressure directions give the same flow”. The BMI equilibrium table keeps the column of a configuration without a usable result and shows its status (for example “Outside simulated range”), with the reason beneath. Self-tests now number 46.</p>
  <p><strong>1.9.6.</strong> When rounding would print two different switching pressures in the ASD caption as the same number (e.g. 5.000 and 4.999 cmH₂O as “5.00 and 5.00”), extra decimal places are shown until they differ.</p>
  <p><strong>1.9.7.</strong> The same adaptive precision now applies wherever the custom diaphragm's opening and closing pressures are printed together: the status line, the ASD graph caption and readout, and the explanation panel.</p>
+ <p><strong>1.9.8.</strong> Monte Carlo accepts a stated opening-pressure range for each configuration's DP valve, as some manufacturers specify. Draws are uniform across the range, or the range is treated as a 95% interval of a normal distribution. Results, the table and the export state which basis was used. Self-tests now number 48.</p>
+ <p><strong>1.9.9.</strong> Monte Carlo uncertainty now acts on the DP valve alone: a negative draw can no longer cancel part of a gravitational unit’s opening pressure, and normal draws of the DP opening pressure are truncated at zero. The export states which threshold settings were used, and the documentation explains that a manufacturer’s stated range does not fix the distribution. Very small, nearly equal pressures print with enough significant figures to differ. A new note explains how to represent ventricular and peritoneal catheters of different diameter as one tube. Self-tests now number 50.</p>
+ <p><strong>2.0: two catheters.</strong> The ventricular and distal (peritoneal) catheters now have their own lengths and internal diameters and are modelled in series. The app opens with Bactiseal catheters (ventricular 15 cm × 1.4 mm, peritoneal 120 cm × 1.0 mm; Integra FDA 510(k) K110751), and a button restores them. The tube resistance upstream of an anti-siphon device is summed segment by segment, so diaphragm-limited flow now depends correctly on where the device sits; with the device at the end of a 15 cm × 1.4 mm ventricular catheter feeding 90 cm × 1.1 mm tubing, flow was 2.4 times the single-tube estimate. A ventricular length of 0 reproduces the single uniform tube of earlier versions exactly; the scenarios and worked examples keep that setting, so their published values are unchanged. The Monte Carlo panel states that the 95% interval applies before truncation at zero, and spreads are shown and exported to six significant figures. Self-tests now number 53.</p>
+ <p><strong>2.0.1.</strong> Monte Carlo can vary the ventricular catheter length, which is usually an approximation (default SD 1 cm; its diameter is fixed). The valve and any diaphragm downstream keep their position relative to the junction and their height. Single-tube configurations are unaffected. Self-tests numbered 55.</p>
+ <p><strong>2.0.2.</strong> Monte Carlo counts draws whose sampled geometry fails the model’s own check (tubing too short for the vertical drop or for the segment to the diaphragm), by reason, and by default leaves them out, stating the number summarised; an option keeps them as an extrapolation. The Bactiseal preset is now tied to kit 82-3072 (ventricular 14 cm × 1.4 mm, distal 120 cm × 1.0 mm); 2.0 and 2.0.1 used a 15 cm ventricular length taken from a different product. The ASD explanation panels show the upstream tube resistance by segment, as the solver computes it, and the inertia formulas are qualified for two bores. Self-tests numbered 57.</p>
+ <p><strong>2.0.3.</strong> Corrections after an execution-based review by Google Antigravity. In the time course, a custom diaphragm whose opening and closing pressures differ by less than 10⁻¹⁰ cmH₂O is treated as a single threshold; previously it could lock closed and let ICP rise. Monte Carlo opening-pressure uncertainty now acts on the horizontal opening (DP setting plus any supine gravitational baseline G₀), so entering that opening in either field gives the same result. An asymptotic approach to P₀ is reported as “P₀ limit”; the ASD is reported closed whenever the DP valve is closed; empty Monte Carlo summaries export as blank cells; the hysteresis flag names a negative derived closing pressure; and outdated equations and text on upstream resistance, exponential integrals and catheter bores are corrected. Self-tests numbered 60.</p>
+ <p><strong>2.0.4.</strong> Second Antigravity review. The instantaneous simulator now also treats a diaphragm gap within 10⁻¹⁰ cmH₂O as a single threshold, so it agrees with the time course at the start. The horizontal opening ignores G₀ when no gravitational unit is fitted. Empty Monte Carlo net-drive summaries export as blank cells in both units, the ASD row is blank for a configuration without an ASD, and the range hint names the horizontal opening. Self-tests numbered 63.</p>
+ <p><strong>2.0.5.</strong> Third Antigravity review. A time course that stops at its first instant (for example, an exponential run starting at the P₀ limit at a coinciding valve threshold) now reports its starting state instead of failing. The equilibrium search no longer reports “Cycling” when a zero-resistance diaphragm would reach zero volume or the P₀ limit before its closing pressure; it reports the actual stop. Self-tests now number 66.</p>
  <p class="note">Every worked example from 1.8.1 gives the same result. The checks used for this release compare the analytic solvers with independent numerical integration and brute-force averaging.</p>
  </section>
  <section class="panel" id="selftests"><div class="row"><h2>${icon('flask')} Built-in self-tests</h2><button class="button small primary" id="runTests">Run self-tests</button></div>
@@ -3110,7 +3273,7 @@ function buildReading(){
  <p>P is mean ICP and V is the modelled cranial CSF volume. F is production in mL/min. The editable default of 0.33 mL/min corresponds to 19.8 mL/h [20]. C is the effective volume change per pressure unit. The starting 120 mL, C of 1 mL/cmH₂O, sinus pressure of 5 cmH₂O and native resistance of 15 cmH₂O·min/mL define an illustrative experiment. They are not reference values for an individual. The pressure and volume starting values alone cannot determine C. With a fixed C, changing the starting volume shifts the volume curve but does not alter the pressure trajectory before depletion.</p>
  <p>The model adapts [18, 19] by adding shunt flow and limiting native absorption to forward flow. <a href="https://icm-experimental.springeropen.com/counter/pdf/10.1186/s40635-022-00452-9.pdf#page=8" target="_blank" rel="noopener">Papaioannou et al. [19, p. 8, Eqs. 1–4]</a> describe storage, the Davson equilibrium, the pressure gradient for absorption and the relation between storage and pressure change. Here resistance has units of pressure × time / volume and compliance has units of volume / pressure. The original Marmarou analysis is nonlinear. Constant compliance, the default, approximates a small pressure range. Select <strong>Exponential (Marmarou)</strong> under Starting conditions to let compliance fall as pressure rises.</p>
  <div class="math">Exponential · P − P₀ = (P(0) − P₀) × 10<sup>ΔV/PVI</sup><br>C(P) = PVI / [ln 10 × (P − P₀)] = 0.4343 PVI / (P − P₀)<br>dP/dt = λ (P − P₀)(F − N − Q), λ = ln 10 / PVI</div>
- <p>Between valve and outflow transitions F − N − Q is affine in P. With constant compliance each segment has an exponential or linear solution. With exponential compliance the substitution w = 1/(P − P₀) makes the equation linear, so each segment again has a closed form and threshold times are exact. Absorbed and drained volumes on these segments use eight-point Gauss–Legendre quadrature of the closed-form pressure, checked by the volume residual. Equilibrium pressure is identical under both laws. The exponential run stops 0.01 cmH₂O above P₀, where compliance becomes unbounded. Neither law can determine a pressure at which ventricles collapse. Sampling and inspection do not determine the integration step. The calculation stops at zero volume and cannot model collapse. The constant-compliance warning appears when ICP moves more than 10 cmH₂O from its start. For a Marmarou system with P₀ = 0 starting at 10 cmH₂O, that range spans at least a twofold change in compliance, because C is proportional to 1/(P − P₀). Beyond it, the exponential option is the better description. Large or negative shifts may be mathematically possible and physiologically implausible.</p>
+ <p>Between valve and outflow transitions F − N − Q is affine in P. With constant compliance each segment has an exponential or linear solution. With exponential compliance the substitution w = 1/(P − P₀) makes the equation linear, so each segment again has a closed form and threshold times are exact. Absorbed and drained volumes on these segments use the closed-form integral of the flow, ln(1 + k·u₀·(eˣ − 1)/α)/(λk); eight-point Gauss–Legendre quadrature is used only very close to x = 0, where it is exact to rounding. Both are checked by the volume residual. Equilibrium pressure is identical under both laws. The exponential run stops 0.01 cmH₂O above P₀, where compliance becomes unbounded. Neither law can determine a pressure at which ventricles collapse. Sampling and inspection do not determine the integration step. The calculation stops at zero volume and cannot model collapse. The constant-compliance warning appears when ICP moves more than 10 cmH₂O from its start. For a Marmarou system with P₀ = 0 starting at 10 cmH₂O, that range spans at least a twofold change in compliance, because C is proportional to 1/(P − P₀). Beyond it, the exponential option is the better description. Large or negative shifts may be mathematically possible and physiologically implausible.</p>
  <h3>Dynamic ICP across BMI</h3>
  <p>Open <strong>Flow vs BMI</strong> and choose <strong>Dynamic ICP</strong>, or load <button class="textbtn" data-scenario="19">BMI with dynamic ICP</button>. Fixed ICP is the default. The two options share the BMI–IAP method and shunt geometry. The dynamic option uses the CSF balance equation above [18, 19] at each BMI. Each calculation starts independently with the initial pressure, volume and valve history set in <a href="#course">ICP &amp; volume</a>. BMI changes IAP alone. Any change in ICP follows from storage. This comparison describes separate hypothetical conditions and cannot predict a person's response to weight gain or loss.</p>
  <p><strong>At time</strong> shows the result 0–240 minutes after each run starts. The storage rate is production minus native absorption and shunt drainage. Positive storage raises ICP. <strong>Equilibrium</strong> follows threshold events to the limiting pressure where total outflow matches production. On a branch with total conductance G &gt; 0, the time constant is C/G and the limiting pressure is P + (F − N − Q)/G. The solver follows any intervening switches first. Compliance changes the response time and volume change. For a given final branch it does not set the balance pressure.</p>
@@ -3134,9 +3297,10 @@ function buildReading(){
  <p><strong>Reading a steep curve.</strong> The graph adds samples where a straight line would poorly approximate a bend. Select the exact input for a numerical result. In sweeps of either gravitational opening pressure, each CSV row checks whether its upright setting is below its supine setting. A new segment marks a discontinuous ideal ASD switch even if the jump is too small to see at the current scale.</p>
  <h3>Limits of interpretation</h3>
  <ul><li>In the instantaneous calculations, imposed pressures and an unlimited fluid supply omit CSF production, absorption, compliance, ventricular collapse and pressure feedback. The hourly figure is a unit conversion. It cannot estimate a patient’s hourly output.</li>
+ <li><strong>Catheters.</strong> Each catheter is an ideal uniform bore; slit or inlet-hole resistance, connectors, kinks and deposits are not modelled. Catheter dimensions vary with manufacturer and with trimming at surgery, so enter those implanted. To compare with earlier single-tube results, a two-catheter path has the same total resistance as one tube of effective length L<sub>perit</sub> + L<sub>vent</sub> × (d<sub>perit</sub> / d<sub>vent</sub>)⁴ at the distal diameter, but only the two-catheter model gives the correct resistance upstream of a diaphragm placed partway along the path. For new catheters of fixed dimensions, a smaller Monte Carlo resistance CV may be appropriate; the remaining spread then reflects valve resistance, deposits and trimming.</li>
  <li>The time course stops if ICP reaches 250 cmH₂O (or 50 cmH₂O above the starting value, if higher). This is a numerical simulation boundary, not a clinical threshold. An equilibrium beyond it is reported as outside the simulated range.</li>
  <li>In the instantaneous simulator the valve follows an ideal threshold law, with hysteresis only if separate closing pressures are set. It has no opening transient, frequency-dependent response, leak or flow-regulating bypass. Anti-siphon action is optional and idealised. Actual gravitational units depend on alignment and design [1, 2].</li>
- <li>One uniform tube omits side holes, connectors, bends, tissue compression, partial blockage, ageing, air bubbles and separate proximal and distal bores [1, 3]. The absolute vertical separation |h| cannot exceed the tube length L, whether the outlet is above or below the inlet. In linked mode the same tube must span the full upright distance at 90°. The warning can therefore appear at 0° even though the current vertical drop is zero.</li>
+ <li>Each catheter is a uniform tube: side holes, connectors, bends, tissue compression, partial blockage, ageing and air bubbles are omitted [1, 3]. The ventricular and distal catheters can have separate bores (two-catheter model); with a ventricular length of 0 the whole shunt is one uniform tube. The absolute vertical separation |h| cannot exceed the tube length L, whether the outlet is above or below the inlet. In linked mode the same tube must span the full upright distance at 90°. The warning can therefore appear at 0° even though the current vertical drop is zero.</li>
  <li>Re = ρvd/μ, using mean speed v = 4Q/(πd²) in SI units. A warning at Re ≥ 2,000 is a conservative prompt to check the laminar approximation, not a transition law. Fully developed flow may be absent even below this value.</li>
  <li><strong>Entrance and exit effects.</strong> For positive flow below that warning threshold the display estimates laminar entrance length as 0.05 Re d. <a href="https://doi.org/10.1017/jfm.2023.99" target="_blank" rel="noopener">Pomerenk et al. (2023)</a> use this empirical relation for a pipe flow profile reaching 99% of full development. This estimate depends on the inlet profile and development criterion and is less useful at very low Re or during pulsation. Example 3A gives v ≈ 0.578 m/s (57.8 cm/s), Re ≈ 991, an entrance length of about 5.94 cm and a dynamic pressure ρv²/2 ≈ 1.70 cmH₂O. The pressure scale alone cannot determine the energy loss. Fittings and inlet and outlet geometry matter. These estimates leave the flow law unchanged.</li>
  <li>In VP mode the single-point and sweep results impose ICP and IAP. Drainage does not feed back on ICP there. The time course and Dynamic ICP close that loop for a single cranial compartment.</li>
@@ -3153,7 +3317,7 @@ function buildReading(){
 return {buildReading};
 })();
 const mod_trends=(()=>{
-const {iapLabel,profile,base,display,distinct,release,geometryWarning}=mod_model;
+const {iapLabel,profile,base,display,distinct,release,geometryWarning,catheter}=mod_model;
 const {courseDefaults,courseBounds,solveCourse,resting,limits,setTotals,venousBoundary}=mod_course;
 const {termButton}=mod_terms;
 const {icon}=mod_icons;
@@ -3434,7 +3598,7 @@ function createTrends(host){
     if(r.s.g90<r.s.g0||r.lim.c90<r.lim.c0)warnings.push(label+'An inverse orientation response is hypothetical.');
     if(r.s.shuntOn&&r.s.asd&&r.m.upstream===0&&!r.boundary)warnings.push(label+'An ideal diaphragm at zero upstream resistance has a flow discontinuity.');
     if(z.valveAngle>180)warnings.push(label+'Beyond 180° zero additional gravity load is an extrapolation.');
-    if(r.samples.some(row=>row.flow*4*1000/(6e7*Math.PI*(r.s.dia/1000)*(r.s.mu/1000))>=2000))warnings.push(label+'Peak Reynolds number reaches 2,000. Laminar flow may fail.');
+    if(r.samples.some(row=>row.flow*4*1000/(6e7*Math.PI*(catheter(r.s).narrow/1000)*(r.s.mu/1000))>=2000))warnings.push(label+'Peak Reynolds number reaches 2,000. Laminar flow may fail.');
     if(!r.expo&&r.samples.some(row=>Math.abs(row.p-r.P0)>10))warnings.push(label+'Large pressure excursion. Constant compliance is a local approximation. Consider the exponential model under Starting conditions.');
    }catch(e){problems.push(letters[i]+' · '+e.message)}
   }
@@ -3906,7 +4070,7 @@ function mountASD(download){
   }else{
    const p=v=>display(v/k);
    // Two different pressures must not print as the same number: add decimals until they differ.
-   const pair=(a,b)=>{let x=p(a),y=p(b);for(let d=3;x===y&&Math.abs(a-b)>1e-9&&d<=8;d++){x=(a/k).toFixed(d);y=(b/k).toFixed(d)}return x+' and '+y};
+   const pair=(a,b)=>distinct(a/k,b/k).join(' and ');
    const sw=ctx.sweep,hist=sw.history;
    const [po,pc]=distinct(m.opening/k,m.closing/k);
    el('GraphText').textContent='Diaphragm opening '+po+' · closing '+pc+' '+unit+' above external pressure. '+
@@ -3973,7 +4137,7 @@ const mod_app=(()=>{
 const {mountASD}=mod_asd;
 const {definition,termButton}=mod_terms;
 const {mountBench}=mod_devices;
-const {distinct,monteCarlo,iapPredictiveSD,iapPostures,usesRegression,iapLabel,devices,controlRangeFor,profile,configure,permittedAxis,activation,HG,cases,fields,parameters,vpFields,vpActive,motionFields,motionActive,beatSummary,flowScales,simulate,plots,display,flags,geometryWarning,release,inputRange,inputValue,inputText,roundingRisk}=mod_model;
+const {distinct,openRange,horizontalOpening,startCase,bactiseal,monteCarlo,iapPredictiveSD,iapPostures,usesRegression,iapLabel,devices,controlRangeFor,profile,configure,permittedAxis,activation,HG,cases,fields,parameters,vpFields,vpActive,motionFields,motionActive,beatSummary,flowScales,simulate,plots,display,flags,geometryWarning,release,inputRange,inputValue,inputText,roundingRisk}=mod_model;
 const {courseDefaults,limits,bmiResponse}=mod_course;
 const {createTrends}=mod_trends;
 const {ris,refs}=mod_references;
@@ -3984,7 +4148,7 @@ const {run:runSelfTests}=mod_selftest;
 const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s));
 const letter=i=>i?'B':'A';
 const cloneCase=i=>cases[i].states.map(s=>({...courseDefaults,...s}));
-let states=cloneCase(0),active=0,plot=0,visible=[true,true],unit='cmH₂O',factor=1;
+let states=cloneCase(startCase),active=0,plot=0,visible=[true,true],unit='cmH₂O',factor=1;
 const fmt=display;
 const signedTerm=(x,d=2)=>x<0?'('+fmt(x,d)+')':fmt(x,d);
 const clean=x=>Number(x.toFixed(8));
@@ -4050,7 +4214,7 @@ for(const [container,keys] of Object.entries({
  pulseFields:['pp','bpm','time'],neckFields:['pillow','erectFlex'],
  refGeometry:['refSpan'],pelvicGeometry:['depth0','depth90','transmission'],vpICP:['icp0','icp90'],vpIAPFields:['iap0','iap90'],
  bodyMass:['bmi'],rises:['icpRise','iapRise','effort'],tilt:['angle'],heightSettings:['span','height'],fixed:['open'],valve:['g0','g90'],axis:['offset'],outletEnd:['dist90'],
- asdParams:['asdOpen','asdClose','asdR'],placement:['position'],dropFields:['dropShare'],external:['tissue'],pressures:['prox','dist'],tubing:['len','dia','mu'],valveR:['extra']
+ asdParams:['asdOpen','asdClose','asdR'],placement:['position'],dropFields:['dropShare'],external:['tissue'],pressures:['prox','dist'],tubing:['ventLen','ventDia','len','dia','mu'],valveR:['extra']
 }))get(container).innerHTML=keys.map(k=>fieldHTML(field(k))).join('');
 for(const id of ['in-offset','sl-offset']){
  const el=get(id);
@@ -4107,29 +4271,50 @@ $('#asdMode').onchange=e=>study(e.target.value,e.target.value==='bench');
 $('#asdPrior').onchange=e=>{states[active].asdPrior=e.target.checked;render()};
 $('#valvePrior').onchange=e=>{states[active].priorOpen=e.target.checked;render()};
 // Monte Carlo settings apply to both configurations. Stored in cmH2O.
-const mc={on:false,n:1000,sdICP:2,sdIAP:3.4,iapAuto:true,sdOpen:1,cvR:20};
-const mcFields=[['mcICP','sdICP',true],['mcIAP','sdIAP',true],['mcOpen','sdOpen',true],['mcCV','cvR',false]];
+const mc={on:false,n:1000,sdICP:2,sdIAP:3.4,iapAuto:true,sdOpen:1,cvR:20,openMode:'sd',sdVent:1,includeInfeasible:false};
+const mcFields=[['mcICP','sdICP',true],['mcIAP','sdIAP',true],['mcOpen','sdOpen',true],['mcCV','cvR',false],['mcVent','sdVent',false]];
 let mcTimer;
 function mcSync(){
- $('#mcOn').checked=mc.on;$('#mcBody').hidden=!mc.on;$('#mcAuto').checked=mc.iapAuto;$('#mcN').value=String(mc.n);
- for(const [id,key,pressure] of mcFields)if(document.activeElement!==get(id))get(id).value=String(+(mc[key]/(pressure?factor:1)).toFixed(4));
+ $('#mcOn').checked=mc.on;$('#mcBody').hidden=!mc.on;$('#mcAuto').checked=mc.iapAuto;$('#mcInfeasible').checked=mc.includeInfeasible;$('#mcN').value=String(mc.n);
+ for(const [id,key,pressure] of mcFields)if(document.activeElement!==get(id))get(id).value=String(Number((mc[key]/(pressure?factor:1)).toPrecision(6)));
  all('.mcU').forEach(el=>el.textContent=unit);
+ // The stated range belongs to each configuration's valve; show the active one.
+ const ranged=mc.openMode!=='sd',s=states[active],r=openRange(s),L=letter(active);
+ $('#mcOpenMode').value=mc.openMode;$('#mcOpenSD').hidden=ranged;
+ all('.mcRange').forEach(el=>el.hidden=!ranged);
+ $('#mcLoName').textContent='Lowest opening · '+L;$('#mcHiName').textContent='Highest opening · '+L;
+ for(const [id,v] of [['mcLo',r.lo],['mcHi',r.hi]])if(document.activeElement!==get(id))get(id).value=String(Number((v/factor).toPrecision(6)));
+ if(ranged){
+  const out=states.map((z,i)=>{const q=openRange(z);return horizontalOpening(z)<q.lo-1e-9||horizontalOpening(z)>q.hi+1e-9?letter(i)+'’s horizontal opening ('+fmt(horizontalOpening(z)/factor)+' '+unit+') lies outside its range. ':''}).join('');
+  $('#mcRangeHint').textContent='Each configuration has its own range: select A or B to edit it'+(r.set?'':'; '+L+' uses its setting ± 1 cmH₂O until you enter one')+'. The range is for the valve’s horizontal (supine) opening pressure: the DP setting plus any supine baseline G₀ of a generic gravitational unit. The angle-dependent gravitational increment is added after the draw and never reduced by it. For a range in mmH₂O, divide by 10 for cmH₂O. With the 95% option the interval applies before truncation at zero, so a range starting near zero holds slightly more than 95% of draws. The single calculation elsewhere in the app still uses the horizontal opening as set (DP + G₀). '+out;
+ }
  clearTimeout(mcTimer);
  if(mc.on)mcTimer=setTimeout(mcCompute,120);
 }
 function mcCompute(){
  if(!mc.on)return;
  const pct=x=>x===null?'—':(100*x).toFixed(1)+'%';
- const cell=(st,k)=>'<b>'+fmt(st.med/k)+'</b><br><small>'+fmt(st.lo/k)+' to '+fmt(st.hi/k)+'</small>';
+ const cell=(st,k)=>st.med===null?'—':'<b>'+fmt(st.med/k)+'</b><br><small>'+fmt(st.lo/k)+' to '+fmt(st.hi/k)+'</small>';
+ // Which draws the summary rests on, and why any were left out.
+ const usedText=r=>{
+  const b=r.infeasible;
+  if(!b.any)return r.n.toLocaleString('en-GB')+' (all feasible)';
+  const why=[b.span?b.span+' span':'',b.segment?b.segment+' ASD segment':'',b.height?b.height+' height':''].filter(Boolean).join(', ');
+  return r.included?r.n.toLocaleString('en-GB')+' incl. '+b.any+' infeasible ('+why+') · extrapolation':
+   !r.used?'No feasible draws ('+why+')':r.used.toLocaleString('en-GB')+' of '+r.n.toLocaleString('en-GB')+' · '+b.any+' infeasible excluded ('+why+')';
+ };
  try{
   const res=states.map(s=>monteCarlo(s,mc));
   const pulse=states.some(s=>s.pulse);
   const rowsHTML=[
    ['Flow'+(pulse?' (cycle mean where pulsed)':''),'mL/min',res.map(r=>cell(r.flow,1))],
    ['Net drive'+(pulse?' (instantaneous, at the set time)':''),unit,res.map(r=>cell(r.drive,factor))],
+   ['Draws summarised','',res.map(usedText)],
    ['P(flow > 0)','',res.map(r=>pct(r.pPos))],
    ['P(flow > CSF production)','',res.map(r=>pct(r.pOver))],
-   ['Outlet / IAP SD used',unit,res.map(r=>fmt(r.sdIAP/factor)+(r.auto?' · Sahuquillo':''))]
+   ['Outlet / IAP SD used',unit,res.map(r=>fmt(r.sdIAP/factor)+(r.auto?' · Sahuquillo':''))],
+   ['Ventricular length drawn','cm',res.map((r,i)=>states[i].ventLen>0?states[i].ventLen+(r.vent?' ± '+fmt(r.sdVent)+' SD':' (fixed)'):'single tube')],
+   ['Horizontal opening drawn',unit,res.map((r,i)=>r.openMode==='sd'?fmt(horizontalOpening(states[i])/factor)+' ± '+fmt(mc.sdOpen/factor)+' SD':distinct(r.range.lo/factor,r.range.hi/factor,fmt).join(' to ')+(r.openMode==='uniform'?' · uniform':' · 95% interval before truncation at 0'))]
   ].map(([name,u,c])=>'<tr><td>'+name+(u?' <span>'+u+'</span>':'')+'</td>'+c.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('');
   $('#mcOut').innerHTML='<table><thead><tr><th scope="col">'+res[0].n+' draws · median, 95% range</th><th scope="col"><b class="dot a"></b>A</th><th scope="col"><b class="dot b"></b>B</th></tr></thead><tbody>'+rowsHTML+'</tbody></table>';
   mc.last=res;
@@ -4137,15 +4322,30 @@ function mcCompute(){
 }
 $('#mcOn').onchange=e=>{mc.on=e.target.checked;mcSync()};
 $('#mcAuto').onchange=e=>{mc.iapAuto=e.target.checked;mcSync()};
+$('#mcInfeasible').onchange=e=>{mc.includeInfeasible=e.target.checked;mcSync()};
 $('#mcN').onchange=e=>{mc.n=+e.target.value;mcSync()};
+$('#mcOpenMode').onchange=e=>{mc.openMode=e.target.value;mcSync()};
+for(const [id,key] of [['mcLo','openLo'],['mcHi','openHi']]){
+ get(id).onchange=e=>{
+  const x=e.target.valueAsNumber*factor,s=states[active],r=openRange(s);
+  if(!Number.isFinite(x)||x<0||x>100){toast('Enter an opening pressure from 0 to '+fmt(100/factor)+' '+unit+'.');return mcSync()}
+  // Either bound may be entered first: one that passes the other moves it too.
+  let lo=key==='openLo'?x:r.lo,hi=key==='openHi'?x:r.hi;
+  if(lo>hi){if(key==='openLo')hi=lo;else lo=hi;toast((key==='openLo'?'Highest':'Lowest')+' opening moved to '+fmt(x/factor)+' '+unit+' to keep the range valid.')}
+  snapshot();s.openLo=lo;s.openHi=hi;mcSync();
+ };
+ get(id).onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+}
 for(const [id,key,pressure] of mcFields){
  get(id).onchange=e=>{
   const x=e.target.valueAsNumber;
-  if(!Number.isFinite(x)||x<0||x>(pressure?100:300)){toast('Enter a spread from 0 to '+(pressure?'100 '+unit:'300%')+'.');return mcSync()}
+  const cap=pressure?100:key==='sdVent'?20:300;
+  if(!Number.isFinite(x)||x<0||x>cap){toast('Enter a spread from 0 to '+(pressure?'100 '+unit:key==='sdVent'?'20 cm':'300%')+'.');return mcSync()}
   mc[key]=pressure?x*factor:x;mcSync();
  };
  get(id).onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 }
+$('#bactiseal').onclick=()=>{snapshot();Object.assign(states[active],bactiseal);render();toast(letter(active)+' · Bactiseal kit 82-3072: ventricular 14 cm × 1.4 mm, distal 120 cm × 1.0 mm. Other Bactiseal products differ (e.g. Clear catheters); enter their dimensions directly. Trim lengths to match the implant. <button id="undo">Undo</button>',6000)};
 $('#proGAV').onclick=()=>{snapshot();states[active].extra=.53*HG;render();toast(letter(active)+' · Open-valve resistance 0.53 mmHg·min/mL (proGAV valve alone, Allin et al. [2]). <button id="undo">Undo</button>',6000)};
 $('#asdEdit').onclick=()=>{
  benchASD=false;pane('devices');render();
@@ -4493,7 +4693,7 @@ function rows(){
  ['Upstream threshold at ASD',unit,'beforeASD',factor],['Vertical drop to ASD','cm','drop',1],['Static margin at ASD',unit,'margin',factor],
  ...(states.some(s=>s.asd&&s.asdMode==='custom')?[
   ['Open passage flow','mL/min','series',1],['ASD regulating head',unit,'available',factor],
-  ['ASD passage loss',unit,'passageLoss',factor],['ASD gate open','1 = yes','gateOpen',1]
+  ['ASD passage loss',unit,'passageLoss',factor],['ASD gate open','1 = yes','asdOpenNow',1]
  ]:[]),
  ['Flowing pressure loss at ASD',unit,'asdLoss',factor],
  ['Unallocated static pressure',unit,'unallocated',factor],
@@ -4504,7 +4704,7 @@ function rows(){
  ['Approx. laminar entrance length','cm','entryLength',1],
  ...(states.some(s=>s.vp)?[['Straight-line VP distance','cm','tipSpan',1]]:[]),
  ...(beats?[['Womersley number','','womersley',1],['Inertial time scale','ms','inertiaMs',1],['Inertial ratio ωτ','','inertiaRatio',1]]:[])
- ].map(([label,units,key,k])=>[label,units,...vals.map((v,i)=>(v[key]===undefined||(states[i].device==='none'&&['flexion','valveAngle','verticalAngle'].includes(key))||(key==='hour'&&(v.strain>0||states[i].pulse))||(!states[i].asd&&['distance','beforeASD','drop','margin','available','gateOpen','passageLoss'].includes(key))||(key==='asdLoss'&&(!states[i].asd||!v.flow)))?null:v[key]/k)]);
+ ].map(([label,units,key,k])=>[label,units,...vals.map((v,i)=>(v[key]===undefined||(states[i].device==='none'&&['flexion','valveAngle','verticalAngle'].includes(key))||(key==='hour'&&(v.strain>0||states[i].pulse))||(!states[i].asd&&['distance','beforeASD','drop','margin','available','gateOpen','asdOpenNow','passageLoss'].includes(key))||(key==='asdLoss'&&(!states[i].asd||!v.flow)))?null:v[key]/k)]);
  return {input,output}
 }
 function dataTable(data,inputs=false){
@@ -4722,19 +4922,24 @@ $('#showMath').onclick=()=>{
  const asdMath=!s.asd?'':m.custom?(
   '<h3>Custom diaphragm</h3><p>Opening '+distinct(m.opening/factor,m.closing/factor,fmt).join(' and closing ')+' '+unit+' above tissue pressure. The prior state was '+(m.prior?'open':'closed')+'.</p>'+
   '<div class="math">M = '+p(m.proximal)+' + ('+p(m.drop)+') − '+p(m.beforeASD)+' − ('+p(s.tissue)+') = '+p(m.margin)+' '+unit+
-  '<br>M − closing = '+p(m.available)+' '+unit+'<br>Rᵤ = '+n(s.extra/factor)+' + '+s.position/100+' × '+n(m.tube/factor)+' + '+n(m.intrinsic/factor)+' = '+n(m.upstream/factor)+' '+resUnit()+
+  '<br>M − closing = '+p(m.available)+' '+unit+'<br>Rᵤ = '+n(s.extra/factor)+' + '+upTubeText(s,m,n)+' + '+n(m.intrinsic/factor)+' = '+n(m.upstream/factor)+' '+resUnit()+
   '<br>Open passage = '+n(m.series)+' mL/min</div><p>'+
   (m.net<=0?'No forward drive.':!m.gateOpen?'Closed. The static margin has not cleared the applicable threshold.':m.upstream?'The smaller of the open passage flow and (M − closing) / Rᵤ = '+n(m.available/m.upstream)+' mL/min sets flow.':'Zero upstream resistance. The open passage sets the flow.')+
-  '</p><p>ASD passage loss '+p(m.passageLoss)+' '+unit+'. '+(m.flow?'Additional diaphragm loss '+p(m.asdLoss)+' '+unit+'.':'At zero flow the pressure split is unknown.')+'</p>'):('<h3>Diaphragm limit</h3><p>At '+fmt(s.position)+'% of the tubing, the projected drop is '+fmt(m.drop)+' cm. The upstream threshold includes '+(s.device==='none'||s.gravityAfter?'fixed DP only':'fixed DP and gravity')+'. The static margin is</p><div class="math">M = '+p(m.proximal)+' + ('+p(m.drop)+') − '+p(m.beforeASD)+' − ('+p(s.tissue)+') = '+p(m.margin)+' '+unit+'<br>R<sub>up</sub> = '+n(s.extra/factor)+' + '+n(s.position/100)+' × '+n(m.tube/factor)+' = '+n(m.upstream/factor)+' '+resUnit()+'</div><p>'+(m.net<=0?'There is no net forward drive. The local diaphragm margin cannot create flow.':m.margin<=0?'The static margin is zero or negative. This ideal diaphragm closes.':m.upstream===0?'The margin is positive and upstream resistance is zero. Flow is unrestricted.':!Number.isFinite(m.margin/m.upstream)?'The diaphragm cap exceeds unrestricted flow.':'The smaller of the unrestricted flow and M / R<sub>up</sub> = '+n(m.margin/m.upstream)+' mL/min sets the flow.')+'</p><p>'+(m.unallocated?'Unallocated static pressure = '+p(m.unallocated)+' '+unit+'. The model cannot localise the drop at zero flow.':m.flow?'Flowing pressure loss at ASD = '+p(m.asdLoss)+' '+unit+'.':'No flowing ASD loss is defined.')+'</p>');
+  '</p><p>ASD passage loss '+p(m.passageLoss)+' '+unit+'. '+(m.flow?'Additional diaphragm loss '+p(m.asdLoss)+' '+unit+'.':'At zero flow the pressure split is unknown.')+'</p>'):('<h3>Diaphragm limit</h3><p>At '+fmt(s.position)+'% of the tubing, the projected drop is '+fmt(m.drop)+' cm. The upstream threshold includes '+(s.device==='none'||s.gravityAfter?'fixed DP only':'fixed DP and gravity')+'. The static margin is</p><div class="math">M = '+p(m.proximal)+' + ('+p(m.drop)+') − '+p(m.beforeASD)+' − ('+p(s.tissue)+') = '+p(m.margin)+' '+unit+'<br>R<sub>up</sub> = '+n(s.extra/factor)+' + '+upTubeText(s,m,n)+' = '+n(m.upstream/factor)+' '+resUnit()+'</div><p>'+(m.net<=0?'There is no net forward drive. The local diaphragm margin cannot create flow.':m.margin<=0?'The static margin is zero or negative. This ideal diaphragm closes.':m.upstream===0?'The margin is positive and upstream resistance is zero. Flow is unrestricted.':!Number.isFinite(m.margin/m.upstream)?'The diaphragm cap exceeds unrestricted flow.':'The smaller of the unrestricted flow and M / R<sub>up</sub> = '+n(m.margin/m.upstream)+' mL/min sets the flow.')+'</p><p>'+(m.unallocated?'Unallocated static pressure = '+p(m.unallocated)+' '+unit+'. The model cannot localise the drop at zero flow.':m.flow?'Flowing pressure loss at ASD = '+p(m.asdLoss)+' '+unit+'.':'No flowing ASD loss is defined.')+'</p>');
  show('Calculation · Configuration '+letter(active),
  '<h3>Posture and opening pressure</h3><div class="math">h = '+(s.vp?fmt(m.baseHeight)+' + ('+fmt(m.siteDrop)+')':s.linked?s.span+' × sin('+s.angle+'°)':'manual')+' = '+fmt(m.height)+' cm<br>'+(s.device==='none'?'No gravitational device<br>G = 0 '+unit+'<br>Opening = fixed DP = '+p(s.open)+' '+unit:'Valve axis α = '+fmt(s.angle,2)+'° + '+signedTerm(s.offset)+'° + '+fmt(m.flexion)+'° neck = '+fmt(m.valveAngle)+'°<br>Signed tilt from vertical = α − 90° = '+fmt(m.verticalAngle)+'°<br>'+profile(s).name+(profile(s).spring?' · estimated spring response<br>G = max(0, '+p(s.g90)+' − '+p(40)+' × (1 − '+n(m.projection)+')) = '+p(m.gravity)+' '+unit+'<br>':'<br>G = '+p(s.g0)+' + ('+p(s.g90)+' − '+p(s.g0)+') × '+n(m.weight)+' = '+p(m.gravity)+' '+unit+'<br>')+'Combined = '+p(s.open)+' + '+p(m.gravity)+' = '+p(m.threshold)+' '+unit)+'</div>'+
  (s.vp?'<h3>VP boundary pressures</h3><p>'+iapLabel(s)+' · '+(usesRegression(s)?'Upper IAP = 0.31 × '+s.bmi+' − 5.5 = '+fmt(m.restUpper/HG)+' mmHg [12]. Only resting ICP interpolates with tilt.':'Resting endpoints interpolate with sin θ.')+' Values below in '+unit+'.</p><div class="math">ICP = resting '+p(m.restICP)+' + strain '+p(m.strainICP)+' = '+p(m.meanICP)+'<br>Tip IAP = upper reference '+p(m.refIAP)+(s.bmiOn&&!usesRegression(s)?' + BMI ('+p(m.bmiDelta)+')':'')+' + depth ('+p(m.siteDelta)+') + strain '+p(m.strainIAP)+' = '+p(m.distal)+'</div>':
  '<h3>Outlet pressure</h3><div class="math">'+(s.distLinked?p(s.dist)+' + ('+p(s.dist90)+' − '+signedTerm(s.dist/factor)+') × sin('+s.angle+'°) = ':'Fixed at ')+p(m.distal)+' '+unit+'</div>')+
  (s.pulse?'<h3>Cardiac variation</h3><div class="math">ICP = '+p(m.meanICP)+' + ('+p(s.pp/2)+') sin(2π × '+s.bpm+' × '+s.time+' / 60) = '+p(m.proximal)+' '+unit+'</div><p>Mean flow over one beat is '+fmt(beatSummary(s).flowMean)+' mL/min. The pressure balance below is for the selected instant.</p>':'')+
  '<h3>Driving pressure before ASD</h3><p>Apply the vertical head once. Subtract the outlet pressure and the active valve threshold'+(m.hysteresis?(m.valveOpen?': the valve is open, so its closing threshold applies':': the valve is closed, so its opening threshold applies'):', here fixed DP plus gravity')+'.</p><div class="math">'+p(m.proximal)+' + ('+p(m.height)+') − ('+p(m.distal)+') − '+(m.hysteresis&&m.valveOpen?p(m.activeThreshold)+' (closing)':p(s.open)+' − '+p(m.gravity))+' = <b>'+p(m.net)+' '+unit+'</b></div>'+
- '<h3>Resistance in series</h3><p>Convert the inputs to metres and Pa·s before applying the Hagen–Poiseuille equation.</p><div class="math">R<sub>tube</sub> = 128 × '+n(s.mu/1000)+' × '+n(s.len/100)+' / (π × '+n(s.dia/1000)+'⁴)<br>= '+(m.tube*98.0665*6e7).toExponential(5)+' Pa·s/m³<br>= '+n(m.tube/factor)+' '+resUnit()+'<br>R<sub>total</sub> = '+n(m.tube/factor)+' + '+n(s.extra/factor)+(m.custom?' + '+n(m.intrinsic/factor)+' (ASD)':'')+' = <b>'+n(m.total/factor)+' '+resUnit()+'</b></div>'+
+ '<h3>Resistance in series</h3><p>Convert the inputs to metres and Pa·s before applying the Hagen–Poiseuille equation.</p><div class="math">'+(s.ventLen>0?'R<sub>ventricular</sub> = 128 × '+n(s.mu/1000)+' × '+n(s.ventLen/100)+' / (π × '+n(s.ventDia/1000)+'⁴) = '+n(m.tubeVent/factor)+' '+resUnit()+'<br>R<sub>distal</sub> = 128 × '+n(s.mu/1000)+' × '+n(s.len/100)+' / (π × '+n(s.dia/1000)+'⁴) = '+n(m.tubeDistal/factor)+' '+resUnit()+'<br>R<sub>tube</sub> = R<sub>ventricular</sub> + R<sub>distal</sub><br>':'R<sub>tube</sub> = 128 × '+n(s.mu/1000)+' × '+n(s.len/100)+' / (π × '+n(s.dia/1000)+'⁴)<br>')+'= '+(m.tube*98.0665*6e7).toExponential(5)+' Pa·s/m³<br>= '+n(m.tube/factor)+' '+resUnit()+'<br>R<sub>total</sub> = '+n(m.tube/factor)+' + '+n(s.extra/factor)+(m.custom?' + '+n(m.intrinsic/factor)+' (ASD)':'')+' = <b>'+n(m.total/factor)+' '+resUnit()+'</b></div>'+
  '<h3>Flow without ASD</h3><div class="math">Q₀ = max(0, '+n(m.net/factor)+') / '+n(m.bare/factor)+' = '+n(m.free)+' mL/min</div>'+asdMath+'<div class="math">Q = <b>'+n(m.flow)+' mL/min</b>'+(s.pulse||m.strain>0?' · snapshot':' ≈ '+fmt(m.hour,1)+' mL/h')+'</div><p>The catheter pressure loss Q × R<sub>tube</sub> is '+p(m.tubeLoss)+' '+unit+'. '+(m.net<=0?'The ideal valve blocks reverse flow.':'The additional resistive loss through the valve is '+p(m.valveLoss)+' '+unit+'.')+'</p>'+scales+'<p class="note">Displayed values are rounded. Hourly equivalents require constant pressures and are omitted during strain or pulsation.</p><a href="#evidence">View model assumptions</a>');
 };
+// Upstream tube resistance as computed: the length fraction for one tube, or the
+// ventricular and distal segments up to the diaphragm for two catheters.
+function upTubeText(s,m,n){
+ return s.ventLen>0?'('+n(m.upVent/factor)+' ventricular + '+n(m.upDistal/factor)+' distal)':s.position/100+' × '+n(m.tube/factor);
+}
 function closeMenus(){all('.menu').forEach(m=>m.hidden=true);all('[data-menu]').forEach(b=>b.setAttribute('aria-expanded',false))}
 function route(){
  if(location.hash==='#asd-profiles')benchASD=true;
@@ -4794,15 +4999,20 @@ function exportData(which){
  let rowsOut=which==='curves'?curveRows():[['Quantity','Unit','A','B'],['ASD model','',...states.map(s=>s.asd?s.asdMode:'off')],['Gravity profile','',...states.map(s=>profile(s).name)],['IAP method','',...states.map(iapLabel)],['Angular law','',...states.map(s=>s.device==='none'?'No gravitational loading':profile(s).spring?'Estimated opposing spring':'Ideal sine projection')],['Rating reference','mL/h',...states.map(s=>profile(s).ref??'')],...input,...output,
  ['Geometry valid','',...states.map(s=>simulate(s).impossible?'No':'Yes')],
  ['Model flags','',...states.map(s=>flags(s,simulate(s)).join(' | '))],
- ...(mc.on&&mc.last?[
-  ['Monte Carlo draws','',mc.last[0].n,mc.last[1].n],
+ // An empty Monte Carlo summary stays empty in every unit (null, not 0).
+ ...((per=>mc.on&&mc.last?[
   ['MC flow median','mL/min',...mc.last.map(r=>r.flow.med)],['MC flow 2.5th percentile','mL/min',...mc.last.map(r=>r.flow.lo)],['MC flow 97.5th percentile','mL/min',...mc.last.map(r=>r.flow.hi)],
   ...[['MC net drive basis','',...states.map(s=>s.pulse?'instantaneous at the set time (flow is a beat mean)':'instantaneous')]],
-  ['MC net drive median',unit,...mc.last.map(r=>r.drive.med/factor)],['MC net drive 2.5th percentile',unit,...mc.last.map(r=>r.drive.lo/factor)],['MC net drive 97.5th percentile',unit,...mc.last.map(r=>r.drive.hi/factor)],
+  ['MC net drive median',unit,...mc.last.map(r=>per(r.drive.med))],['MC net drive 2.5th percentile',unit,...mc.last.map(r=>per(r.drive.lo))],['MC net drive 97.5th percentile',unit,...mc.last.map(r=>per(r.drive.hi))],
   ['MC flow basis','',...states.map(s=>s.pulse?'cycle-mean flow':'instantaneous flow')],['MC seed','',20261214,20261214],
+  ['MC ventricular length drawn','cm',...mc.last.map((r,i)=>states[i].ventLen>0?states[i].ventLen+(r.vent?' ± SD '+r.sdVent+' (normal, within 0–40 cm)':' (fixed)'):'single tube')],
+  ['MC horizontal opening drawn',unit,...mc.last.map((r,i)=>(r.openMode==='sd'?'horizontal opening '+horizontalOpening(states[i])/factor+' ± SD '+mc.sdOpen/factor+' (normal':r.range.lo/factor+' to '+r.range.hi/factor+(r.openMode==='uniform'?' (uniform':' (95% interval, normal'))+(r.openMode==='uniform'?')':', truncated at 0)'))],
+  ['MC draws',''  ,...mc.last.map(r=>r.n)],['MC draws summarised','',...mc.last.map(r=>r.included?r.n:r.used)],
+  ['MC infeasible geometry draws (any / span / ASD segment / height)','',...mc.last.map(r=>[r.infeasible.any,r.infeasible.span,r.infeasible.segment,r.infeasible.height].join(' / '))],
+  ['MC infeasible draws rule','',...mc.last.map(r=>r.included?'included (extrapolation)':'excluded: summary conditional on feasible sampled geometry')],
   ['MC P(flow > 0)','',...mc.last.map(r=>r.pPos)],['MC P(flow > production)','',...mc.last.map(r=>r.pOver)],
-  ['MC spreads (ICP, outlet, threshold SD in cmH2O; resistance CV %)','',...mc.last.map(r=>[mc.sdICP,r.sdIAP,mc.sdOpen,mc.cvR].map(v=>+v.toFixed(4)).join(' / '))]
- ]:[]),
+  ['MC spreads (ICP, outlet, threshold SD in cmH2O; resistance CV %)','',...mc.last.map(r=>[mc.sdICP,r.sdIAP,mc.openMode==='sd'?mc.sdOpen:null,mc.cvR].map(v=>v===null?'threshold SD not used (stated range)':Number(v.toPrecision(6))).join(' / '))]
+ ]:[])(x=>x===null?null:x/factor)),
  ['Release','',release,release],
  ['Use','Idealised quasi-steady educational model only','','']];
  if(!rowsOut)return toast('Open the simulator with the graph visible before exporting.');
@@ -4852,7 +5062,7 @@ document.addEventListener('click',e=>{
   visible[i]=!visible[i];chart();return
  }
  if(el.id==='duplicate'){snapshot();states[1-active]={...states[active]};visible=[true,true];render();return toast('Copied '+letter(active)+' to '+letter(1-active)+'. <button id="undo">Undo</button>')}
- if(el.id==='reset'){benchASD=false;snapshot();states[active]=cloneCase(0)[active];render();return toast('Configuration '+letter(active)+' reset. <button id="undo">Undo</button>')}
+ if(el.id==='reset'){benchASD=false;snapshot();states[active]=cloneCase(startCase)[active];render();return toast('Configuration '+letter(active)+' reset. <button id="undo">Undo</button>')}
  if(el.id==='undo'){states=undo;$('#toast').hidden=true;render();return}
  if(el.id==='expand')expand();
  if(el.id==='runTests'){
