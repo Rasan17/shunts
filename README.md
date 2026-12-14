@@ -1,14 +1,26 @@
-# ShuntLab 1.7.1
+# ShuntLab 1.8.1
 
-An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrodynamics, developed with **Dr Ganesalingam Narenthiran* MB ChB FEBNS FRCS(SN)* · [g_narenthiran@hotmail.com](mailto:g_narenthiran@hotmail.com) · 13 December 2026
+An interactive educational simulator for cerebrospinal fluid (CSF) shunt hydrodynamics, developed with **Dr Ganesalingam Narenthiran MB ChB FEBNS FRCS(SN)** · [g_narenthiran@hotmail.com](mailto:g_narenthiran@hotmail.com) · 13 December 2026
 
 [Open the simulator](https://rasan17.github.io/shunts/) · [Alternate site](https://csf-shunt-lab.valiantolm8.chatgpt.site) · [Standalone HTML](ShuntLab-Offline.html) · [Zotero bibliography](CSF-Shunt-Hydrodynamics.ris)
 
 ## Run the model
 
-For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, 28 simulator graphs, two time-course charts, 23 worked examples, four device comparison views and 22 journal references. No installation or internet connection is required.
+For offline use, download the raw **ShuntLab-Offline.html** file and open it in your browser. It includes the calculations, 28 simulator plots, a dedicated ASD pressure–flow graph, two time-course charts, a diaphragm hysteresis example, four device comparison views and 22 journal references. No installation or internet connection is required.
 
 Choose **Load scenario → Flat vs upright** to see how a 50 cm vertical drop and a 20 cmH₂O gravitational threshold change the driving pressure. Edit configurations A and B independently. Select a graph axis to vary one parameter while the others stay fixed. The markers indicate the values selected in the controls. Export the results and curve data as CSV or the chart as SVG.
+
+## Version 1.8.1 · 14 December 2026
+
+[Inspect ASD hysteresis](https://csf-shunt-lab.valiantolm8.chatgpt.site/#asd) · [Compare published ASD data](https://csf-shunt-lab.valiantolm8.chatgpt.site/#asd-profiles)
+
+Enable **Anti-siphon device** under **Valves & ASD**. The idealised diaphragm retains the original behaviour. Custom permits separate opening and closing margins above tissue pressure, a linear inlet resistance, and a prior state for snapshot calculations. External pressure, tube position and vertical drop remain independent inputs. Load **ASD hysteresis** for two identical assemblies with different histories. Inspect the graph using its slider or click a pressure and export that view as CSV or SVG.
+
+For the custom relay, write Oₐ and Cₐ for its opening and closing settings. At static margin M ≤ Cₐ it closes, at M > Oₐ it opens, and between the two it retains its prior state. Add the inlet passage resistance Rₐ to both the local path resistance and the total path resistance. At positive flow the local limit is (M − Cₐ) / (Rᵤ + Rₐ), omitted for a zero denominator. The overall limit is the available net pressure divided by (R + Rₐ). Use the smaller value when open, otherwise zero. These are separate constraints on one flow. Without the ASD, Q₀ excludes Rₐ. The pulse uses the periodic state and the time course follows switch events at fixed posture. These are educational assumptions with no fitted device constants.
+
+**Commercial profiles** displays the Delta Chamber, Integra Anti-Siphon Device and SiphonGuard observations from [Freimann et al. (2014)](https://doi.org/10.1007/s00701-014-2201-y). The inflow pressure was 10 cmH₂O. Only the two published conditions at 0 and −20 cmH₂O siphoning pressure are represented. The reported ± terms are retained. These data cannot identify a continuous curve, diaphragm thresholds or a hysteresis loop. Viewing them does not change A or B.
+
+The independent SI audit checks 390,042 inputs, including 30,000 custom diaphragm cases. Numerical consistency does not establish clinical or device validity.
 
 ## Version 1.7.1
 
@@ -223,6 +235,7 @@ node --test model.test.js
 | --- | --- |
 | [model.js](model.js) | Equations, unit conversions, controls, scenarios and graph definitions |
 | [course.js](course.js) and [trends.js](trends.js) | CSF balance, valve events, comparison charts and time series CSV |
+| [asd.js](asd.js) | Pressure sweeps, commercial bench data and dedicated ASD exports |
 | [app.js](app.js) and [plot.js](plot.js) | Interactive controls, comparison curves and exports |
 | [reading.js](reading.js) and [references.js](references.js) | Worked examples, assumptions, evidence and RIS records |
 | [bundle.mjs](bundle.mjs) | Generates the offline HTML and bibliography |

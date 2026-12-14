@@ -78,14 +78,18 @@ function integrate(input,duration,compact){
  // With gravity downstream, assign the opening–closing gap first to DP,
  // then to gravity. The two component gaps cannot be inferred from totals.
  const upstreamClosing=s.asd&&s.gravityAfter?Math.max(0,Math.min(s.open,lim.closing-m.gravity)):lim.closing;
- const a=lim.closing-H,b=upstreamClosing+s.tissue-m.drop,on=lim.opening-H;
+ const a=lim.closing-H,b=upstreamClosing+s.tissue+m.closing-m.drop,on=lim.opening-H;
+ // In the time course the custom diaphragm has a separate pressure relay.
+ // Its thresholds reference the open DP branch. An upstream closure resets it.
+ const relay=m.custom&&m.opening>m.closing;
+ const trigger=b+(m.opening-m.closing);
  const floor=P0-V0/C;
  const cross=R>U?b+(b-a)*U/(R-U):Infinity;
  const knots=[floor];
  if(s.shuntOn){
   knots.push(a,on);
   if(s.asd){
-   knots.push(b);
+   knots.push(b);if(relay)knots.push(trigger);
    if(U>0&&cross>Math.max(a,b)&&Number.isFinite(cross))knots.push(cross);
   }
  }
@@ -97,9 +101,11 @@ function integrate(input,duration,compact){
  // At opening equality, a previously closed valve requires a rising
  // closed-branch pressure. The event loop below also handles t = 0.
  let open=s.shuntOn&&(p>on||(hysteresis&&p>a&&s.priorOpen));
+ let gate=!relay||(open&&(p>trigger||(s.asdPrior&&p>b)));
+ const statusFor=(isOpen,latched,sliding)=>!s.shuntOn?'Off':sliding?'ASD balance':!isOpen?'Closed':relay&&!latched?'ASD closed':'Open';
  const absorption=x=>s.nativeOn?Math.max(0,x-sinus)/s.rout:0;
- const through=(x,isOpen)=>{
-  if(!isOpen||x<=a||(s.asd&&x<=b))return 0;
+ const through=(x,isOpen,latched=gate)=>{
+  if(!isOpen||!latched||x<=a||(s.asd&&x<=b))return 0;
   const free=(x-a)/R;
   return s.asd&&U>0?Math.min(free,(x-b)/U):free;
  };
@@ -129,10 +135,23 @@ function integrate(input,duration,compact){
   }else if(open&&p===a&&diff<=0){
    open=false;events.push({t,kind:'Closed',p});q=0;diff=F-n;
   }
+  if(relay){
+   if(!open||p<=b){
+    if(gate)events.push({t,kind:'ASD closed',p});
+    gate=false;
+   }else if(!gate&&(p>trigger||p===trigger&&diff>=tolerance)){
+    gate=true;events.push({t,kind:'ASD opened',p});
+   }
+   q=through(p,open);diff=F-n-q;
+   // Zero inlet resistance can give repeated instantaneous switching.
+   // A single static equilibrium then has no physical meaning.
+   if(gate&&U===0&&p>=b&&b>a&&F-absorption(b)<(b-a)/R&&F>absorption(trigger)&&limit)
+    return result(null,null,null,'Cycling','No steady equilibrium at this ideal switching boundary. Add inlet resistance or select At time.');
+  }
   // A singular ideal ASD has a jump from zero to free flow. Do not
   // integrate through a discontinuity with opposed one-sided velocities.
   let sliding=false;
-  if(open&&s.asd&&U===0&&p===b&&diff>0){
+  if(open&&gate&&s.asd&&U===0&&p===b&&diff>0){
    const right=Math.max(0,(p-a)/R);
    if(diff<=right){sliding=true;boundary=true;q=diff;diff=0}
    else{q=right;diff-=right}
@@ -142,7 +161,7 @@ function integrate(input,duration,compact){
   const probe=next===undefined?p+direction:(next+p)/2;
   const gn=s.nativeOn&&probe>sinus?1/s.rout:0;
   let gq=0;
-  if(open&&probe>a&&(!s.asd||probe>b)){
+  if(open&&gate&&probe>a&&(!s.asd||probe>b)){
    const cap=s.asd&&U>0&&(probe-b)*R<(probe-a)*U;
    gq=cap?1/U:1/R;
   }
@@ -155,7 +174,7 @@ function integrate(input,duration,compact){
     // Test the flux on the approached side at the event itself. Subtraction
     // in k*lin can otherwise turn an asymptotic approach into a false opening
     // when starting just below a native equilibrium at the opening threshold.
-    const qEdge=direction<0&&open&&s.asd&&U===0&&next===b?Math.max(0,(next-a)/R):through(next,open);
+    const qEdge=direction<0&&open&&gate&&s.asd&&U===0&&next===b?Math.max(0,(next-a)/R):through(next,open);
     const nEdge=absorption(next),edge=F-nEdge-qEdge;
     const roundoff=32*Number.EPSILON*Math.max(F,nEdge,qEdge);
     if(direction*edge>roundoff){
@@ -172,14 +191,14 @@ function integrate(input,duration,compact){
    if(eq<=floor)return result(null,null,null,'Depleted','Zero CSF volume reached before a usable equilibrium.');
    const native=absorption(eq);
    // Use the approached branch at the one-sided, singular ASD limit.
-   const flow=sliding?q:open&&s.asd&&U===0&&eq===b&&direction<0?Math.max(0,(eq-a)/R):through(eq,open);
-   const status=!s.shuntOn?'Off':sliding?'ASD balance':open?'Open':'Closed';
+   const flow=sliding?q:open&&gate&&s.asd&&U===0&&eq===b&&direction<0?Math.max(0,(eq-a)/R):through(eq,open);
+   const status=statusFor(open,gate,sliding);
    return result(eq,flow,native,status);
   }
   const rem=duration-t,atKnot=hit<=rem;
   const dt=atKnot?hit:rem,end=atKnot?nextTime(t,dt,duration):duration;
   if(!(end>t)&&!atKnot)throw Error('Integration made no progress.');
-  const seg={start:t,end,p,open,n,q,gn,gq,rate,k,absorbed,shunted,sliding};
+  const seg={start:t,end,p,open,gate,n,q,gn,gq,rate,k,absorbed,shunted,sliding};
   const last=stateIn(seg,dt);
   p=atKnot?next:last.p;
   if(!Number.isFinite(p+last.absorbed+last.shunted))throw Error('Non-finite integration result.');
@@ -189,8 +208,10 @@ function integrate(input,duration,compact){
   if(p===floor){stopped='The model reached zero CSF volume.';break}
   if(s.shuntOn&&direction>0&&!open&&p===on){open=true;events.push({t,kind:'Opened',p})}
   if(direction<0&&open&&p===a){open=false;events.push({t,kind:'Closed',p})}
+  if(relay&&direction<0&&gate&&(!open||p===b)){gate=false;events.push({t,kind:'ASD closed',p})}
+  if(relay&&direction>0&&open&&!gate&&p>=trigger){gate=true;events.push({t,kind:'ASD opened',p})}
  }
- if(!stopped&&t<duration)throw Error('Too many valve events. Shorten the interval or check the inputs.');
+ if(!stopped&&t<duration)throw Error('Too many valve events. Shorten the interval or check the inlet resistance.');
  function nextTime(time,delta,limit){return Math.min(limit,time+delta)}
  function stateIn(z,h){
   const x=z.k*h;
@@ -208,12 +229,12 @@ function integrate(input,duration,compact){
   const u=Math.max(0,Math.min(time,t));
   const seg=segments.find(z=>u<z.end)||segments.at(-1);
   const v=u===t?{p,absorbed,shunted}:stateIn(seg,u-seg.start);
-  const isOpen=u===t?open:seg.open;
+  const isOpen=u===t?open:seg.open,latched=u===t?gate:seg.gate;
   const volume=Math.max(0,V0+C*(v.p-P0));
   const residual=F*u-v.absorbed-v.shunted-(volume-V0);
   return {t:u,p:v.p,volume,produced:F*u,absorbed:v.absorbed,shunted:v.shunted,residual,
-   flow:seg.sliding?seg.q:through(v.p,isOpen),native:absorption(v.p),
-   status:!s.shuntOn?'Off':seg.sliding?'ASD balance':isOpen?'Open':'Closed'};
+   flow:seg.sliding?seg.q:through(v.p,isOpen,latched),native:absorption(v.p),
+   status:statusFor(isOpen,latched,seg.sliding)};
  }
  if(compact){
   if(stopped&&(limit||t<=target))return result(null,null,null,'Depleted',stopped);

@@ -66,16 +66,32 @@ def solve(s):
     available=up+downstream
     free=max(0,up+head-end)/(r+rv)
     wall=s['tissue']*pa
+    custom=s['asd'] and s.get('asdMode')=='custom'
+    switch=hold=0
+    if custom:
+        rv+=s['asdR']*pa*60*1e6
+        prior=s['asdPrior']
+        # Track the last extreme visited on a periodic beat. At an
+        # excursion outside the band the stored history is superseded.
+        if s.get('pulse') and s['pp']>0:
+            centre=(available+head*v-wall)/pa-ripple
+            a=s['pp']/2
+            rising=math.cos(math.tau*s['time']/(60/s['bpm']))>=0
+            for peak in ([centre+a,centre-a] if rising else [centre-a,centre+a]):
+                if peak>s['asdOpen']:prior=True
+                if peak<=s['asdClose']:prior=False
+        hold=pa*s['asdClose']
+        switch=hold if prior else pa*s['asdOpen']
     # A flow is feasible iff pressure just before the diaphragm can supply
     # both the downstream fluid and (when enabled) the external reference.
     low=0.0
     high=0.01 # m^3/s, far above all in-range flows
-    if not (s['asd'] and available+v*head<=wall+1e-11):
+    if not (s['asd'] and available+v*head<=wall+switch+1e-11):
         for _ in range(75):
             q=(low+high)/2
             pin=available+head*v-q*(r*f+rv)
             pout=end+downstream-head*(1-v)+q*r*(1-f)
-            if pin>=pout and (not s['asd'] or pin>=wall): low=q
+            if pin>=pout and (not s['asd'] or pin>=wall+hold): low=q
             else: high=q
     speed=low/(math.pi*radius**2)
     return dict(flow=low*6e7,hour=low*3.6e9,free=free*6e7,tube=r/(6e7*pa),
@@ -103,7 +119,7 @@ def batch(states):
             maxerr[k]=max(maxerr.get(k,0),e)
             if not math.isclose(v,m[k],rel_tol=1e-10,abs_tol=1e-8):
                 fail.append((n,k,m[k],v,s))
-        err=abs(max(0,m['net'])-m['tubeLoss']-m['valveLoss']-m['asdLoss']-m['unallocated'])
+        err=abs(max(0,m['net'])-m['tubeLoss']-m['valveLoss']-m['passageLoss']-m['asdLoss']-m['unallocated'])
         budget=max(err,budget)
         assert 0<=m['flow']<=m['free']+1e-9
         if m['net']<=0:key='closed by drive'
@@ -169,6 +185,15 @@ for k in range(50):
 # stale numerical orientation inputs in the requests to test isolation.
 for k in range(10):
     batch([dict(motionstate(k*1000+i), device='none') for i in range(1000)])
+# A separate custom sample preserves the earlier random sequence.
+def customstate(i):
+    v=motionstate(i)
+    o=gen.uniform(0,15)
+    v.update(asd=True,asdMode='custom',asdOpen=o,asdClose=gen.uniform(0,o) if i%4 else o,
+             asdPrior=bool(i&2),asdR=gen.uniform(0,5) if i%3 else 0)
+    return v
+for k in range(30):
+    batch([customstate(k*1000+i) for i in range(1000)])
 # Default upright example, gravity accessory zeroed, independent of trial generator
 edge={**base,'angle':90,'g90':0,'position':0,'asd':True}
 probes={

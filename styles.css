@@ -564,3 +564,52 @@ button.term-info:hover,button.term-info:focus-visible,.vp-graphs button.term-inf
 #comparisonNames,#table td,#inputsTable td,#studyRows th{overflow-wrap:anywhere}
 @media(max-width:1060px){.metric-head{gap:.28rem}.term span{overflow-wrap:anywhere}}
 @media(max-width:600px){.posturePanel span{overflow-wrap:anywhere}.metric-head{overflow-wrap:anywhere}.tc-plot h2{font-size:1rem}.vp-numbers>div{overflow-wrap:anywhere}}
+
+/* Local diaphragm model and the independent bench comparison. */
+.asd-study{padding:1.15rem 1.3rem;min-width:0;scroll-margin-top:1rem}
+.asd-study .row{flex-wrap:wrap;gap:.5rem}
+.asd-study h2{font-size:1.15rem}
+.asd-study .actions{gap:.4rem;flex-wrap:wrap}
+.asd-label{display:block;margin-top:.7rem;font-size:.9rem;font-weight:650}
+.asd-select{margin:.36rem 0;max-width:100%}
+.asd-select select{width:100%;font-size:.9rem;background:white;min-width:0;min-height:2.5rem;padding-left:.65rem;border-radius:8px}
+#asdControls .button{margin:.5rem 0;color:#046b70}
+#customASD{border-block:1px solid #dae6eb;margin:.62rem 0;padding-bottom:.6rem}
+#customASD .checkline{margin-top:.6rem}
+.asd-study .hint,#asdModeHint,#asdGap,#asdIntro{font-size:.875rem;line-height:1.5}
+.asd-tabs{display:flex;gap:.25rem;background:#edf3f7;padding:.27rem;border-radius:10px;margin:.88rem 0;flex-wrap:wrap}
+.asd-tabs button{padding:.54rem .74rem;border-radius:7px;flex:auto;font-size:.9rem;color:#405671;font-weight:600}
+.asd-tabs button[aria-pressed=true]{background:white;color:#006665;box-shadow:0 1px 4px #27486426}
+.asd-tabs button:hover{color:#006665}
+.asd-caption{margin:.65rem 0;color:#23475d;font-size:.96rem}
+.asd-keys{display:flex;flex-wrap:wrap;gap:.45rem 1.2rem;margin:.7rem 0;font-size:.875rem;color:#344a64}
+.asd-keys span:before{display:inline-block;content:"";width:1.7rem;border-top:3px solid #007d7b;vertical-align:middle;margin-right:.45rem}
+.asd-keys span:nth-child(2):before{border-top:3px dashed #7641bb}
+.asd-keys span:nth-child(3):before{border-top:3px dotted #667c94}
+#asdPlotFrame{margin:.8rem 0;min-width:0}
+#asdPlot{display:block;width:100%;overflow:visible;cursor:crosshair}
+#asdInspect{border-radius:10px;background:#f4f8fb;padding:.55rem .85rem .85rem;font-size:.875rem}
+#asdInspect .range{margin:.1rem 0 .55rem}
+#asdValues{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.44rem;color:#405571;font-size:.875rem;overflow-wrap:anywhere}
+#asdValues b{display:block;color:#14354a;font-size:1rem;margin:.22rem 0}
+#asdValues div:nth-child(2) b{color:#006764}
+#asdValues div:nth-child(3) b{color:#63359b}
+#asdData table{margin:.8rem 0 0;font-size:.9rem;width:100%;font-variant-numeric:tabular-nums}
+#asdData th,#asdData td{padding:.55rem;text-align:right;border-bottom:1px solid #dce5ed}
+#asdData th:first-child{text-align:left}
+#asdData .selected{background:#f1f8fa}
+#asdData td{white-space:nowrap}
+.asd-source{font-size:.94rem;margin:.76rem 0 .4rem;line-height:1.45;color:#263f58}
+#asdCaution a{font-weight:600}
+#asdBenchOpts .asd-select{max-width:28rem}
+@media(max-width:660px){
+ .asd-study{padding:.85rem}
+ .asd-study h2{font-size:1rem}
+ .asd-tabs button{padding:.5rem .32rem;font-size:.875rem}
+ #asdData th,#asdData td{padding:.36rem .18rem;font-size:.875rem}
+ #asdValues{grid-template-columns:1fr 1fr}
+ #asdValues div:first-child{grid-column:1/-1}
+ #asdValues div:first-child b{display:inline-block;margin:0 .35rem}
+ #asdValues b{font-size:.92rem}
+ #asdStudy .actions{display:flex}
+}

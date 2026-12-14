@@ -7,9 +7,9 @@
 <title>CSF shunt hydrodynamics · ShuntLab</title>
 <meta name="DC.date" content="2026-12-13">
 <meta name="DC.contributor" content="Dr Ganesalingam Narenthiran">
-<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=1.7.1">
-<script type="importmap">{"imports":{"./model.js":"./model.js?v=1.7.1","./icons.js":"./icons.js?v=1.7.1","./terms.js":"./terms.js?v=1.7.1","./references.js":"./references.js?v=1.7.1","./course.js":"./course.js?v=1.7.1","./plot.js":"./plot.js?v=1.7.1","./reading.js":"./reading.js?v=1.7.1","./trends.js":"./trends.js?v=1.7.1","./devices.js":"./devices.js?v=1.7.1"}}</script>
-<script type="module" src="app.js?v=1.7.1"></script>
+<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=1.8.1">
+<script type="importmap">{"imports":{"./model.js":"./model.js?v=1.8.1","./icons.js":"./icons.js?v=1.8.1","./terms.js":"./terms.js?v=1.8.1","./references.js":"./references.js?v=1.8.1","./plot.js":"./plot.js?v=1.8.1","./reading.js":"./reading.js?v=1.8.1","./course.js":"./course.js?v=1.8.1","./trends.js":"./trends.js?v=1.8.1","./devices.js":"./devices.js?v=1.8.1","./asd.js":"./asd.js?v=1.8.1"}}</script>
+<script type="module" src="app.js?v=1.8.1"></script>
 </head>
 <body>
 <header class="mast"><div class="wrap top">
@@ -28,7 +28,7 @@
   <div><h1>CSF shunt hydrodynamics</h1><p>Educational model developed with <strong class="contributor">Dr Ganesalingam Narenthiran</strong></p>
    <div class="credit-details">
     <a href="mailto:g_narenthiran@hotmail.com"><i data-icon="mail"></i>g_narenthiran@hotmail.com</a>
-    <time datetime="2026-12-13"><i data-icon="calendar"></i>Released 13 December 2026</time>
+    <time datetime="2026-12-13"><i data-icon="calendar"></i>First released 13 December 2026</time>
    </div>
   </div>
   <div class="actions">
@@ -37,7 +37,7 @@
     <div class="menu" id="scenarios" hidden></div></div>
    <div class="pop"><button class="button" data-menu="exports" aria-expanded="false"><i data-icon="export"></i>Export<i data-icon="chev"></i></button>
     <div class="menu" id="exports" hidden>
-     <a class="offline" href="ShuntLab-Offline.html?v=1.7.1" download="ShuntLab-Offline.html">Offline simulator <small>HTML</small></a>
+     <a class="offline" href="ShuntLab-Offline.html?v=1.8.1" download="ShuntLab-Offline.html">Offline simulator <small>HTML</small></a>
      <button data-export="results">Instantaneous results &amp; settings <small>CSV</small></button>
      <button data-export="curves">Curve data <small>CSV</small></button>
      <button data-export="figure">Chart image <small>SVG</small></button>
@@ -187,8 +187,19 @@
     </div>
     <div class="group">
      <label class="asdTitle"><strong>Anti-siphon device</strong><input type="checkbox" role="switch" id="asd"><span aria-hidden="true"></span></label>
-     <p class="hint">Ideal diaphragm. Fixed DP and added resistance always precede it.</p>
+     <p class="hint" id="asdIntro">The diaphragm responds to pressure relative to surrounding tissue.</p>
+     <button class="textbtn" data-asd-view="bench" id="browseASD">Commercial ASD profiles</button>
      <div id="asdControls" hidden>
+      <label for="asdMode" class="asd-label">ASD model</label>
+      <div class="unitbox asd-select"><select id="asdMode"><option value="ideal">Idealised diaphragm</option><option value="custom">Custom diaphragm</option><option value="bench">Commercial profiles · bench</option></select><i data-icon="chev"></i></div>
+      <p class="hint" id="asdModeHint"></p>
+      <div id="customASD" hidden>
+       <div id="asdParams"></div>
+       <label class="checkline"><input type="checkbox" id="asdPrior">Previously open in the gap</label>
+       <p id="asdGap" class="hint"></p>
+      </div>
+      <div id="external"></div>
+      <button class="button small" data-asd-view="curve">ASD pressure–flow</button>
       <label class="checkline"><input type="checkbox" id="gravityAfter">Gravity unit after ASD</label>
       <p class="hint" id="deviceOrder"></p>
       <div id="placement"></div>
@@ -199,7 +210,6 @@
        <p class="hint">Set how much of the total drop occurs before the ASD. Tube position still sets upstream resistance.</p>
       </div>
       <p class="settings" id="locationNow"></p>
-      <div id="external"></div>
       <button data-plot="3" class="textbtn viewPlot">Plot flow vs ASD position</button>
      </div>
     </div>
@@ -281,6 +291,34 @@
     <div id="bmiReadout" hidden aria-live="polite"></div>
     <div id="graphNote" hidden></div>
    </section>
+   <section id="asdStudy" class="panel asd-study" aria-labelledby="asdStudyTitle" hidden>
+    <div class="row"><h2 id="asdStudyTitle" tabindex="-1"><i data-icon="chart"></i>ASD pressure–flow</h2>
+     <div class="actions"><button class="button small" id="asdCSV">CSV</button><button class="button small" id="asdSVG">SVG</button></div>
+    </div>
+    <div class="asd-tabs" role="group" aria-label="ASD pressure–flow view">
+     <button data-asd-tab="ideal">Idealised</button><button data-asd-tab="custom">Custom</button><button data-asd-tab="bench">Commercial profiles</button>
+    </div>
+    <div class="row asd-caption"><strong id="asdCaption"></strong><button class="textbtn" id="asdEdit">Edit settings</button></div>
+    <div id="asdModelOpts">
+     <div class="asd-keys"><span>Rising pressure</span><span>Falling pressure</span><span>Open passage</span></div>
+     <p class="hint" id="asdGraphText"></p>
+    </div>
+    <div id="asdBenchOpts" hidden>
+     <div class="unitbox asd-select"><select id="asdBenchDevice" aria-label="Commercial ASD profile">
+      <option value="dc">Medtronic Delta Chamber</option><option value="iasd">Integra Anti-Siphon Device</option><option value="sg">Codman SiphonGuard</option>
+     </select><i data-icon="chev"></i></div>
+     <label class="checkline"><input id="asdCompare" type="checkbox" checked>Compare all three devices</label>
+     <p class="hint" id="asdProtocol"></p>
+    </div>
+    <div id="asdPlotFrame"><svg id="asdPlot" role="img" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div id="asdInspect">
+     <div class="row"><label for="asdProbe">Inspect pressure</label><button class="textbtn" id="asdNowButton">Current point</button></div>
+     <input class="range" type="range" id="asdProbe" step="any">
+     <div id="asdValues" aria-live="polite"></div>
+    </div>
+    <div id="asdData"></div>
+    <p class="hint" id="asdCaution"></p>
+   </section>
    <section class="panel balance">
     <div class="row"><h2><i data-icon="scale"></i>Pressure balance <span id="balanceTag"></span></h2><button class="textbtn" id="showMath"><i data-icon="fx"></i>Calculation</button></div>
     <div id="equation"></div><p class="note" id="benchNote"></p><p id="asdBalance" class="note" hidden></p>
@@ -301,7 +339,7 @@
 <section id="evidence" class="page reading" hidden></section>
 <noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
 </main>
-<footer class="wrap"><span>ShuntLab 1.7.1 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<footer class="wrap"><span>ShuntLab 1.8.1 · 14 December 2026 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 </body></html>

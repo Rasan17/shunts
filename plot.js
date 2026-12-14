@@ -23,7 +23,7 @@ let context,position;
 // Refine changes in the actual equations. Linear interpolation of the pressure
 // difference would miss d^-4 crossings, offset angles and zero-resistance jumps.
 function transitions(seed,add,at,asd){
- const conditions=m=>[m.net>0,m.margin>0,m.margin*m.total>m.net*m.upstream];
+ const conditions=m=>[m.net>0,m.gateOpen,m.available*m.total>m.net*m.upstream];
  let left=conditions(at(seed[0]));
  for(let j=1;j<seed.length;j++){
   const right=conditions(at(seed[j]));
@@ -46,7 +46,9 @@ function transitions(seed,add,at,asd){
 // In a position sweep the right-hand limit at f=0 can be positive, even though
 // the first positive sample itself has a small nonzero upstream resistance.
 function jump(a,b,inletJump){
- return a.free>0&&b.free>0&&(a.margin>0)!==(b.margin>0)&&
+ if(a.custom&&a.gateOpen!==b.gateOpen&&a.free>0&&b.free>0&&
+    (a.singular||b.singular||inletJump||a.opening>a.closing&&Math.max(a.available,b.available)>1e-8))return true;
+ return a.free>0&&b.free>0&&(a.available>0)!==(b.available>0)&&
         ((a.singular&&b.singular)||inletJump);
 }
 // Refine the numerical curve independently of screen pixels and visibility.
@@ -88,7 +90,7 @@ function summary(s){
   (s.retro?', retromastoid, neck '+s.pillow+'/'+s.erectFlex+'° (supine/erect), current flexion '+neckAngle(s)+'°':', body fixed')+
   ', signed axis from vertical '+simulate(s).verticalAngle+'°')+
   (s.pulse?', ICP wave '+s.pp+' cmH₂O peak to peak at '+s.bpm+' bpm, time '+s.time+' s':', cardiac pulse off')+', tube '+s.len+' cm × '+s.dia+
-  ' mm, μ '+s.mu+' mPa·s, extra R '+s.extra+' cmH₂O·min/mL, ASD '+(s.asd?s.position+'% at '+s.tissue+' cmH₂O, '+(s.device==='none'?'DP → ASD':s.gravityAfter?'DP → ASD → G':'DP → G → ASD')+', drop '+(s.independentDrop?s.dropShare+'%':'linked'):'off');
+  ' mm, μ '+s.mu+' mPa·s, extra R '+s.extra+' cmH₂O·min/mL, ASD '+(s.asd?(s.asdMode==='custom'?'custom O/C '+s.asdOpen+'/'+s.asdClose+' cmH₂O, R '+s.asdR+' cmH₂O·min/mL, prior '+(s.asdPrior?'open':'closed')+', ':'ideal ')+s.position+'% at '+s.tissue+' cmH₂O, '+(s.device==='none'?'DP → ASD':s.gravityAfter?'DP → ASD → G':'DP → G → ASD')+', drop '+(s.independentDrop?s.dropShare+'%':'linked'):'off');
 }
 
 const measures={flow:['Shunt flow','mL/min'],proximal:['ICP','P'],native:['Native absorption','mL/min'],volume:['CSF volume','mL']};
@@ -242,7 +244,7 @@ export function draw(states,index,unit,divisor,visible,dynamic=null){
  });
  const seed=Array.from(coords).sort((a,b)=>a-b);
  if(!dynamic&&p.y==='flow')states.forEach((s,i)=>transitions(seed,add,at[i],s.asd));
- const inlet=at.map((get,i)=>!states[i].independentDrop&&p.key==='position'&&min===0&&get(0).singular&&get(0).margin===0&&get(0).height>0);
+ const inlet=at.map((get,i)=>!states[i].independentDrop&&p.key==='position'&&min===0&&get(0).singular&&get(0).available===0&&get(0).height>0);
  const limited=dynamic?refineBMI(coords,at,p.y):refine(coords,at,p,inlet);
  const grid=Array.from(coords).sort((a,b)=>a-b);
  const series=states.map((s,i)=>grid.map(at[i]));
@@ -372,7 +374,11 @@ export function draw(states,index,unit,divisor,visible,dynamic=null){
    (up?' exceeds ':' is below ')+bound+' '+xunit+'.');
  });
  if(fallback)notes.push('The requested range was too narrow. The chart shows the full control range.');
- if(!dynamic&&gaps.some((g,i)=>visible[i]&&g.size))notes.push('Gap at the ideal ASD switch. The filled dot marks closure at equality. The hollow dot shows the open limit.');
+ if(!dynamic&&gaps.some((g,i)=>visible[i]&&g.size)){
+  const customGap=gaps.some((g,i)=>visible[i]&&g.size&&states[i].asdMode==='custom');
+  notes.push(customGap?'A gap marks a diaphragm switch. The filled dot shows the closed state and the hollow dot shows the open limit.':'Gap at the ideal ASD switch. The filled dot marks closure at equality. The hollow dot shows the open limit.');
+ }
+ if(!dynamic&&p.y==='flow'&&states.some((s,i)=>visible[i]&&s.asd&&s.asdMode==='custom'))notes.push('Custom diaphragm. Each point uses the selected prior state or periodic pulse history. See ASD pressure–flow for both pressure directions.');
  if(p.key==='prox')notes.push('Proximal pressure is the pressure at the catheter inlet. In VP mode this is ventricular ICP. In bench mode it is the upstream reservoir pressure. Each curve varies this pressure alone.');
  if(p.y==='head')notes.push('Pressure head = inlet pressure + hydrostatic pressure from the vertical drop − outlet pressure. In VP mode the inlet is ventricular ICP and the outlet is IAP at the tip. This is the pressure available before the valve threshold and any anti-siphon effect.');
  if(vpAxis&&p.key!=='prox')notes.push('This sweep varies the current '+p.label.toLowerCase()+' alone. Other pressure and depth terms stay fixed.');

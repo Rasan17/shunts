@@ -33,8 +33,8 @@ test('One cmH2O min/mL extra valve resistance and dissipative pressure balance',
  let s=check({extra:1});near(s.flow,2.08113857687);near(s.tubeLoss+s.valveLoss,5);
  near(check({extra:1,open:20}).valveLoss,0);
 });
-test('Fixed-pressure starting values for all twenty comparisons',()=>{
- const numbers=[[3.564984,1.719224],[3.564984,24.954885],[39.214819,24.954885],[0,.712997],[3.564984,1.782492],[3.564984,2.081139],[14.259934,22.089181],[0,17.824918],[24.954885,17.824918],[24.954885,14.259934],[3.564984,0],[2.376656,1.146150],[2.138990,2.138990],[2.138990,0],[1.425993,0],[1.425993,0],[0,1.088772],[26.865354,25.171525],[.224029,1.608029],[1.425993,0]];
+test('Fixed-pressure starting values for all twenty-one comparisons',()=>{
+ const numbers=[[3.564984,1.719224],[3.564984,24.954885],[39.214819,24.954885],[0,.712997],[3.564984,1.782492],[3.564984,2.081139],[14.259934,22.089181],[0,17.824918],[24.954885,17.824918],[24.954885,14.259934],[3.564984,0],[2.376656,1.146150],[2.138990,2.138990],[2.138990,0],[1.425993,0],[1.425993,0],[0,1.088772],[26.865354,25.171525],[.224029,1.608029],[1.425993,0],[0,1.281220]];
  assert.equal(cases.length,numbers.length);
  cases.forEach((c,i)=>c.states.forEach((s,j)=>near(simulate(s).flow,numbers[i][j],.000001)));
 });
@@ -253,7 +253,7 @@ test('Charts guard missing geometry, preserve operating points, split jumps and 
   assert.match(imageString(),/mmHg/);
 }));
 test('Each scenario declares its own unique plot match and control pane',()=>{
- const original=[5,0,0,1,6,1,0,3,0,0,4,14,17,19,0,24,4,4,27,19];
+ const original=[5,0,0,1,6,1,0,3,0,0,4,14,17,19,0,24,4,4,27,19,1];
  assert.equal(new Set(plots.map(p=>p.id)).size,plots.length);
  cases.forEach((c,i)=>{
   assert.equal(c.plot,plots[original[i]].id);
@@ -394,7 +394,7 @@ test('The hosted page, imported modules and standalone download identify the sam
  assert.ok(page.includes('href="ShuntLab-Offline.html?v='+version+'"'));
  assert.ok(page.includes('src="app.js?v='+version+'"'));
  const {imports}=JSON.parse(page.match(/<script type="importmap">(.+?)<\/script>/)[1]);
- for(const name of ['model','icons','terms','references','plot','reading','course','trends','devices']){
+ for(const name of ['model','icons','terms','references','plot','reading','course','trends','devices','asd']){
   const path='./'+name+'.js';
   assert.equal(imports[path],path+'?v='+version);
  }
@@ -1445,8 +1445,119 @@ test('All simulator axes, dynamic measures, comparison terms and time controls h
 });
 test('Informational controls do not enter exported charts or data',()=>withChart(({draw,imageString,curveRows})=>{
  for(const idx of [1,22,19]){
-  draw(cases.at(-1).states,idx,'cmH₂O',1,[true,true],idx===19?{metric:'flow',minutes:5}:null);
+  draw(cases.find(c=>c.dynamic).states,idx,'cmH₂O',1,[true,true],idx===19?{metric:'flow',minutes:5}:null);
   assert.doesNotMatch(imageString(),/term-info|data-term=|<button/);
   assert.doesNotMatch(JSON.stringify(curveRows()),/term-info|data-term=|<button/);
  }
+}));
+
+import {asdPoint,pressureSweep,curveSVG,benchSVG,benchPoints,asdDOI} from './asd.js';
+const [closedASD,openASD]=cases.find(c=>c.diaphragm).states;
+test('Custom diaphragm retains charge-free ideal limit and ignores inactive settings',()=>{
+ for(const angle of [0,45,90])for(const position of [0,12,100]){
+  const s={...closedASD,angle,position,asdOpen:0,asdClose:0,asdR:0};
+  const a=simulate(s),b=simulate({...s,asdMode:'ideal'});
+  for(const key of ['flow','margin','total','free','upstream','asdLoss'])near(a[key],b[key]);
+  near(simulate({...openASD,asd:false,position,angle}).flow,simulate({...base,angle}).flow);
+ }
+});
+test('Pressure hysteresis with fixed boundaries and correct direction at equality',()=>{
+ const a=simulate(closedASD),b=simulate(openASD);
+ near(a.margin,3);near(a.flow,0);near(b.flow,1.28121979477);
+ near(b.upstream,.5+.2*b.tube);near(b.total,b.tube+.5);
+ near(b.free,5/b.tube);near(b.series,5/(b.tube+.5));
+ near(b.tubeLoss+b.valveLoss+b.asdLoss+b.passageLoss,b.net);
+ near(simulate({...closedASD,prox:11}).flow,0);
+ assert.ok(simulate({...openASD,prox:11}).flow>0);
+ near(simulate({...openASD,prox:9}).flow,0);
+ assert.ok(simulate({...closedASD,prox:11.001}).flow>0);
+ assert.throws(()=>simulate({...closedASD,asdOpen:1}),/closing/);
+ assert.throws(()=>simulate({...closedASD,asdR:-1}),/resistance/);
+ assert.throws(()=>simulate({...closedASD,asdMode:'dc'}),/bench/);
+});
+test('ASD graph reproduces both histories, series limit and pressure bounds',()=>{
+ for(const pos of [0,20,50,100])for(const resistance of [0,.5,12]){
+  const s={...closedASD,position:pos,asdR:resistance},m=simulate(s),sweep=pressureSweep(m);
+  for(const q of sweep.rows){
+   const run=prior=>simulate({...s,asdPrior:prior,probe:{key:'prox',x:q.proximal}});
+   near(q.rising,run(false).flow,1e-8);near(q.falling,run(true).flow,1e-8);
+   assert.ok(q.rising<=q.falling&&q.falling<=q.passage+1e-12);
+  }
+  for(const width of [242,375,900])assert.doesNotMatch(curveSVG(m,sweep,m.margin,'mmHg',HG,width),/NaN|undefined|Infinity/);
+ }
+});
+test('ASD commercial reference values match Freimann abstract with no artificial interpolation',()=>{
+ assert.equal(asdDOI,refs[9].doi);
+ const data=benchPoints('dc',true);
+ assert.deepEqual(data.map(p=>[p.inflow,p.suction,p.flow,p.spread]),[
+  [10,0,2.6,.1],[10,-20,4,.3],[10,0,2.5,.2],[10,-20,.8,.4],[10,0,.8,.2],[10,-20,.2,.1]
+ ]);
+ for(const key of ['dc','iasd','sg']){
+  const pair=benchPoints(key);assert.equal(pair.length,2);
+  assert.doesNotMatch(benchSVG(pair,'mmHg',HG,258),/NaN|undefined|Infinity|<path/);
+ }
+ assert.throws(()=>benchPoints('unknown'));
+});
+test('Pulse integration handles both switching directions and beats inside the gap',()=>{
+ for(const previous of [false,true])for(const [prox,pp] of [[10,1],[10,6],[9,4],[11,4],[12,8],[8,6]]){
+  const s={...closedASD,prox,pp,asdPrior:previous,pulse:true,bpm:60};
+  const z=beatSummary(s);
+  let sum=0,latched=previous;
+  const N=12000;
+  for(let j=0;j<2*N;j++){
+   // Midpoints skip a threshold that is touched only at the exact trough.
+   // Apply both actual extrema before sampling the next quarter cycle.
+   if(j%N===N/4&&prox+pp/2-7>4)latched=true;
+   if(j%N===3*N/4&&prox-pp/2-7<=2)latched=false;
+   const time=(j+.5)/N;
+   const margin=prox+pp/2*Math.sin(2*Math.PI*time)-7;
+   if(margin>4)latched=true;
+   if(margin<=2)latched=false;
+   if(j<N)continue;
+   const m=simulate({...s,time});
+   assert.equal(m.gateOpen,latched);
+   assert.ok(m.flow>=z.flowMin-1e-9&&m.flow<=z.flowMax+1e-9);
+   sum+=m.flow/N;
+  }
+  near(z.flowMean,sum,.0005);
+ }
+});
+test('Independent ASD events in finite and equilibrium traces preserve mass',()=>{
+ const s={...closedASD,nativeOn:false,production:.33,compliance:1};
+ const r=solveCourse(s,60),eq=bmiResponse(s);
+ near(r.start.flow,0);near(r.events[0].t,1/.33);assert.equal(r.events[0].kind,'ASD opened');
+ near(r.events[0].p,11);near(eq.proximal,9+.33*simulate(s).upstream);
+ near(r.last.p,eq.proximal);near(r.last.flow,.33);
+ assert.ok(r.maxResidual<1e-10);
+ const h=solveCourse({...openASD,production:0,rout:2,sinus:1},15);
+ assert.ok(h.events.some(v=>v.kind==='ASD closed'&&Math.abs(v.p-9)<1e-8));
+ assert.ok(h.maxResidual<1e-10);near(h.last.flow,0);
+ const stationary={...s,production:0,prox:11};
+ near(solveCourse(stationary).start.flow,0);
+ assert.ok(solveCourse({...stationary,asdPrior:true}).start.flow>0);
+});
+test('No spurious equilibrium when a zero-inlet-resistance custom relay cycles',()=>{
+ const s={...closedASD,position:0,asdR:0,nativeOn:false,production:.33};
+ const r=solveCourse(s,25);assert.ok(r.events.length>=4);assert.ok(r.maxResidual<1e-9);
+ assert.equal(bmiResponse(s).status,'Cycling');
+});
+test('Custom stress sample with DP history, gravity order and dynamic pressure',()=>{
+ let seed=17;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+ for(let i=0;i<3000;i++){
+  const s={...closedASD,position:rand()*100,asdOpen:rand()*9,asdClose:0,asdPrior:rand()<.5,
+   asdR:rand(),open:rand()*10,g90:rand()*30,priorOpen:rand()<.4,angle:rand()*90,
+   prox:rand()*30-10,dist:10*rand(),tissue:rand()*10,nativeOn:rand()<.5,
+   compliance:rand()*5+.02,sinus:rand()*15-5,production:rand(),splitClose:rand()<.5,gravityAfter:rand()<.5};
+  s.asdClose=rand()*s.asdOpen;s.close0=s.open*rand();
+  const run=solveCourse(s,40),end=bmiResponse(s);
+  assert.ok(run.maxResidual<1e-8);
+  assert.ok(run.samples.every(v=>Number.isFinite(v.p+v.flow)&&v.flow>=0));
+  if(!end.reason)assert.ok(Math.abs(end.storage)<1e-8);
+ }
+});
+
+test('Main simulator labels custom diaphragm switching independently of the ideal model',()=>withChart(({draw,imageString})=>{
+ draw([closedASD,openASD],1,'cmH₂O',1,[true,true]);
+ assert.match(imageString(),/A gap marks a diaphragm switch/);
+ assert.doesNotMatch(imageString(),/Gap at the ideal ASD switch/);
 }));
