@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#f4f7fa"><meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>CSF shunt hydrodynamics · ShuntLab</title>
-<meta name="DC.date" content="2026-12-15">
+<meta name="DC.date" content="2026-12-16">
 <meta name="DC.contributor" content="Dr Ganesalingam Narenthiran">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0NCI+CiA8cGF0aCBmaWxsPSIjMGM5NTk4IiBkPSJNMjAgMUMxNSA3IDIgMTkgMiAyNmMwIDkuNCA3LjYgMTcgMTggMTcgOS45IDAgMTgtNy42IDE4LTE3QzM4IDE4IDI1IDYgMjAgMVoiLz4KIDxwYXRoIGZpbGw9IiMwNjVlNzkiIGQ9Ik0yLjIgMjUuMmM3LTggMTMtNC43IDE5LjEtLjggNS45IDMuOSAxMC43IDQuNCAxNi40LS44QzM5LjUgMzUuMSAzMCA0MyAyMCA0M1MuOCAzNS44IDIuMiAyNS4yWiIvPgogPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyLjciIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZD0iTTUgMjZoNy41bDQtOS40IDUuOSAxNi4yIDMuNi04IDIgMS4yaDYiLz4KPC9zdmc+Cg==" type="image/svg+xml"><style>
 :root{
@@ -665,6 +665,33 @@ button.term-info:hover,button.term-info:focus-visible,.vp-graphs button.term-inf
 .teach-graph svg{width:100%;display:block}.teach-graph .tAx{font-size:11px;fill:#6b7d90}
 .teach-caveat{margin-top:.5rem}
 @media print{#tSteps,.teach-nav,.teach-controls,#tMore{display:none}}
+#mech{scroll-margin-top:1rem}
+#mech .asd-select{min-width:0}
+#mech select{font-size:.94rem}
+#mxBrief{background:#f0f7f8;border-left:3px solid var(--active);border-radius:3px 9px 9px 3px;padding:.74rem .9rem;font-size:.94rem;line-height:1.55;color:#1c4154}
+#mxFrame{width:100%;min-width:0;overflow:hidden}
+#mxPlot{display:block;width:100%;cursor:crosshair;touch-action:pan-y}
+#mxInspect,#mxBench label,#mxPulse{font-weight:600;font-size:.93rem;color:#324961}
+#mxSlider{margin:.85rem 0}
+#mxReadout{display:grid;grid-template-columns:1fr 1fr;gap:.64rem}
+#mxReadout>div{background:#f2f8f9;border-radius:10px;padding:.75rem;color:#24495c;font-size:.9rem}
+#mxReadout>div+div{background:#f6f3fc}
+#mxReadout b{color:#006e6b;display:block;font-size:1.06rem;margin:.2rem 0}
+#mxReadout>div+div b{color:#6840aa}
+#mxDetails{border-block:1px solid #d8e3ea;margin:.9rem 0;padding:.85rem .2rem}
+#mxDetails summary{color:#036d71;font-weight:600;cursor:pointer}
+#mxExplain p,#mxResiduals p{margin:.55rem 0;font-size:.95rem;line-height:1.55}
+#mxResiduals table{width:100%;font-size:.9rem;text-align:right;margin:.7rem 0}
+#mxResiduals th,#mxResiduals td{padding:.45rem .25rem;white-space:normal}
+#mxResiduals th:first-child,#mxResiduals td:first-child{text-align:left}
+#mxProtocol,#mxFoot,#mxDetails a{font-size:.92rem;line-height:1.52;margin-top:.7rem}
+#mxKeys span:nth-child(3):before{border-color:#a05015}
+#mech .row .textbtn{font-size:.94rem}
+#mech .row:last-child{gap:.75rem}
+#mech [hidden]{display:none!important}
+#asdMode{font-size:.9rem}
+@media(max-width:480px){#mxReadout{gap:.4rem}#mxReadout>div{padding:.55rem;overflow-wrap:anywhere}#mxReadout b{font-size:1rem}#mxResiduals table{font-size:.82rem}#mxMode{max-width:100%}#mech .asd-tabs button{flex:1 1 44%}}
+
 </style>
 
 </head>
@@ -695,6 +722,7 @@ button.term-info:hover,button.term-info:focus-visible,.vp-graphs button.term-inf
     <div class="menu" id="scenarios" hidden></div></div>
    <div class="pop"><button class="button" data-menu="exports" aria-expanded="false"><i data-icon="export"></i>Export<i data-icon="chev"></i></button>
     <div class="menu" id="exports" hidden>
+     
      
      <button data-export="results">Instantaneous results &amp; settings <small>CSV</small></button>
      <button data-export="curves">Curve data <small>CSV</small></button>
@@ -847,18 +875,23 @@ button.term-info:hover,button.term-info:focus-visible,.vp-graphs button.term-inf
     <div class="group">
      <label class="asdTitle"><strong>Anti-siphon device</strong><input type="checkbox" role="switch" id="asd"><span aria-hidden="true"></span></label>
      <p class="hint" id="asdIntro">The diaphragm responds to pressure relative to surrounding tissue.</p>
+     <button class="textbtn" id="exploreMechanics" data-asd-view="dynamics">Explore ASD dynamics</button>
      <button class="textbtn" data-asd-view="bench" id="browseASD">Commercial ASD profiles</button>
      <div id="asdControls" hidden>
       <label for="asdMode" class="asd-label">ASD model</label>
-      <div class="unitbox asd-select"><select id="asdMode"><option value="ideal">Idealised diaphragm</option><option value="custom">Custom diaphragm</option><option value="bench">Commercial profiles · bench</option></select><i data-icon="chev"></i></div>
+      <div class="unitbox asd-select"><select id="asdMode"><option value="ideal">Idealised diaphragm</option><option value="custom">Custom diaphragm</option><option value="membrane">Hydromechanical diaphragm</option><option value="switching">Dual-path switch</option><option value="regulated">Three-stage regulator</option><option value="bench">Commercial profiles · bench</option></select><i data-icon="chev"></i></div>
       <p class="hint" id="asdModeHint"></p>
       <div id="customASD" hidden>
        <div id="asdParams"></div>
        <label class="checkline"><input type="checkbox" id="asdPrior">Previously open in the gap</label>
        <p id="asdGap" class="hint"></p>
       </div>
+      <div id="memFields" hidden></div>
+      <div id="switchFields" hidden></div>
+      <label class="checkline" id="previousPath" hidden><input type="checkbox" id="wasHigh">Previously restricted in the gap</label>
+      <div id="regFields" hidden></div>
       <div id="external"></div>
-      <button class="button small" data-asd-view="curve">ASD pressure–flow</button>
+      <button class="button small" data-asd-view="dynamics">ASD dynamics &amp; graphs</button>
       <label class="checkline"><input type="checkbox" id="gravityAfter">Gravity unit after ASD</label>
       <p class="hint" id="deviceOrder"></p>
       <div id="placement"></div>
@@ -971,12 +1004,41 @@ button.term-info:hover,button.term-info:focus-visible,.vp-graphs button.term-inf
     <div id="bmiReadout" hidden aria-live="polite"></div>
     <div id="graphNote" hidden></div>
    </section>
+   <section class="panel asd-study" id="mech" hidden aria-labelledby="mxTitle">
+    <div class="row"><h2 id="mxTitle" tabindex="-1"><i data-icon="chart"></i>ASD dynamics</h2>
+     <div class="actions"><button class="button small" id="mxCSV">CSV</button><button class="button small" id="mxSVG">SVG</button></div>
+    </div>
+    <div class="row asd-caption">
+     <div class="unitbox asd-select"><select id="mxMode" aria-label="Change active ASD mechanism"></select><i data-icon="chev"></i></div>
+     <button id="mxEdit" class="textbtn">Edit parameters</button>
+    </div>
+    <div id="mxBrief"></div>
+    <div class="asd-tabs" role="group" aria-label="ASD graph">
+      <button data-mx="suction">Distal suction</button><button data-mx="pressure">Pressure–flow</button><button data-mx="resistance">Resistance vs flow</button><button data-mx="time">State vs time</button>
+    </div>
+    <div id="mxBench" class="row">
+     <label for="mxReference">Bench overlay</label>
+     <div class="unitbox asd-select"><select id="mxReference"><option value="">Off · current setup</option><option value="dc">Delta Chamber</option><option value="iasd">Integra ASD</option><option value="sg">SiphonGuard</option></select><i data-icon="chev"></i></div>
+    </div>
+    <div id="mxPulse" class="row" hidden><span id="mxPulseText"></span><button id="mxPulseOn" class="textbtn">Enable ICP pulse</button></div>
+    <p id="mxProtocol" class="hint"></p>
+    <div id="mxKeys" class="asd-keys"></div>
+    <div id="mxFrame"><svg id="mxPlot" role="img" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <label id="mxInspect" for="mxSlider"></label>
+    <input class="range" type="range" id="mxSlider" min="0" max="240" step="1" value="120">
+    <div id="mxReadout" aria-live="polite"></div>
+    <div id="mxResiduals"></div>
+    <p class="hint" id="mxFoot"></p>
+    <details id="mxDetails"><summary>Equations and assumptions</summary><div id="mxExplain"></div></details>
+    <div class="row"><button class="textbtn" data-asd-view="bench">Published measurements</button><button class="textbtn" id="mxLegacy">Original pressure sweep</button></div>
+   </section>
+
    <section id="asdStudy" class="panel asd-study" aria-labelledby="asdStudyTitle" hidden>
     <div class="row"><h2 id="asdStudyTitle" tabindex="-1"><i data-icon="chart"></i>ASD pressure–flow</h2>
      <div class="actions"><button class="button small" id="asdCSV">CSV</button><button class="button small" id="asdSVG">SVG</button></div>
     </div>
     <div class="asd-tabs" role="group" aria-label="ASD pressure–flow view">
-     <button data-asd-tab="ideal">Idealised</button><button data-asd-tab="custom">Custom</button><button data-asd-tab="bench">Commercial profiles</button>
+     <button data-asd-view="dynamics">Dynamics</button><button data-asd-tab="ideal">Idealised</button><button data-asd-tab="custom">Custom</button><button data-asd-tab="bench">Commercial profiles</button>
     </div>
     <div class="row asd-caption"><strong id="asdCaption"></strong><button class="textbtn" id="asdEdit">Edit settings</button></div>
     <div id="asdModelOpts">
@@ -1020,7 +1082,7 @@ button.term-info:hover,button.term-info:focus-visible,.vp-graphs button.term-inf
 <section id="evidence" class="page reading" hidden></section>
 <noscript>This simulator needs JavaScript. You can still download the RIS bibliography using the link above.</noscript>
 </main>
-<footer class="wrap"><span>ShuntLab 2.0.9 · 15 December 2026 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
+<footer class="wrap"><span>ShuntLab 2.1.4 · 16 December 2026 &nbsp;·&nbsp; Educational research tool</span><button id="openRIS" class="textbtn"><i data-icon="file"></i>View or copy RIS</button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button class="iconbtn" aria-label="Close" id="close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
@@ -1039,7 +1101,7 @@ button.term-info:hover,button.term-info:focus-visible,.vp-graphs button.term-inf
 const mod_model=(()=>{
 // Pressures in conventional cmH2O. Geometry in cm (length) and mm (ID).
 const PA_CM=98.0665, PA_HG=133.322387415, HG=PA_HG/PA_CM;
-const release='ShuntLab 2.0.9';
+const release='ShuntLab 2.1.4';
 function display(x,d=2){
  return (Math.abs(x)>0&&Math.abs(x)<.005?x.toPrecision(2):x.toFixed(d)).replaceAll('-','−');
 }
@@ -1119,7 +1181,7 @@ function permittedAxis(states,key){
 function activation(s){
  return profile(s).spring?Math.asin(1-s.g90/40)*180/Math.PI:0;
 }
-const asdDefaults={asdMode:'ideal',asdOpen:4,asdClose:2,asdR:0.5,asdPrior:false};
+const asdDefaults={ratio:20,lagMs:60,lowR:2,addedR:26,trip:1.4,resetPct:40,wasHigh:false,stageR:12,targetQ:0.35,plateau:18,reliefR:6,asdMode:'ideal',asdOpen:4,asdClose:2,asdR:0.5,asdPrior:false};
 const base={...asdDefaults,device:'ideal',...motionDefaults,...vpDefaults,prox:10,dist:0,distLinked:false,dist90:20,offset:0,height:0,span:50,linked:true,angle:0,open:5,g0:0,g90:20,
  ventLen:0,ventDia:1.4,len:60,dia:1.2,mu:.7,extra:0,asd:false,position:20,tissue:5,gravityAfter:false,independentDrop:false,dropShare:20};
 const upright={...base,angle:90};
@@ -1212,7 +1274,64 @@ const asdFields=[
  ['asdClose','ASD closing','P',0,30,.1,'An open diaphragm closes at or below this local margin. The closing value also sets its minimum pressure during flow. It cannot exceed opening.'],
  ['asdR','ASD resistance','R',0,40,.01,'Linear resistance in the custom ASD inlet passage. It contributes to both local and whole-shunt pressure loss, just once on each path.']
 ].map(([id,label,unit,min,max,step,help])=>({id,label,unit,min,max,step,help}));
-const parameters=[...asdFields,...fields,...vpFields,...motionFields,dropField];
+// All values in base units. The names describe mathematical mechanisms only.
+const asdNames={ideal:'Idealised diaphragm',custom:'Custom diaphragm',membrane:'Hydromechanical diaphragm',switching:'Dual-path switch',regulated:'Three-stage regulator'};
+const advanced=s=>s.asd&&['membrane','switching','regulated'].includes(s.asdMode);
+const mechanicsFields=[
+ ['membrane','ratio','Inlet / outlet area','×',1,100,.5,'Effective inlet area divided by outlet area. Larger ratios reduce the closing effect of distal suction. The 20:1 example is a leverage ratio only [6].'],
+ ['membrane','lagMs','Response time','ms',0,500,1,'Illustrative time constant of membrane motion in the state graph only. Zero follows the command immediately. Steady flows and CSF trends use instantaneous switching.'],
+ ['switching','lowR','Primary path R','R',.1,40,.1,'Effective device resistance while the primary path is available. Tube and fixed valve resistances are added separately.'],
+ ['switching','addedR','Extra R on switch','R',.1,150,.1,'Additional resistance when the primary path closes. Restricted path resistance is primary R plus this value.'],
+ ['switching','trip','Switch above','mL/min',.1,10,.01,'The primary path closes when the flow it would carry exceeds this setting. Illustrative threshold, independent of a device rating.'],
+ ['switching','resetPct','Return at','%',1,99,1,'Percentage of the switch flow evaluated on the prospective primary path. Using the same reference on both branches prevents immediate reopening.'],
+ ['regulated','stageR','Stage I resistance','R',.1,80,.1,'Slope of device pressure loss versus flow before regulation. The fixed DP valve remains in series.'],
+ ['regulated','targetQ','Target flow','mL/min',.05,3,.01,'Flow held during stage II. The pressure range for this plateau is adjustable.'],
+ ['regulated','plateau','Plateau width','P',.1,80,.1,'Extra pressure the device can sustain at the target flow before pressure relief.'],
+ ['regulated','reliefR','Stage III resistance','R',.1,80,.1,'Incremental device resistance above the plateau: extra device pressure per mL/min of flow above target.']
+].map(([mode,id,label,unit,min,max,step,help])=>({mode,id,label,unit,min,max,step,help}));
+// Net drive D is after the active DP/gravitational thresholds. Resistances
+// include the two catheters and fixed extras exactly once.
+function pathLaw(s,bare){
+ if(s.asdMode==='switching'){
+  const first=bare+s.lowR,up=s.trip*first;
+  return {sw:true,first,other:first+s.addedR,up,down:up*s.resetPct/100};
+ }
+ const first=bare+s.stageR,up=s.targetQ*first;
+ return {sw:false,first,other:bare+s.reliefR,up,down:up+s.plateau,target:s.targetQ};
+}
+function pathFlow(law,D,high){
+ if(D<=0)return 0;
+ if(law.sw)return D/(high?law.other:law.first);
+ if(D<law.up)return D/law.first;
+ return law.target+Math.max(0,D-law.down)/law.other;
+}
+// Piecewise affine segments in sine amplitude. Interior one-sided extrema
+// matter because the restricted branch has a downward jump.
+function pathBeat(s,m,fixed,A){
+ const {law,sw}=m,D=m.head-m.closingThreshold;
+ const z=cycleStates(s,D,D-law.down,A,m.valveGap,law.up-law.down,m.hysteresis&&!!s.priorOpen,!!s.wasHigh);
+ const cuts=[-Math.PI/2,Math.PI/2];
+ for(const d of [0,m.valveGap,law.up,law.down])for(const eps of [0,1e-10]){
+  const x=d+eps-D;if(x>-A&&x<A)cuts.push(Math.asin(x/A));
+ }
+ cuts.sort((a,b)=>a-b);
+ let mean=0,min=Infinity,max=0;
+ for(const rising of [true,false])for(let j=1;j<cuts.length;j++){
+  const a=cuts[j-1],b=cuts[j],mid=(a+b)/2,h=(b-a)/2;
+  if(h<=0)continue;
+  const drive=D+A*Math.sin(mid);
+  const open=snap(drive)>0&&((rising?z.vR:z.vF)||snap(drive-m.valveGap)>0);
+  const high=sw&&snap(drive-law.down)>0&&((rising?z.aR:z.aF)||snap(drive-law.up)>0);
+  const Q=x=>open?pathFlow(law,x,high):0;
+  min=Math.min(min,Q(D+A*Math.sin(a)));
+  max=Math.max(max,Q(D+A*Math.sin(b)));
+  mean+=h*Q(D+A*Math.sin(mid)*Math.sin(h)/h)/Math.PI;
+ }
+ const re=max*4*1000/(6e7*Math.PI*(catheter(s).narrow/1000)*(s.mu/1000));
+ return {...fixed,flowMean:mean,flowMin:min,flowMax:max,peakRe:re};
+}
+
+const parameters=[...mechanicsFields,...asdFields,...fields,...vpFields,...motionFields,dropField];
 const motionActive=(s,key)=>['pillow','erectFlex'].includes(key)?s.retro:s.pulse;
 // Published regression replaces the entire resting upper IAP, including the intercept.
 // Without BMI adjustment both modes revert to the original user-entered endpoints.
@@ -1252,10 +1371,10 @@ function roundingRisk(s,k){
 }
 function roundingRiskCore(s,k){
  if(k===1)return false;
- const regime=m=>m.net<=0?'no drive':m.flow===0?'closed':m.asdLoss>0?'limiting':'open';
+ const regime=m=>m.net<=0?'no drive':m.flow===0?'closed':m.route?m.pathState:m.asdLoss>0?'limiting':'open';
  const current=regime(simulate(s)),rounded={...s};
  for(const f of parameters){
-  if(asdFields.includes(f)&&(!s.asd||s.asdMode!=='custom'))continue;
+  if(asdFields.includes(f)&&(!s.asd||!['custom','membrane'].includes(s.asdMode))||mechanicsFields.includes(f)&&(!s.asd||f.mode!==s.asdMode))continue;
   if(vpFields.includes(f)&&!s.vp||motionFields.includes(f)&&!motionActive(s,f.id))continue;
   if(!['P','R'].includes(f.unit))continue;
   // Catalogue selects store exact nominal values even when displayed in mmHg.
@@ -1280,8 +1399,10 @@ function validate(s){
   const v=s[f.id];
   if(!Number.isFinite(v)||v<f.min||v>f.max)throw new RangeError('Invalid '+f.id+' input.');
  }
-  if(s.asdMode!==undefined&&!['ideal','custom'].includes(s.asdMode))throw RangeError('Unknown ASD model. Commercial profiles are bench observations only.');
- if(s.asd&&s.asdMode==='custom'){
+  if(s.asdMode!==undefined&&(typeof s.asdMode!=='string'||!Object.hasOwn(asdNames,s.asdMode)))throw RangeError('Unknown ASD model. Commercial profiles are bench observations only.');
+ if(s.asd&&s.asdMode==='switching'&&typeof s.wasHigh!=='boolean')throw TypeError('Check the starting path.');
+ if(s.asd&&advanced(s))for(const f of mechanicsFields)if(f.mode===s.asdMode&&(!Number.isFinite(s[f.id])||s[f.id]<f.min||s[f.id]>f.max))throw RangeError('Invalid '+f.label+'.');
+ if(s.asd&&['custom','membrane'].includes(s.asdMode)){
   for(const f of asdFields)if(!Number.isFinite(s[f.id])||s[f.id]<f.min||s[f.id]>f.max)throw RangeError('Invalid '+f.label+'.');
   if(s.asdClose>s.asdOpen)throw RangeError('ASD closing must not exceed opening.');
   if(typeof s.asdPrior!=='boolean')throw TypeError('Invalid ASD history.');
@@ -1399,11 +1520,12 @@ function simulate(s){
  const kR=s.mcR??1,dICP=s.mcICP??0,dOut=s.mcIAP??0,dOpen=s.mcOpen??0;
  // Pa·s/m³ → cmH2O·min/mL: × 1e-6 (m³ per mL) ÷ 60 (s per min) ÷ 98.0665 (Pa per cmH2O).
  const tube=rSI*1e-6/(60*PA_CM)*kR,extra=s.extra*kR;
- const custom=s.asd&&s.asdMode==='custom';
+ const mode=s.asd?(s.asdMode??'ideal'):'off',membrane=mode==='membrane',sw=mode==='switching',reg=mode==='regulated',route=sw||reg;
+ const custom=s.asd&&(s.asdMode==='custom'||membrane);
  // A gap between opening and closing within the 1e-10 cmH₂O tolerance is one
  // threshold (the closing value), here and in the time course.
- const intrinsic=custom?s.asdR:0,closing=custom?s.asdClose:0,opening=custom?(s.asdOpen-s.asdClose>1e-10?s.asdOpen:s.asdClose):0;
- const bare=tube+extra,total=bare+intrinsic;
+ let intrinsic=custom?s.asdR:0,closing=custom?s.asdClose:0,opening=custom?(s.asdOpen-s.asdClose>1e-10?s.asdOpen:s.asdClose):0;
+ const bare=tube+extra;let total=bare+intrinsic;
  // Invalid resistance is an input/model error, never a closed-valve result.
  if(!Number.isFinite(total)||total<=0)throw new RangeError('Total resistance must be finite and positive.');
  const tilt=Math.sin(s.angle*Math.PI/180);
@@ -1449,20 +1571,40 @@ function simulate(s){
  const drop=dropFraction*height;
  // With gravity downstream, assign the opening–closing gap to fixed DP first.
  const upClose=s.asd&&s.gravityAfter?Math.max(0,Math.min(openDP,closeT-gravity)):closeT;
+ // Diaphragm pilot samples the projected static distal column. When the
+ // gravity unit is downstream it supports part of the column during conduction.
+ const pilot=distal-(height-drop)+(closeT-upClose);
+ const load=membrane?Math.max(0,s.tissue-pilot)/s.ratio:0;
+ if(membrane){closing+=load;opening+=load}
+ const law=route?pathLaw(s,bare):null;
+ let priorHigh=sw&&s.wasHigh;
  let valvePrior=hysteresis&&!!s.priorOpen,prior=custom&&s.asdPrior;
  const pulsing=s.pulse&&s.pp>0&&s.probe?.key!=='prox';
- if(pulsing&&(hysteresis||custom)){
+ if(pulsing&&(hysteresis||custom||sw)){
   const meanHead=meanICP-distal+height;
   const st=cycleStates(s,meanHead-closeT,meanICP+drop-upClose-s.tissue-closing,s.pp/2,valveGap,opening-closing,!!s.priorOpen&&hysteresis,!!s.asdPrior);
   const rising=Math.cos(2*Math.PI*s.time*s.bpm/60)>=0;
   if(hysteresis)valvePrior=rising?st.vR:st.vF;
   if(custom)prior=rising?st.aR:st.aF;
+  if(sw){
+   const D=meanHead-closeT;
+   const z=cycleStates(s,D,D-law.down,s.pp/2,valveGap,law.up-law.down,hysteresis&&!!s.priorOpen,!!s.wasHigh);
+   priorHigh=rising?z.aR:z.aF;
+  }
  }
  const openDrive=snap(head-closeT);
  const valveOpen=snap(head-threshold)>0||(valvePrior&&openDrive>0);
  const activeThreshold=valveOpen?closeT:threshold;
  const net=snap(head-activeThreshold);
- const free=Math.max(0,net)/bare,series=Math.max(0,net)/total;
+ const high=sw&&valveOpen&&(snap(openDrive-law.up)>0||priorHigh&&snap(openDrive-law.down)>0);
+ const routed=route?pathFlow(law,net,high):0;
+ if(route){
+  intrinsic=sw?(high?s.lowR+s.addedR:s.lowR):routed>0?Math.max(0,net/routed-bare):s.stageR;
+  total=bare+intrinsic;
+ }
+ const pathState=!route?'':!valveOpen?'Closed':sw?(high?'Restricted':'Primary'):reg?(net<law.up?'Stage I':net<=law.down?'Stage II':'Stage III'):'';
+
+ const free=Math.max(0,net)/bare,series=route?routed:Math.max(0,net)/total;
  // Idealised diaphragm, downstream of fixed DP and the extra resistance. At positive flow the
  // inlet pressure must be >= external pressure. No fitted device constants.
  const beforeASD=valveOpen?upClose:s.asd&&s.gravityAfter?openDP:threshold;
@@ -1472,30 +1614,51 @@ function simulate(s){
  const upVent=cat.two?(cat.upTo(Math.min(distance,cat.ventLen))*toCm):0;
  const upTube=cat.two?cat.upTo(distance)*toCm:f*tube,upDistal=upTube-upVent;
  const upstream=extra+upTube+intrinsic;
+ // Sensitivity to the omitted downstream friction, κ = Rd/(ratio·Ru). Diagnostic only:
+ // see recoveryEstimate() for the bounded effect. Not used in any flow.
+ const downTube=s.position===100?0:Math.max(0,tube-upTube),recoveryGain=membrane&&load>0&&upstream>0?downTube/(s.ratio*upstream):0;
  const margin=snap(proximal+drop-beforeASD-s.tissue);
  // A pressure relay acts on the static margin, with the hold threshold
  // subtracted only from the regulating branch. Never subtract it again from D.
  const available=snap(margin-closing);
- const gateOpen=!s.asd||(available>0&&(prior||snap(margin-opening)>0));
- const flow=!gateOpen?0:!s.asd||upstream===0?series:Math.min(series,available/upstream);
+ const gateOpen=route||!s.asd||(available>0&&(prior||snap(margin-opening)>0));
+ const flow=!gateOpen?0:route||!s.asd||upstream===0?series:Math.min(series,available/upstream);
  // A positive, unused drive at zero flow does not identify the individual
  // drops across closed valves. Keep that residual out of the flowing loss.
- const asdLoss=s.asd&&flow>0?Math.max(0,snap(net-flow*total)):0;
+ const asdLoss=s.asd&&!route&&flow>0?Math.max(0,snap(net-flow*total)):0;
  const unallocated=flow===0?Math.max(net,0):0;
- const singular=s.asd&&upstream===0;
+ const singular=s.asd&&!route&&upstream===0;
  const spanInvalid=vp?vp.spanInvalid:s.linked&&s.span>pathLength+1e-9;
  // In linked mode the selected drop share projects the same fraction of
  // the chord at every angle. In manual mode only vertical bounds are known.
  const extent=s.probe?.key==='height'?Math.abs(height):vp?vp.tipSpan:s.linked?s.span:Math.abs(height);
- const segmentInvalid=!!(s.asd&&s.independentDrop&&(dropFraction*extent>distance+1e-9||
+ const segmentInvalid=!!(s.asd&&!route&&s.independentDrop&&(dropFraction*extent>distance+1e-9||
    (1-dropFraction)*extent>pathLength-distance+1e-9));
  const velocity=flow/6e7/(Math.PI*(diameter/2)**2);
  const re=1000*velocity*diameter/viscosity;
- return {...vp,custom,opening,closing,available,gateOpen,prior,valvePrior,valveOpen,hysteresis,valveGap,closingThreshold:closeT,closingValid:vc.valid,activeThreshold,openDrive,upClose,intrinsic,bare,series,passageLoss:flow*intrinsic,meanICP,pulsation,flexion,verticalAngle,proximal,tube,total,gradient,head,threshold,net,flow,hour:60*flow,tubeLoss:tube*flow,
+ return {...vp,mode,load,pilot,membrane,route,sw,reg,high,law,priorHigh,pathState,custom,opening,closing,available,gateOpen,prior,valvePrior,valveOpen,hysteresis,valveGap,closingThreshold:closeT,closingValid:vc.valid,activeThreshold,openDrive,upClose,intrinsic,bare,series,passageLoss:flow*intrinsic,meanICP,pulsation,flexion,verticalAngle,proximal,tube,total,gradient,head,threshold,net,flow,hour:60*flow,tubeLoss:tube*flow,
  valveLoss:extra*flow,re,velocity,dropFraction,beforeASD,segmentInvalid,height,gravity,free,drop,distance,upstream,margin,asdLoss,
  valveAngle,projection,weight,distal,unallocated,singular,spanInvalid,
- asdOpenNow:valveOpen&&gateOpen,pathLength,upVent,upDistal,upTube,tubeVent:cat.rV*1e-6/(60*PA_CM)*kR,tubeDistal:cat.rD*1e-6/(60*PA_CM)*kR,
+ asdOpenNow:valveOpen&&gateOpen,downTube,recoveryGain,pathLength,upVent,upDistal,upTube,tubeVent:cat.rV*1e-6/(60*PA_CM)*kR,tubeDistal:cat.rD*1e-6/(60*PA_CM)*kR,
  impossible:spanInvalid||segmentInvalid||Math.abs(height)>pathLength+1e-9};
+}
+// Hypothetical correction for the hydromechanical diaphragm. Never used in a flow.
+// During flow the diaphragm outlet sits Q·Rd above the static column, so the suction
+// load becomes max(0, S − Q·Rd)/r, with S = static suction and r = area ratio. For a
+// conducting, limiting diaphragm with Ru > 0 and N = margin above intrinsic closing:
+//   Q = min(Qs, (N − max(0, S − Q·Rd)/r)/Ru).
+// The solution is unique. For κ < 1 it is min(Qs, N/Ru, (N − S/r)/(Ru − Rd/r)); for κ ≥ 1
+// it is min(Qs, N/Ru). Returns null for closed, unrestricted or singular states. Static
+// solution only: opening, switching and dynamic stability are not addressed.
+function recoveryEstimate(s,m){
+ if(!m.membrane||!m.valveOpen||!m.gateOpen||!(m.flow>0)||!(m.asdLoss>0)||!(m.load>0)||!(m.upstream>0)||!(m.downTube>0))return null;
+ const U=m.upstream,Rd=m.downTube,r=s.ratio,S=m.load*r,N=m.margin-s.asdClose,kappa=Rd/(r*U);
+ const caps=[['series',m.series],['suction relieved',N/U]];
+ if(kappa<1)caps.push(['suction remains',(N-S/r)/(U-Rd/r)]);
+ const [bound,candidate]=caps.reduce((x,y)=>y[1]<x[1]?y:x);
+ // Removing a non-negative opposing load cannot reduce the original flow.
+ const flow=Math.max(m.flow,candidate);
+ return {kappa,flow,bound,increase:Math.max(0,flow/m.flow-1),residualSuction:Math.max(0,S-flow*Rd)};
 }
 // Scale estimates only. Do not add them to pressure losses or filter the beat.
 function flowScales(s,m){
@@ -1519,6 +1682,7 @@ function beatSummary(s){
  const fixed={flowMean:centre.flow,flowMin:centre.flow,flowMax:centre.flow,atMean:centre.flow,
    icpMin:centre.meanICP-A,icpMax:centre.meanICP+A,peakRe:centre.re};
  if(A===0)return fixed;
+ if(centre.route)return pathBeat(s,centre,fixed,A);
  const R=centre.total,U=centre.upstream,gapV=centre.valveGap,gapA=centre.opening-centre.closing;
  const D=centre.head-centre.closingThreshold;
  const M=centre.meanICP+centre.drop-centre.upClose-s.tissue-centre.closing;
@@ -1628,10 +1792,12 @@ function monteCarlo(s,o){
 // drop; one inside the ventricular catheter keeps its fractional position.
 function ventDraw(s,L){
  if(!(s.ventLen>0))return s;
+ const diaphragm=s.asd&&!['switching','regulated'].includes(s.asdMode);
+ if(!diaphragm)return {...s,ventLen:L};
  const old=s.ventLen+s.len,d0=s.position/100*old,neu=L+s.len;
  const d=d0>=s.ventLen?d0+(L-s.ventLen):d0*L/s.ventLen;
- const drop=s.asd&&s.independentDrop?s.dropShare:s.position;
- return {...s,ventLen:L,position:Math.min(100,Math.max(0,100*d/neu)),...(s.asd?{independentDrop:true,dropShare:drop}:{})};
+ const drop=s.independentDrop?s.dropShare:s.position;
+ return {...s,ventLen:L,position:Math.min(100,Math.max(0,100*d/neu)),independentDrop:true,dropShare:drop};
 }
 // Horizontal (supine) opening pressure: DP setting plus the supine baseline G₀
 // of a generic gravitational unit (spring profiles have none).
@@ -1684,7 +1850,7 @@ function axisValue(s,p){
 function sweepState(s,p,x){
  if(s.device==='none'&&unitAxis(p.key))return effectiveSetup(s);
  if(p.key==='flexion')return s.retro?{...s,pillow:x,erectFlex:x}:s;
- if(p.key==='prox'&&s.pulse){const m=simulate(s);return {...s,asdPrior:m.prior,priorOpen:m.valvePrior,probe:{key:'prox',x}}}
+ if(p.key==='prox'&&s.pulse){const m=simulate(s);return {...s,wasHigh:m.priorHigh,asdPrior:m.prior,priorOpen:m.valvePrior,probe:{key:'prox',x}}}
  if(['height','prox','dist'].includes(p.key)&&(s.vp||x<p.field.min-1e-8||x>p.field.max+1e-8)){
   return {...s,linked:p.key==='height'?false:s.linked,probe:{key:p.key,x}};
  }
@@ -1707,7 +1873,10 @@ function geometryWarning(m){
 function flags(s,m){
  s=effectiveSetup(s);
  const a=[];
- if(m.custom)a.push('Custom ASD · hypothetical thresholds and inlet resistance');
+ if(advanced(s))a.push(asdNames[s.asdMode]+' · illustrative mechanism, no fitted product data');
+ else if(m.custom)a.push('Custom ASD · hypothetical thresholds and inlet resistance');
+ const rec=recoveryEstimate(s,m);
+ if(rec&&rec.increase>=.05)a.push('Hypothetical: with downstream friction in the suction load this limited flow would be '+display(rec.flow,3)+' mL/min (+'+display(100*rec.increase,0)+'%, '+rec.bound+'). κ = '+display(rec.kappa));
  if(s.pulse)a.push('Imposed cardiac ICP wave. Instantaneous quasi-steady flow');
  if(s.retro)a.push('Head-mounted unit. Flexion changes orientation only');
  if(m.valveAngle>180)a.push('Beyond inverted horizontal. Assumed zero added gravity load');
@@ -1724,7 +1893,8 @@ function flags(s,m){
  return a;
 }
 
-return {PA_CM,release,display,distinct,openRange,horizontalOpening,ventDraw,catheter,startCase,bactiseal,valveClosing,cycleStates,iapPredictiveSD,monteCarlo,vpDefaults,motionDefaults,devices,profile,unitAxis,effectiveSetup,configure,permittedAxis,activation,asdDefaults,base,cases,fields,vpFields,motionFields,asdFields,parameters,motionActive,usesRegression,iapLabel,vpActive,inputRange,inputValue,inputText,controlRangeFor,roundingRisk,vpBoundary,iapPostures,neckAngle,simulate,flowScales,beatSummary,plots,axisValue,sweepState,sweep,sample,geometryWarning,flags,PA_HG,HG};
+
+return {recoveryEstimate,advanced,asdNames,mechanicsFields,pathFlow,pathLaw,PA_CM,release,display,distinct,openRange,horizontalOpening,ventDraw,catheter,startCase,bactiseal,valveClosing,cycleStates,iapPredictiveSD,monteCarlo,vpDefaults,motionDefaults,devices,profile,unitAxis,effectiveSetup,configure,permittedAxis,activation,asdDefaults,base,cases,fields,vpFields,motionFields,asdFields,parameters,motionActive,usesRegression,iapLabel,vpActive,inputRange,inputValue,inputText,controlRangeFor,roundingRisk,vpBoundary,iapPostures,neckAngle,simulate,flowScales,beatSummary,plots,axisValue,sweepState,sweep,sample,geometryWarning,flags,PA_HG,HG};
 })();
 const mod_icons=(()=>{
 const icons={
@@ -1754,6 +1924,7 @@ res:'<path d="M1 12h3l2-5 3 10 3-10 3 10 3-10 2 5h3"/>',
 warn:'<path d="M10.5 3.5a1.8 1.8 0 0 1 3 0L22 18a2 2 0 0 1-1.7 3H3.7A2 2 0 0 1 2 18ZM12 9v4m0 3v.5"/>'
 };
 const icon=key=>'<svg class="ico i-'+key+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[key]+'</svg>';
+
 
 return {icon};
 })();
@@ -1815,6 +1986,11 @@ add('Drop to ASD|Vertical drop to ASD|Independent drop to ASD','The vertical dis
 add('Gravity unit after ASD|Upstream threshold at ASD','Only pressure thresholds upstream of the diaphragm enter the inlet pressure available to keep it open. Placing gravity downstream leaves only the fixed DP upstream. The total opening threshold stays the same.');
 add('Static margin at ASD','Pressure available above the external tissue pressure at the diaphragm before any upstream resistive loss.','Margin = proximal pressure + hydrostatic pressure to ASD − upstream threshold − tissue pressure','The ideal diaphragm closes at zero. The custom diaphragm opens above its opening setting and closes at or below its closing setting. Between those levels, its prior state matters.');
 add('Custom diaphragm','The adjustable teaching model adds a pressure switch and a resistive inlet passage to the ideal diaphragm. Bench profiles are kept separate.');
+add('Suction load','Extra closing load from static suction, divided by the effective inlet to outlet area ratio.');
+add('Static outlet at ASD','Outlet pressure projected to the membrane at zero flow with the downstream threshold assigned on the open branch.');
+add('Effective device resistance','Total pressure lost across this device divided by forward flow. Undefined at zero flow.');
+add('Device path loss','Pressure consumed by the switching or regulating element alone.');
+add('Restricted path|Previously restricted','The high resistance branch is active. In the gap between switch and return, the previous state determines the path.');
 add('ASD previously open','At a static margin between closing and opening, this determines whether the diaphragm may conduct. A time course then follows its actual state.');
 add('ASD passage loss','Pressure lost to the linear inlet resistance in the custom ASD. The diaphragm may produce a further flow-dependent loss.','Passage loss = flow × ASD resistance');
 add('Open passage flow','Maximum flow with all series resistances, including the custom inlet passage, but without diaphragm regulation. The opening threshold of the separate valve still applies.');
@@ -1824,7 +2000,7 @@ add('Flow without ASD','Predicted flow with the diaphragm constraint removed. Al
 add('Flowing pressure loss at ASD','Extra pressure taken up by the diaphragm during forward flow. It is zero if the diaphragm is not limiting and is left blank when no flow occurs.','ASD loss = net drive − flow × total open resistance');
 add('Unallocated static pressure','Positive drive left when the diaphragm blocks flow. At zero flow the model cannot determine the pressure split across the closed components.');
 add('Catheter resistance','Pressure drop required for one unit of flow through an ideal straight, circular tube. Length and viscosity raise resistance. Doubling the internal diameter divides it by 16.','R = 128 μ L / (π d⁴)','The model converts SI units to pressure × minutes per mL. Real tubing can have additional losses.');
-add('Total open resistance|Open resistance','The slope of the pressure loss with flow after opening. It includes the tube, open valve and any custom ASD inlet passage.','R = catheter resistance + open-valve resistance + ASD passage resistance','The opening threshold and any diaphragm pressure loss are accounted for separately.');
+add('Total open resistance|Open resistance|Series resistance','Linear series resistance at the chosen setting, including the ASD inlet passage where enabled. A regulator reports the effective resistance at this flow. At zero flow it shows the initial path. A diaphragm can add a separate pressure loss.');
 add('Pressure loss in catheter','The pressure used to overcome viscous friction in the tube during flow.','Catheter pressure loss = shunt flow × catheter resistance');
 add('Resistive loss in valve','The flow-dependent pressure drop across the extra open-valve resistance. The opening threshold is separate.','Resistive loss = flow × extra resistance');
 add('Mean tube speed','Average speed across the catheter lumen. The same flow travels faster through a smaller cross-section.','Speed = volumetric flow / lumen area');
@@ -1874,6 +2050,7 @@ function termButton(name,units='',label=name){
  const title='About '+label;
  return '<button type="button" class="term-info" data-term="'+attr(name)+'" data-units="'+attr(units)+'" aria-label="'+attr(title)+'" aria-haspopup="dialog" title="'+attr(title)+'">'+icon('info')+'</button>';
 }
+
 
 return {definition,termButton};
 })();
@@ -1989,7 +2166,12 @@ const refs = [
  title:"In vitro performance of the fixed and adjustable gravity-assisted unit with and without motion-evidence of motion-induced flow",
  authors:["Kimura, Takaoki","Schulz, Matthias","Shimoji, Kazuaki","Miyajima, Masakazu","Arai, Hajime","Thomale, Ulrich-Wilhelm"],
  journal:"Acta Neurochirurgica",year:2016,volume:158,issue:10,start:2011,end:2018,
- note:"Static flow at four inclinations for the original SHUNTASSISTANT and proSA. Vertical movement also affected flow. The simulator omits inertial movement of the valve mechanism."}
+ note:"Static flow at four inclinations for the original SHUNTASSISTANT and proSA. Vertical movement also affected flow. The simulator omits inertial movement of the valve mechanism."},
+ {pmid:"28660395",doi:"10.1007/s00701-017-3249-2",
+ title:"Comparison of anti-siphon devices-how do they affect CSF dynamics in supine and upright posture?",
+ authors:["Gehlen, Manuel","Eklund, Anders","Kurtcuoglu, Vartan","Malm, Jan","Schmid Daners, Marianne"],
+ journal:"Acta Neurochirurgica",year:2017,volume:159,issue:8,start:1389,end:1397,
+ note:"The flow-regulated units switched at 1.39 ± 0.42 mL/min in this setup. That observation informs the example switch setting only. The return fraction and resistances are illustrative."}
 ];
 function ris(){
  return refs.map(r=>["TY  - JOUR",...r.authors.map(a=>"AU  - "+a),"TI  - "+r.title,
@@ -1998,12 +2180,13 @@ function ris(){
  "UR  - https://pubmed.ncbi.nlm.nih.gov/"+r.pmid+"/","ER  - "].filter(Boolean).join("\r\n")).join("\r\n\r\n")+"\r\n";
 }
 
+
 return {refs,ris};
 })();
 const mod_course=(()=>{
 // One well-mixed cranial CSF compartment. Pressure is in cmH2O, volume
 // in mL and time in min. This model describes a trend at fixed posture.
-const {simulate,profile,effectiveSetup,valveClosing,catheter}=mod_model;
+const {simulate,profile,effectiveSetup,valveClosing,catheter,pathFlow}=mod_model;
 const courseDefaults={initial:10,followICP:true,volume:120,production:.33,
  compliance:1,nativeOn:true,sinus:5,rout:15,
  // Constructed so the unshunted, illustrative VP starting pressures balance
@@ -2078,12 +2261,13 @@ function integrate(input,duration,compact){
  const m=resting(s),lim=limits(s.shuntOn?s:{...s,splitClose:false},m);
  if(!lim.valid)throw RangeError('Each closing pressure must lie between zero and its opening pressure. Check both endpoints or unlink the closing gaps.');
  const C=s.compliance,F=s.production,V0=s.volume,P0=s.followICP?m.proximal:s.initial;
- const H=m.height-m.distal,R=m.total,U=m.upstream;
+ const H=m.height-m.distal,R=m.total,U=m.route?m.total:m.upstream;
+ const path=s.shuntOn&&m.route,sw=path&&m.sw,law=m.law;
  // a and b are effective ICP intercepts of the open-branch flow lines.
  // With gravity downstream, assign the opening–closing gap first to DP,
  // then to gravity. The two component gaps cannot be inferred from totals.
  const upstreamClosing=s.asd&&s.gravityAfter?Math.max(0,Math.min(s.open,lim.closing-m.gravity)):lim.closing;
- let a=lim.closing-H,b=upstreamClosing+s.tissue+m.closing-m.drop,on=lim.opening-H;
+ let a=lim.closing-H,b=m.route?a:upstreamClosing+s.tissue+m.closing-m.drop,on=lim.opening-H;
  // In the time course the custom diaphragm has a separate pressure relay.
  // Its thresholds reference the open DP branch. An upstream closure resets it.
  // A diaphragm gap below the 1e-10 cmH₂O tolerance is no gap: treat it as a
@@ -2096,9 +2280,13 @@ function integrate(input,duration,compact){
  // stops at one and compares strictly with the other. Values within the
  // simulator's 1e-10 cmH₂O tolerance take the first value in this order.
  // Keep the unmerged values: the starting states are decided from them below.
- const raw={on,a,b,trigger};
+ let upK=path?a+law.up:0,downK=path?a+law.down:0;
+ const raw={on,a,b,trigger,upK,downK};
  {
   const canon=[],pick=x=>{if(!Number.isFinite(x))return x;const c=canon.find(y=>Math.abs(x-y)<1e-10);if(c!==undefined)return c;canon.push(x);return x};
+  // Preserve the exact path intercept before merging the DP opening with it.
+  // Otherwise F=trip can look like a positive slope at a slightly lower opening.
+  if(path){upK=pick(upK);downK=pick(downK)}
   on=pick(on);a=pick(a);b=pick(b);trigger=pick(trigger);
  }
  // Exponential compliance: C(P) = PVI / (ln10 · (P − P₀)). With u = P − P₀,
@@ -2133,6 +2321,7 @@ function integrate(input,duration,compact){
    if(crossKnot)knots.push(cross);
   }
  }
+ if(path)knots.push(upK,downK);
  if(s.nativeOn)knots.push(sinus);
  const ordered=[...new Set(knots)].sort((x,y)=>x-y);
  const events=[],segments=[];
@@ -2141,7 +2330,7 @@ function integrate(input,duration,compact){
  // 1e-10 cmH₂O of a switching threshold is at that threshold, so the prior
  // state and the direction of change decide, as in the event loop below.
  // Only the working pressure moves; P₀ and the volume reference do not.
- if(s.shuntOn)for(const x of [on,a,...(s.asd?[b]:[]),...(relay?[trigger]:[])])if(Number.isFinite(x)&&Math.abs(p-x)<1e-10){p=x;break}
+ if(s.shuntOn)for(const x of [on,a,...(path?[upK,downK]:[]),...(s.asd?[b]:[]),...(relay?[trigger]:[])])if(Number.isFinite(x)&&Math.abs(p-x)<1e-10){p=x;break}
  const hysteresis=on>a+1e-10;
  // At opening equality, a previously closed valve requires a rising
  // closed-branch pressure. The event loop below also handles t = 0.
@@ -2150,14 +2339,25 @@ function integrate(input,duration,compact){
  const sn=v=>Math.abs(v)<1e-10?0:v;
  let open=s.shuntOn&&(sn(P0-raw.on)>0||(hysteresis&&sn(P0-raw.a)>0&&s.priorOpen));
  let gate=!relay||(open&&sn(P0-raw.b)>0&&(sn(P0-raw.trigger)>0||s.asdPrior));
+ let high=sw&&open&&(sn(P0-raw.upK)>0||s.wasHigh&&sn(P0-raw.downK)>0);
+ const routeStatus=(x,h)=>sw?(h?'Restricted':'Primary'):x<upK?'Stage I':x<=downK?'Stage II':'Stage III';
  const statusFor=(isOpen,latched,sliding)=>!s.shuntOn?'Off':sliding&&!tinyU?'ASD balance':!isOpen?'Closed':relay&&!latched?'ASD closed':'Open';
  const absorption=x=>s.nativeOn?Math.max(0,x-sinus)/s.rout:0;
  const through=(x,isOpen,latched=gate)=>{
   if(!isOpen||!latched||x<=a||(s.asd&&x<=b))return 0;
+  if(path)return pathFlow(law,x-a,high);
   const free=(x-a)/R;
   return s.asd&&U>0?Math.min(free,(x-b)/U):free;
  };
  const tolerance=F>0?Math.min(1e-12,F*1e-6):1e-12;
+ // Select the right-hand flow at an ideal zero-upstream-resistance diaphragm.
+ // This is also needed when the trace ends exactly at the boundary, so there
+ // is no following segment from which to read its balancing flow.
+ function inletState(x,isOpen,latched,inflow){
+  if(!isOpen||!latched||!s.asd||Us!==0||x!==b||inflow<=0)return null;
+  const right=Math.max(0,(x-a)/R);
+  return {flow:Math.min(inflow,right),sliding:inflow<=right};
+ }
  let stopped='',boundary=false,endInSegment=false;
  function result(pressure,flow,native,status,reason=''){
   const common={P0,distal:m.distal,production:F,compliance:pressure===null?C:complianceAt(pressure),pvMode:s.pvMode,sinus,opening:lim.opening,closing:lim.closing,
@@ -2184,6 +2384,14 @@ function integrate(input,duration,compact){
    q=through(p,true);diff=F-n-q;
   }else if(open&&p===a&&diff<=0){
    open=false;events.push({t,kind:'Closed',p});q=0;diff=F-n;
+  }
+  if(sw){
+   const old=high;
+   const du=t===0?sn(P0-raw.upK):p-upK,dl=t===0?sn(P0-raw.downK):p-downK;
+   if(!open||dl<=0)high=false;
+   else if(du>0||du===0&&diff>=tolerance)high=true;
+   if(high!==old)events.push({t,kind:high?'Restricted path':'Primary path',p});
+   q=through(p,open);diff=F-n-q;
   }
   if(relay){
    // At t = 0 compare with the unmerged thresholds under the simulator's
@@ -2212,12 +2420,8 @@ function integrate(input,duration,compact){
   }
   // A singular ideal ASD has a jump from zero to free flow. Do not
   // integrate through a discontinuity with opposed one-sided velocities.
-  let sliding=false;
-  if(open&&gate&&s.asd&&Us===0&&p===b&&diff>0){
-   const right=Math.max(0,(p-a)/R);
-   if(diff<=right){sliding=true;boundary=true;q=diff;diff=0}
-   else{q=right;diff-=right}
-  }
+  const inlet=inletState(p,open,gate,diff),sliding=inlet?.sliding??false;
+  if(inlet){q=inlet.flow;diff-=q;if(sliding)boundary=true}
   const direction=Math.abs(diff)<tolerance?0:Math.sign(diff);
   const next=direction>0?ordered.find(x=>x>p):direction<0?ordered.filter(x=>x<p).at(-1):undefined;
   const probe=next===undefined?p+direction:(next+p)/2;
@@ -2226,7 +2430,9 @@ function integrate(input,duration,compact){
   const lo=next===undefined?Math.min(p,probe):Math.min(p,next),hi=next===undefined?Math.max(p,probe):Math.max(p,next);
   const gn=s.nativeOn&&lo>=sinus?1/s.rout:0;
   let gq=0;
-  if(open&&gate&&lo>=a&&(!s.asd||lo>=b)){
+  if(path&&open&&lo>=a){
+   gq=sw?(high?1/law.other:1/law.first):hi<=upK?1/law.first:lo>=downK?1/law.other:0;
+  }else if(open&&gate&&lo>=a&&(!s.asd||lo>=b)){
    const cap=s.asd&&Us>0&&(crossKnot&&next!==undefined?hi<=cross:(probe-b)*R<(probe-a)*U);
    gq=cap?1/U:1/R;
   }
@@ -2267,13 +2473,15 @@ function integrate(input,duration,compact){
    const native=absorption(eq);
    // Use the approached branch at the one-sided, singular ASD limit.
    const flow=sliding?q:open&&gate&&s.asd&&Us===0&&eq===b&&direction<0?Math.max(0,(eq-a)/R):Math.max(0,q+gq*change);
-   const status=statusFor(open,gate,sliding);
+   const status=path&&open?routeStatus(eq,high):statusFor(open,gate,sliding);
    return result(eq,flow,native,status);
   }
-  const rem=duration-t,atKnot=hit<=rem;
+  // Compare the same absolute clock values that are recorded in the event log.
+  // Subtracting t from an exact replay time can lose one ulp and miss the switch.
+  const rem=duration-t,atKnot=Number.isFinite(hit)&&t+hit<=duration;
   const dt=atKnot?hit:rem,end=atKnot?nextTime(t,dt,duration):duration;
   if(!(end>t)&&!atKnot)throw Error('Integration made no progress.');
-  const seg={start:t,end,p,open,gate,n,q,gn,gq,rate,k,absorbed,shunted,sliding,expo,diff:direction?diff:0,kk,
+  const seg={start:t,end,p,open,gate,high,n,q,gn,gq,rate,k,absorbed,shunted,sliding,expo,diff:direction?diff:0,kk,
    kt:expo?Math.abs(lam*((direction?diff:0)+kk*(p-Pref))):k};
   const last=stateIn(seg,dt);
   p=atKnot?next:last.p;
@@ -2283,8 +2491,25 @@ function integrate(input,duration,compact){
   if(!atKnot){endInSegment=true;break}
   if(p===floor){stopped=floorMsg;break}
   if(p===ceiling){stopped=ceilingMsg;break}
+  const wasOpen=open;
   if(s.shuntOn&&direction>0&&!open&&p===on){open=true;events.push({t,kind:'Opened',p})}
   if(direction<0&&open&&p===a){open=false;events.push({t,kind:'Closed',p})}
+  if(sw){
+   const prev=high;
+   if(!open||p<=downK)high=false;
+   else if(direction>0){
+    // Resolve the right-hand state here, even if the course ends on this event.
+    // At a simultaneous opening, test the *primary* slope after the DP opens.
+    if(p>upK||p===upK&&(wasOpen||F-absorption(p)-pathFlow(law,p-a,false)>=tolerance))high=true;
+   }
+   if(prev!==high)events.push({t,kind:high?'Restricted path':'Primary path',p});
+  }
+  if(path&&m.reg&&open&&(p===upK||p===downK)){
+   const slope=F-absorption(p)-through(p,true);
+   // A newly opened regulator can turn back at the boundary. Follow the outgoing slope.
+   if(wasOpen||p===upK&&slope<=-tolerance||p===downK&&slope>=tolerance)
+    events.push({t,kind:p===upK?(slope>0?'Stage II':'Stage I'):(slope>0?'Stage III':'Stage II'),p});
+  }
   if(relay&&direction<0&&gate&&(!open||p===b&&!(tinyU&&F-absorption(b)>0))){gate=false;events.push({t,kind:'ASD closed',p})}
   if(relay&&direction>0&&open&&!gate&&p>=trigger){gate=true;events.push({t,kind:'ASD opened',p})}
  }
@@ -2294,6 +2519,8 @@ function integrate(input,duration,compact){
   if(compact&&!limit&&t>=target&&segments.length)duration=t;
   else throw Error('Too many valve events. Shorten the interval or check the inlet resistance.');
  }
+ const terminalInlet=!stopped&&!endInSegment?inletState(p,open,gate,F-absorption(p)):null;
+ if(terminalInlet?.sliding)boundary=true;
  function nextTime(time,delta,limit){return Math.min(limit,time+delta)}
  function stateIn(z,h){
   if(z.expo)return expState(z,h);
@@ -2350,7 +2577,9 @@ function integrate(input,duration,compact){
   const u=Math.max(0,Math.min(time,t));
   // A run that stops at t = 0 (e.g. a start exactly at the P₀ limit) has no
   // segment; its only state is the starting one.
-  const seg=segments.find(z=>u<z.end)||segments.at(-1)||null,sliding=!!seg&&seg.sliding;
+  const seg=segments.find(z=>u<z.end)||segments.at(-1)||null;
+  const terminal=u===t?terminalInlet:null;
+  const sliding=terminal?.sliding??!!seg?.sliding;
   // At the run's end the stored state is used unless the run ended inside the
   // last segment, in which case that segment still describes it.
   const inSeg=!!seg&&(u<t||endInSegment&&seg===segments.at(-1));
@@ -2362,8 +2591,8 @@ function integrate(input,duration,compact){
   const volume=Math.max(0,volumeAt(v.p));
   const residual=F*u-v.absorbed-v.shunted-(volume-V0);
   return {t:u,p:v.p,volume,produced:F*u,absorbed:v.absorbed,shunted:v.shunted,residual,
-   flow:sliding?seg.q:branchFlow,native:absorption(v.p),
-   status:statusFor(isOpen,latched,sliding)};
+   flow:terminal?.flow??(sliding?seg.q:branchFlow),native:absorption(v.p),
+   status:path&&isOpen?routeStatus(v.p,inSeg?seg.high:high):statusFor(isOpen,latched,sliding)};
  }
  if(compact){
   if(stopped&&(limit||t<=target)){
@@ -2391,12 +2620,11 @@ function integrate(input,duration,compact){
    start:at(0),last:at(t),activation:on,closure:a,upstreamClosing,expo,complianceAt,volumeAt};
 }
 
+
 return {courseDefaults,courseBounds,limits,setTotals,resting,venousBoundary,solveCourse,bmiResponse};
 })();
-// Built-in self-tests. Independent reference values, a separate RK4 integrator
-// and step-by-step brute-force averaging check the analytic solvers in the browser.
 const mod_selftest=(()=>{
-const {base,simulate,beatSummary,monteCarlo,ventDraw,horizontalOpening,HG}=mod_model;
+const {base,simulate,beatSummary,monteCarlo,ventDraw,horizontalOpening,pathLaw,roundingRisk,HG,recoveryEstimate,flags}=mod_model;
 const {courseDefaults,solveCourse,bmiResponse}=mod_course;
 function rk4Gap(r,expo){
  const s=r.s,m=r.m,H=m.height-m.distal,R=m.total,U=m.upstream,a=r.lim.closing-H,on=r.lim.opening-H;
@@ -2478,7 +2706,7 @@ function run(){
  check('Threshold equality','Same case: ICP at 30 min vs 9.95 + 0.45 e^(−t/15) (cmH₂O)',held.last.p,9.95+.45*Math.exp(-2),1e-9);
  check('Threshold equality','Closed DP valve 4.8/2 at equality, falling ICP: drained volume (mL)',solveCourse({...B,prox:10.4,dist:5.6,open:4.8,splitClose:true,close0:2},30).last.shunted,0,0);
  check('Threshold equality','Closed DP valve at equality, rising ICP: opens at t = 0 (min)',solveCourse({...B,prox:5.4,dist:.6,open:4.8,production:.6,nativeOn:false},5).events.find(e=>e.kind==='Opened')?.t,0,0);
- if(typeof mod_asd!=='undefined'){
+ if(typeof mod_asd.pressureSweep==='function'){
   const st={...B,asd:true,asdMode:'custom',prox:4,tissue:0,asdOpen:1,asdClose:.5,splitClose:true,close0:2};
   const sw=mod_asd.pressureSweep(st,simulate(st));
   check('ASD graph','Rising branch at inlet 7 = simulator after the DP valve opens (mL/min)',mod_asd.branchAt(st,sw,7,true).flow,simulate({...st,prox:7}).flow,1e-12);
@@ -2486,12 +2714,12 @@ function run(){
  // Second review of 1.9.3: DP closing and ASD opening coincide at the start.
  const both=solveCourse({...B,asd:true,asdMode:'custom',prox:10.4,dist:5.4,splitClose:true,close0:2,priorOpen:true,asdOpen:4.8,asdClose:2,tissue:3.6},30);
  check('Threshold equality','Coincident DP closing and ASD opening, falling ICP: drained volume (mL)',both.last.shunted,0,0);
- if(typeof mod_asd!=='undefined'){
+ if(typeof mod_asd.pressureSweep==='function'){
   const st={...B,asd:true,asdMode:'ideal',tissue:0,prox:4,splitClose:true,close0:2};
   const sw=mod_asd.pressureSweep(st,simulate(st));
   check('ASD graph','Ideal diaphragm with DP hysteresis: history detected, DP valve sets both transitions',+(sw.history&&sw.opensBy==='DP'&&sw.closesBy==='DP'),1,0);
  }
- if(typeof mod_asd!=='undefined'){
+ if(typeof mod_asd.pressureSweep==='function'){
   const st={...B,asd:true,asdMode:'ideal',tissue:0,prox:8,open:5,splitClose:true,close0:4.999};
   check('ASD graph','Narrow DP hysteresis band (5.0/4.999) detected by the caption',+mod_asd.pressureSweep(st,simulate(st)).history,1,0);
  }
@@ -2553,12 +2781,86 @@ function run(){
  check('Time course','Custom diaphragm, 90 cm × 1.0 mm, added R 1e-15: no switching, flow at 30 min (mL/min)',ulpA.events.length?NaN:ulpA.last.flow,.33,1e-9);
  const expB=solveCourse({...relayTiny,extra:1e-15,pvMode:'exponential',pvi:25,pref:0},30);
  check('Time course','Same, 60 cm × 1.2 mm, exponential compliance: max volume balance residual (mL)',expB.maxResidual,0,1e-9);
+ {
+  const r=1.4025310258329589, group='ASD dynamics';
+  const a={...B,asd:true,asdMode:'membrane',ratio:20,dist:-10,tissue:2,asdPrior:true};
+  check(group,'Projected suction load (cmH₂O)',simulate(a).load,.6,1e-12);
+  check(group,'Suction-limited diaphragm (mL/min)',simulate(a).flow,.4/(.5+.2*r),1e-11);
+  check(group,'Lower leverage closes the diaphragm',simulate({...a,ratio:8}).flow,0,0);
+  const kap=.8*r/(20*(.2*r+.5)),est=x=>recoveryEstimate(x,simulate(x));
+  check(group,'Downstream-friction sensitivity κ = Rd/(ratio·Ru)',simulate(a).recoveryGain,kap,1e-12);
+  check(group,'lagMs leaves the simulated flow unchanged (mL/min)',simulate({...a,lagMs:500}).flow,simulate(a).flow,0);
+  check(group,'Recovery estimate while suction remains: static/(1 − κ) (mL/min)',est(a).flow,.4/(.5+.2*r)/(1-kap),1e-12);
+  const e0={...a,dist:0,position:0};
+  check(group,'Recovery estimate capped at series flow (mL/min)',est({...e0,prox:9.3,asdR:.08}).flow,4.3/(r+.08),1e-12);
+  check(group,'Recovery estimate where suction vanishes, ratio 3 (mL/min)',est({...e0,ratio:3}).flow,2,1e-12);
+  check(group,'Recovery estimate with κ > 1, ratio 2.5 (mL/min)',est({...e0,ratio:2.5}).flow,2,1e-12);
+  check(group,'No recovery estimate when the diaphragm is not limiting',est({...e0,prox:9.4,asdR:.08})===null?0:1,0,0);
+  const shut={...a,asdPrior:false};
+  check(group,'Closed hydromechanical diaphragm has no Custom ASD flag',flags(shut,simulate(shut)).filter(f=>f.startsWith('Custom ASD')).length,0,0);
+  const b={...B,asd:true,asdMode:'switching',lowR:2,addedR:26,trip:1.4,resetPct:40};
+  check(group,'Restricted branch (mL/min)',simulate(b).flow,5/(r+28),1e-12);
+  check(group,'Primary path within gap (mL/min)',simulate({...b,prox:8}).flow,3/(r+2),1e-12);
+  check(group,'Restricted path within gap (mL/min)',simulate({...b,prox:8,wasHigh:true}).flow,3/(r+28),1e-12);
+  const c={...B,asd:true,asdMode:'regulated',targetQ:.35,plateau:18,stageR:12,reliefR:6};
+  check(group,'Regulator plateau (mL/min)',simulate(c).flow,.35,1e-12);
+  check(group,'Relief above the plateau (mL/min)',simulate({...c,prox:35}).flow,.35+(30-18-.35*(r+12))/(r+6),1e-12);
+  for(const test of [a,b,c]){
+   const course=solveCourse(test,20);
+   check(group,test.asdMode+' initial versus instantaneous flow',course.start.flow,simulate(test).flow,1e-10);
+   check(group,test.asdMode+' maximum volume residual (mL)',course.maxResidual,0,1e-8);
+  }
+  // 2.1.3 audit checks: simultaneous DP opening & switching/regulator boundaries, roundingRisk, route geometry, dynamics graph.
+  const swLaw=pathLaw(b,r),upP=5+swLaw.up;
+  const dpAtTrip=solveCourse({...b,open:upP,splitClose:true,close0:5,prox:upP-.5,nativeOn:false,production:.33},30);
+  check(group,'DP opens at exact trip with F < trip: stays on primary path',+(dpAtTrip.last.status==='Primary'&&!dpAtTrip.events.some(e=>e.kind==='Restricted path')),1,0);
+  const dpNearTrip=solveCourse({...b,open:upP+5e-11,splitClose:true,close0:5,prox:upP-.5,nativeOn:false,production:.33},30);
+  check(group,'DP opens within 1e-10 of trip with F < trip: stays on primary path',+(dpNearTrip.last.status==='Primary'),1,0);
+  const dpTripRise=solveCourse({...b,open:upP,splitClose:true,close0:5,prox:upP-.5,nativeOn:false,production:2},30);
+  check(group,'DP opens at exact trip with F > trip: enters restricted path',+(dpTripRise.last.status==='Restricted'),1,0);
+  const regLaw=pathLaw(c,r),pH=5+regLaw.down;
+  const dpAtH=solveCourse({...c,open:pH,splitClose:true,close0:5,prox:pH-.5,nativeOn:false,production:.1},30);
+  check(group,'DP opens at exact Stage II/III boundary with F < target: no phantom Stage III event',+(dpAtH.last.status==='Stage II'&&!dpAtH.events.some(e=>e.kind==='Stage III')),1,0);
+  check(group,'mmHg rounding risk flags dual-path branch flip',+roundingRisk({...b,prox:upP+.002},HG),1,0);
+  check(group,'Flow-based ASD ignores diaphragm drop-segment check',+simulate({...b,linked:false,height:50,independentDrop:true,dropShare:90,position:10}).segmentInvalid,0,0);
+  check(group,'Distal tip has no downstream recovery estimate',+(est({...a,position:100})===null),1,0);
+  const stationaryTrip=solveCourse({...b,open:upP-5e-11,splitClose:true,close0:5,prox:upP-.5,nativeOn:false,production:1.4},20);
+  check(group,'Production at trip, near-coincident opening holds primary equilibrium',+(stationaryTrip.last.status==='Primary'&&Math.abs(stationaryTrip.last.p-upP)<1e-10),1,0);
+  const slopeEnd={...b,open:upP,splitClose:true,close0:5,prox:upP-.5,nativeOn:false,production:2};
+  check(group,'Same flow at the trip whether sampled or stopped there',solveCourse(slopeEnd,.25).last.flow,solveCourse(slopeEnd,1).at(.25).flow,1e-12);
+  // 2.1.4. End exactly at an event reached after earlier pressure breakpoints.
+  for(const pvMode of ['linear','exponential']){
+   const cfg={...slopeEnd,prox:upP-(pvMode==='linear'?6:5),production:.33,pvMode,pref:-10,pvi:25};
+   const long=solveCourse(cfg,30),tOpen=long.events.find(ev=>ev.kind==='Opened').t;
+   const cut=solveCourse(cfg,tOpen),before=solveCourse(cfg,tOpen-1e-8);
+   check(group,pvMode+' exact opening time reproduces primary flow',cut.last.flow,1.4,1e-11);
+   check(group,pvMode+' stops just before opening stay closed',before.last.flow,0,0);
+  }
+  for(const production of [.33,2]){
+   const cfg={...B,device:'none',linked:false,angle:0,dist:0,height:0,prox:6,open:5,extra:0,asd:true,asdMode:'ideal',position:0,tissue:2,production,nativeOn:false};
+   const end=solveCourse(cfg,1/production);
+   check(group,'Inlet boundary flow at the final sample, production '+production,end.last.flow,Math.min(production,2/r),1e-11);
+   check(group,'Inlet balance at the final sample, production '+production,+end.boundary,+(production<=2/r),0);
+  }
+  check(group,'30 min ICP after simultaneous opening on a falling primary branch',dpAtTrip.last.p,5+.33*(r+2)+(upP-5-.33*(r+2))*Math.exp(-(30-.5/.33)/(r+2)),1e-10);
+  check(group,'Monte Carlo keeps valid series paths',monteCarlo({...b,linked:false,height:50,independentDrop:true,dropShare:90,position:10},{n:100,sdICP:0,sdIAP:0,sdOpen:0,cvR:0}).used,100,0);
+  {
+   const ov=mod_dynamics.experiment({...a,angle:90,independentDrop:true,dropShare:80},'suction','dc');
+   check(group,'Bench overlay resets angle to horizontal and has unique -20 point',+(ov.input.angle===0&&!ov.input.independentDrop&&ov.forward.path.filter(z=>z.x===-20).length===1),1,0);
+   const shutValve={...a,prox:2,open:15};
+   check(group,'No recovery prompt for a closed DP valve',+(!mod_dynamics.describe(shutValve,simulate(shutValve),1,'cmH₂O').includes('κ')),1,0);
+   const rg=mod_dynamics.experiment(a,'resistance');
+   const gg=mod_dynamics.graph({e:rg,k:1,u:'cmH₂O'},680,120);
+   check(group,'Resistance vs flow caps near-zero-flow diaphragm pole',+(gg.clipped&&gg.ymax<100&&!gg.svg.includes('NaN')),1,0);
+  }
+ }
  return {results:out,ms:performance.now()-t0};
 }
+
 return {run};
 })();
 const mod_plot=(()=>{
-const {usesRegression,iapLabel,unitAxis,effectiveSetup,profile,activation,permittedAxis,plots,neckAngle,axisValue,sweepState,simulate,display,flags,release}=mod_model;
+const {advanced,asdNames,usesRegression,iapLabel,unitAxis,effectiveSetup,profile,activation,permittedAxis,plots,neckAngle,axisValue,sweepState,simulate,display,flags,release}=mod_model;
 const {bmiResponse,courseDefaults}=mod_course;
 const colors=['#009693','#8055d7'], dark=['#007873','#6b43ba'];
 const graph=document.querySelector('#graph'), svg=document.querySelector('#svg'),tip=document.querySelector('#hover');
@@ -2583,7 +2885,7 @@ let context,position;
 // Refine changes in the actual equations. Linear interpolation of the pressure
 // difference would miss d^-4 crossings, offset angles and zero-resistance jumps.
 function transitions(seed,add,at,asd){
- const conditions=m=>[m.net>0,m.gateOpen,m.available*m.total>m.net*m.upstream];
+ const conditions=m=>m.route?[m.net>0,m.sw?m.high:m.net>=m.law.up,m.net>m.law.down]:[m.net>0,m.gateOpen,m.available*m.total>m.net*m.upstream];
  let left=conditions(at(seed[0]));
  for(let j=1;j<seed.length;j++){
   const right=conditions(at(seed[j]));
@@ -2606,7 +2908,9 @@ function transitions(seed,add,at,asd){
 // In a position sweep the right-hand limit at f=0 can be positive, even though
 // the first positive sample itself has a small nonzero upstream resistance.
 function jump(a,b,inletJump){
+ if(a.sw&&a.high!==b.high)return true;
  if((a.hysteresis||b.hysteresis)&&a.valveOpen!==b.valveOpen&&(a.valveOpen?a:b).flow>1e-8)return true;
+ if(a.route)return false;
  if(a.custom&&a.gateOpen!==b.gateOpen&&a.free>0&&b.free>0&&
     (a.singular||b.singular||inletJump||a.opening>a.closing&&Math.max(a.available,b.available)>1e-8))return true;
  return a.free>0&&b.free>0&&(a.available>0)!==(b.available>0)&&
@@ -2652,7 +2956,12 @@ function summary(s){
   (s.retro?', retromastoid, neck '+s.pillow+'/'+s.erectFlex+'° (supine/erect), current flexion '+neckAngle(s)+'°':', body fixed')+
   ', signed axis from vertical '+simulate(s).verticalAngle+'°')+
   (s.pulse?', ICP wave '+s.pp+' cmH₂O peak to peak at '+s.bpm+' bpm, time '+s.time+' s':', cardiac pulse off')+(s.ventLen>0?', ventricular catheter '+s.ventLen+' cm × '+s.ventDia+' mm':'')+', '+(s.ventLen>0?'distal catheter ':'tube ')+s.len+' cm × '+s.dia+
-  ' mm, μ '+s.mu+' mPa·s, extra R '+s.extra+' cmH₂O·min/mL, ASD '+(s.asd?(s.asdMode==='custom'?'custom O/C '+s.asdOpen+'/'+s.asdClose+' cmH₂O, R '+s.asdR+' cmH₂O·min/mL, prior '+(s.asdPrior?'open':'closed')+', ':'ideal ')+s.position+'% at '+s.tissue+' cmH₂O, '+(s.device==='none'?'DP → ASD':s.gravityAfter?'DP → ASD → G':'DP → G → ASD')+', drop '+(s.independentDrop?s.dropShare+'%':'linked'):'off');
+  ' mm, μ '+s.mu+' mPa·s, extra R '+s.extra+' cmH₂O·min/mL, ASD '+(!s.asd?'off':
+   s.asdMode==='switching'?asdNames[s.asdMode]+', R1 '+s.lowR+' + ΔR '+s.addedR+' cmH₂O·min/mL, trip '+s.trip+' mL/min, return '+s.resetPct+'%, prior '+(s.wasHigh?'restricted':'primary'):
+   s.asdMode==='regulated'?asdNames[s.asdMode]+', R1 '+s.stageR+' cmH₂O·min/mL, target '+s.targetQ+' mL/min, plateau '+s.plateau+' cmH₂O, stage III R '+s.reliefR+' cmH₂O·min/mL':
+   (s.asdMode==='membrane'?asdNames[s.asdMode]+', ratio '+s.ratio+':1, O/C '+s.asdOpen+'/'+s.asdClose+' cmH₂O, R '+s.asdR+' cmH₂O·min/mL, prior '+(s.asdPrior?'open':'closed')+', ':
+    s.asdMode==='custom'?'custom O/C '+s.asdOpen+'/'+s.asdClose+' cmH₂O, R '+s.asdR+' cmH₂O·min/mL, prior '+(s.asdPrior?'open':'closed')+', ':'ideal ')+
+   s.position+'% at '+s.tissue+' cmH₂O, '+(s.device==='none'?'DP → ASD':s.gravityAfter?'DP → ASD → G':'DP → G → ASD')+', drop '+(s.independentDrop?s.dropShare+'%':'linked'));
 }
 
 const measures={flow:['Shunt flow','mL/min'],proximal:['ICP','P'],native:['Native absorption','mL/min'],volume:['CSF volume','mL']};
@@ -2726,7 +3035,7 @@ function draw(states,index,unit,divisor,visible,dynamic=null){
  // X, pointer inspection and sampling all require a strictly positive span.
  if(!usable(min,max)){min=lo;max=hi}
  const opposite=p.key==='g0'?'g90':p.key==='g90'?'g0':null;
- const pointActive=states.map(s=>s.device==='none'&&unitAxis(p.key)?false:p.key==='time'?!!s.pulse:p.key==='flexion'?!!s.retro:p.key==='bmi'?s.vp&&s.bmiOn:p.key==='effort'?s.vp:p.key==='depth90'?s.vp&&s.pelvis:s.asd||!['position','tissue'].includes(p.key));
+ const pointActive=states.map(s=>s.device==='none'&&unitAxis(p.key)?false:p.key==='time'?!!s.pulse:p.key==='flexion'?!!s.retro:p.key==='bmi'?s.vp&&s.bmiOn:p.key==='effort'?s.vp:p.key==='depth90'?s.vp&&s.pelvis:(s.asd&&!['switching','regulated'].includes(s.asdMode))||!['position','tissue'].includes(p.key));
  const coords=new Set(Array.from({length:241},(_,i)=>i===240?max:min+(max-min)*i/240));
  const add=x=>{if(Number.isFinite(x)&&x>=min&&x<=max)coords.add(x)};
  states.forEach((s,i)=>{
@@ -2805,7 +3114,7 @@ function draw(states,index,unit,divisor,visible,dynamic=null){
   }
  });
  const seed=Array.from(coords).sort((a,b)=>a-b);
- if(!dynamic&&p.y==='flow')states.forEach((s,i)=>transitions(seed,add,at[i],s.asd));
+ if(!dynamic&&(p.y==='flow'||p.y==='total'))states.forEach((s,i)=>transitions(seed,add,at[i],s.asd));
  const inlet=at.map((get,i)=>!states[i].independentDrop&&p.key==='position'&&min===0&&get(0).singular&&get(0).available===0&&get(0).height>0);
  const limited=dynamic?refineBMI(coords,at,p.y):refine(coords,at,p,inlet);
  const grid=Array.from(coords).sort((a,b)=>a-b);
@@ -2864,7 +3173,7 @@ function draw(states,index,unit,divisor,visible,dynamic=null){
   if(m.reason){gaps[i].add(j);return ''}
   if(dynamic){
    if(j&&(prev.reason||grid[j]-grid[j-1]<1e-9&&Math.abs(prev[p.y]-m[p.y])>1e-5))gaps[i].add(j);
-  }else if(p.y==='flow'&&j&&jump(prev,m,inlet[i]))gaps[i].add(j);
+  }else if(j&&((p.y==='flow'&&jump(prev,m,inlet[i]))||(p.y==='total'&&m.sw&&m.high!==prev.high)))gaps[i].add(j);
   return (!j||gaps[i].has(j)?'M':'L')+X(grid[j]).toFixed(6)+' '+Y(m[p.y]/yfactor).toFixed(4)
  }).join(''));
  const overlap=hasValues&&visible.every(Boolean)&&paths[0]===paths[1];
@@ -2878,7 +3187,7 @@ function draw(states,index,unit,divisor,visible,dynamic=null){
  for(let i=0;i<2;i++)if(visible[i]&&!dynamic)for(const j of gaps[i]){
   for(const k of [j-1,j]){
    const m=series[i][k];
-   a+='<circle cx="'+X(grid[k])+'" cy="'+Y(m.flow)+'" r="4" stroke="'+colors[i]+'" stroke-width="2" fill="'+(m.flow>0?'white':colors[i])+'"/>';
+   a+='<circle cx="'+X(grid[k])+'" cy="'+Y(m[p.y]/yfactor)+'" r="4" stroke="'+colors[i]+'" stroke-width="2" fill="'+(m.flow>0?'white':colors[i])+'"/>';
   }
  }
  let labels=[];
@@ -2937,11 +3246,13 @@ function draw(states,index,unit,divisor,visible,dynamic=null){
  });
  if(fallback)notes.push('The requested range was too narrow. The chart shows the full control range.');
  if(!dynamic&&gaps.some((g,i)=>visible[i]&&g.size)){
-  const customGap=gaps.some((g,i)=>visible[i]&&g.size&&states[i].asdMode==='custom');
+  const customGap=gaps.some((g,i)=>visible[i]&&g.size&&['custom','membrane','switching'].includes(states[i].asdMode));
   const valveGapShown=gaps.some((g,i)=>visible[i]&&g.size&&series[i].some(m=>m.hysteresis));
-  notes.push(valveGapShown?'A gap marks a switch between the closed and open branches of a valve or diaphragm with hysteresis. The filled dot shows the closed state and the hollow dot shows the open limit.':customGap?'A gap marks a diaphragm switch. The filled dot shows the closed state and the hollow dot shows the open limit.':'Gap at the ideal ASD switch. The filled dot marks closure at equality. The hollow dot shows the open limit.');
+  notes.push(states.some((s,i)=>visible[i]&&gaps[i].size&&s.asd&&s.asdMode==='switching')?'Gaps separate switching branches. The two limits may both have positive flow.':valveGapShown?'A gap marks a switch between the closed and open branches of a valve or diaphragm with hysteresis. The filled dot shows the closed state and the hollow dot shows the open limit.':customGap?'A gap marks a diaphragm switch. The filled dot shows the closed state and the hollow dot shows the open limit.':'Gap at the ideal ASD switch. The filled dot marks closure at equality. The hollow dot shows the open limit.');
  }
- if(!dynamic&&p.y==='flow'&&states.some((s,i)=>visible[i]&&s.asd&&s.asdMode==='custom'))notes.push('Custom diaphragm. Each point uses the selected prior state or periodic pulse history. See ASD pressure–flow for both pressure directions.');
+ if(!dynamic&&p.y==='flow'&&states.some((s,i)=>visible[i]&&s.asd&&['custom','membrane'].includes(s.asdMode)))notes.push('Each diaphragm point uses the selected prior state or periodic pulse history. The ASD panel shows both pressure directions.');
+ if(!dynamic&&states.some((s,i)=>visible[i]&&s.asd&&s.asdMode==='switching'))notes.push('Dual-path points use the selected history or steady pulse cycle. Use ASD dynamics to follow a continuous sweep.');
+ if(['position','tissue'].includes(p.key)&&states.some((s,i)=>visible[i]&&s.asd&&['switching','regulated'].includes(s.asdMode)))notes.push('The flow-based models ignore position and external tissue pressure.');
  if(p.key==='prox')notes.push('Proximal pressure is the pressure at the catheter inlet. In VP mode this is ventricular ICP. In bench mode it is the upstream reservoir pressure. Each curve varies this pressure alone.');
  if(p.y==='head')notes.push('Pressure head = inlet pressure + hydrostatic pressure from the vertical drop − outlet pressure. In VP mode the inlet is ventricular ICP and the outlet is IAP at the tip. This is the pressure available before the valve threshold and any anti-siphon effect.');
  if(vpAxis&&p.key!=='prox')notes.push('This sweep varies the current '+p.label.toLowerCase()+' alone. Other pressure and depth terms stay fixed.');
@@ -2973,7 +3284,7 @@ function draw(states,index,unit,divisor,visible,dynamic=null){
  if(['position','tissue'].includes(p.key)){
   const off=states.map((s,i)=>!s.asd&&visible[i]?(i?'B':'A'):'').filter(Boolean);
   if(off.length)notes.push('ASD off in '+off.join(' and ')+'. Enable it to explore its effect.');
-  if(p.key==='position'&&states.some((s,i)=>visible[i]&&s.asd))notes.push('0% is the inlet and 100% is the outlet. The diamond marks tube position. A separately set drop stays fixed during this sweep.');
+  if(p.key==='position'&&states.some((s,i)=>visible[i]&&s.asd&&!['switching','regulated'].includes(s.asdMode)))notes.push('0% is the inlet and 100% is the outlet. The diamond marks tube position. A separately set drop stays fixed during this sweep.');
  }
  if(p.key==='angle'&&p.y==='flow'&&states.some((s,i)=>visible[i]&&!s.vp&&!s.linked))notes.push('Manual height stays fixed during the tilt sweep.');
 
@@ -3096,6 +3407,7 @@ function imageString(){
  line(end,dynamic?'Dynamic ICP · '+(states.some((s,i)=>visible[i]&&s.pvMode==='exponential')?'Exponential or constant compliance as set':'Constant compliance')+' · Educational use only':'Idealised quasi-steady model · Educational use only')+
  line(end+20,'Developed with Dr Ganesalingam Narenthiran','#26506a')+line(end+40,creditLine)+'</svg>';
 }
+
 
 return {nice,draw,curveRows,imageString};
 })();
@@ -3299,10 +3611,20 @@ function buildReading(){
   <p>Rₐ is a linear inlet passage ahead of the diaphragm. The same passage belongs to the upstream segment and the complete shunt. Its pressure loss Q × Rₐ enters the full pressure balance once. At zero upstream resistance an open diaphragm passes Q<sub>passage</sub>. The floor Cₐ only limits local pressure. It is never subtracted again from the pressure across the entire shunt.</p>
   <p><strong>Reading the graph.</strong> The horizontal coordinate is the inlet (proximal) pressure, with posture and outlet fixed. This is a whole-shunt experiment, not a measurement across an isolated device. The solid curve starts with the DP valve and the diaphragm closed and follows rising pressure. The dashed curve starts with both open and follows falling pressure. Each point keeps both switch states left by the point before it, so the curves use the same thresholds as the main simulator: once the DP valve opens, its closing pressure applies, and the static margin at the diaphragm rises accordingly. The shaded interval shows where the diaphragm's state depends on history. Where the branches overlap, both directions produce the same flow. A jump at opening can occur. Flow can remain zero if the shunt has insufficient net drive. The dotted line shows the limit after the passage resistance alone. The readout gives the static margin for each branch. Open the <a href="#examples">worked examples</a> to load the pressure-history comparison.</p>
   <p>With pulses, each half of the sinusoid starts with the state left by the preceding half-cycle. If neither threshold is crossed, the checkbox supplies the state. Flow at mean pressure is the separate non-pulsatile snapshot. In the time course, switching uses the upstream valve’s conducting threshold and the solver tracks opening and closure events. Closing the upstream valve resets the custom relay. An ideal zero-resistance relay with a gap can cycle without reaching a steady equilibrium. The solver flags this limit.</p>
+  <h3>ASD dynamics and flow regulation</h3>
+  <p>Choose the mechanism in <strong>Valves &amp; ASD</strong>. Each configuration retains its own settings. The following are illustrative component laws. The fixed differential-pressure (DP) and gravity stages remain in series. In the equations D is forward drive after their active threshold, B is tubing plus extra valve resistance, and Q is zero whenever the DP path is closed. All simulations are for education and hypothesis generation.</p>
+  <p><strong>Hydromechanical diaphragm.</strong> Approximate the opposing force as outlet area times suction relative to tissue. Divide by inlet area to express this as an extra pressure L. The ratio Aᵢₙ/Aₒᵤₜ = 20 illustrates the larger inlet of the Delta Chamber [6, Fig. 3]. Local pressure at the device can differ from cranial pressure. In this approximation the downstream pilot samples the static column. It excludes flow-dependent pressure recovery downstream and any lifting effect of positive outlet pressure.</p>
+  <div class="math">Pₒ = Pdist − (h − drop) + downstream closing threshold<br>L = max(0, Ptissue − Pₒ) / (Aᵢₙ/Aₒᵤₜ)<br>Effective O = Oₐ + L &nbsp; · &nbsp; Effective C = Cₐ + L</div>
+  <p>Use these thresholds in the custom diaphragm equations. The state display can filter the open command g with dz/dt = (g − z)/τ starting at g(0). It uses exponential updates on each command interval. The estimated fractional opening illustrates response time only. The instantaneous, pulse and CSF balance solvers all use the unfiltered command. The delay is hypothetical.</p>
+  <p><strong>Dual-path switch.</strong> The path changes when prospective primary flow q = D/(B + R₁) exceeds a switch setting. It stays restricted until q falls to the chosen return fraction of that setting or the DP valve closes. Using prospective flow on both branches prevents the switch itself causing immediate return. Q is q on the primary branch and D/(B + R₁ + ΔR) on the restricted branch. Gehlen et al. [23] reported a switch at 1.39 ± 0.42 mL/min. The example uses 1.4 mL/min. Actual thresholds and path resistances vary. No SiphonGuard calibration is implied.</p>
+  <p><strong>Three-stage regulator.</strong> For target flow T, let L = T(B + R₁) and H = L + plateau width. Below L, flow is D/(B + R₁). Between L and H it stays at T. Above H, flow is T + (D − H)/(B + R₃). The relief slope R₃ applies to excess flow. The <a href="https://www.accessdata.fda.gov/cdrh_docs/pdf/K971799.pdf" target="_blank" rel="noopener">OSV II device description</a> gives context for the three stages. The flat plateau and adjustable settings are modelling choices. Changing tube position or tissue pressure alone does not alter either flow-based mechanism.</p>
+  <p><strong>Reading the graphs.</strong> The suction sweep lowers distal pressure and then returns, holding inlet pressure at the selected instant. The pressure sweep starts closed and carries the final path into the return. Device resistance is device loss divided by Q, undefined at zero. For pressure-floor diaphragms this ratio diverges as flow approaches zero, so the vertical axis is capped when needed to keep the operating range legible. The state trace covers two seconds. Pulse means integrate each affine interval between thresholds, including switching jumps. CSF trends track events at resting pressures. Uncertainty draws vary the existing inputs and hold mechanism parameters fixed.</p>
+  <p><strong>Bench overlay.</strong> Selecting a reference temporarily uses a horizontal comparison with inlet 10 cmH₂O, no valve threshold, zero tissue pressure, no added valve resistance and your catheter geometry and device settings. The plotted model minus measurement includes differences in the test rig. The underlying simulator settings are retained. In Sahuquillo et al. [4], the Delta valve figures 1.9 and 2.2 mmHg·min/mL refer to inactive siphon control. Whole-shunt figures include distal tubing. Neither supplies an active chamber resistance.</p>
+
   <h3>Commercial ASD profiles</h3>
   <p>Open <strong>Commercial profiles</strong> to compare the Medtronic Delta Chamber and Integra Anti-Siphon Device (membrane devices) with Codman SiphonGuard (flow regulator). <a href="https://pubmed.ncbi.nlm.nih.gov/25123252/" target="_blank" rel="noopener">Freimann et al. [10], abstract, Results</a> reported flow at 10 cmH₂O inflow, with 0 and −20 cmH₂O siphoning pressure. Whiskers show the reported ± terms without assigning an uncertainty type. Two observations cannot establish either a continuous response curve or hysteresis. We do not use these measurements to adjust the simulator, pulse or time course.</p>
-  <p><strong>Bench comparison.</strong> At otherwise fixed settings, increasing suction by lowering distal pressure cannot lower the calculated flow. Freimann et al. [10] observed different responses to increased suction in two membrane designs, including a fall in flow in one. The pressure floor cannot reproduce that response.</p>
-  <p>Different effective areas can allow distal suction to increase membrane closing force [6]. Neither approximation resolves diaphragm area ratios, elastic deformation, encapsulation, tissue compression or flow-regulating bypasses. The custom switch represents pressure history phenomenologically. It cannot establish a safe or effective implantation site. At fixed alignment, moving a gravity unit without changing the order relative to the ASD has no independent effect.</p>
+  <p><strong>Bench comparison.</strong> In the ideal and custom diaphragm modes, increasing suction at fixed inlet, geometry and history cannot lower the calculated flow. Freimann et al. [10] observed different responses to increased suction in two membrane designs, including a fall in flow in one. The pressure floor cannot reproduce that response.</p>
+  <p>Different effective areas can allow distal suction to increase membrane closing force [6]. The ideal and custom modes omit area ratios. No mode simulates encapsulation or elastic tissue deformation. The custom switch represents pressure history phenomenologically. It cannot establish a safe or effective implantation site. At fixed alignment, moving a gravity unit without changing the order relative to the ASD has no independent effect.</p>
  </section>
  <section class="panel" id="changes"><h2>${icon('flask')} Changes in version 1.9</h2>
  <ul>
@@ -3326,6 +3648,10 @@ function buildReading(){
  <p><strong>2.0.2.</strong> Monte Carlo counts draws whose sampled geometry fails the model’s own check (tubing too short for the vertical drop or for the segment to the diaphragm), by reason, and by default leaves them out, stating the number summarised; an option keeps them as an extrapolation. The Bactiseal preset is now tied to kit 82-3072 (ventricular 14 cm × 1.4 mm, distal 120 cm × 1.0 mm); 2.0 and 2.0.1 used a 15 cm ventricular length taken from a different product. The ASD explanation panels show the upstream tube resistance by segment, as the solver computes it, and the inertia formulas are qualified for two bores. Self-tests numbered 57.</p>
  <p><strong>2.0.3.</strong> Corrections after an execution-based review by Google Antigravity. In the time course, a custom diaphragm whose opening and closing pressures differ by less than 10⁻¹⁰ cmH₂O is treated as a single threshold; previously it could lock closed and let ICP rise. Monte Carlo opening-pressure uncertainty now acts on the horizontal opening (DP setting plus any supine gravitational baseline G₀), so entering that opening in either field gives the same result. An asymptotic approach to P₀ is reported as “P₀ limit”; the ASD is reported closed whenever the DP valve is closed; empty Monte Carlo summaries export as blank cells; the hysteresis flag names a negative derived closing pressure; and outdated equations and text on upstream resistance, exponential integrals and catheter bores are corrected. Self-tests numbered 60.</p>
  <p><strong>2.0.4.</strong> Second Antigravity review. The instantaneous simulator now also treats a diaphragm gap within 10⁻¹⁰ cmH₂O as a single threshold, so it agrees with the time course at the start. The horizontal opening ignores G₀ when no gravitational unit is fitted. Empty Monte Carlo net-drive summaries export as blank cells in both units, the ASD row is blank for a configuration without an ASD, and the range hint names the horizontal opening. Self-tests numbered 63.</p>
+ <p><strong>2.1.4 · 16 December 2026.</strong> A time course ending exactly at a valve event now uses the same event time as the longer trace. At a diaphragm with zero upstream resistance, the last sample uses the same balance or unrestricted flow as the next segment. Eight regression checks cover both compliance laws, stops just before opening and both diaphragm states.</p>
+ <p><strong>2.1.3 · 16 December 2026.</strong> Corrected coincident opening and switching events, rounding warnings and tube feasibility checks. Updated resistance plots, device labels and bench exports. The hydromechanical diaphragm includes the bounded sensitivity estimate from the 2.1.2 review. Only the comparison uses this estimate. The time course uses the corrected switching rule.</p>
+ <p><strong>At a switching threshold.</strong> The snapshot uses the selected prior state. The time course reports the state after any immediate event. A primary path at the trip threshold switches only if pressure continues to rise on the open primary path. Pressure differences smaller than 10⁻¹⁰ cmH₂O are treated as equality. A valve opening directly above the trip threshold switches immediately.</p>
+ <p><strong>2.1.0.</strong> Added a suction-loaded diaphragm, dual-path switching and three-stage regulation to the flow, pulse, uncertainty and CSF solvers. The ASD dynamics panel includes pressure, suction, resistance and state plots, separate bench overlays, CSV and SVG. The time constant affects estimated membrane opening in the state view only.</p>
  <p><strong>2.0.9.</strong> ChatGPT retest of 2.0.8: two numerical errors at an inlet resistance of about 1e-15 cmH₂O·min/mL, both also present in 2.0.5, corrected. (A) When the diaphragm-limited interval was one floating-point step wide, the branch was chosen from a midpoint that rounded onto an endpoint, and the diaphragm closed and cycled; the branch is now chosen from the interval between knots, and an interval too narrow to represent holds the pressure at the closing boundary with the diaphragm open. (B) With exponential compliance, cumulative drainage subtracted two nearly equal integrals; the integral is now regrouped exactly (log1p/expm1), so the volume balance closes. ChatGPT's 72-case extended grid now passes in full.</p>
  <p><strong>2.0.8.</strong> ChatGPT retest of 2.0.7 found that the 2.0.7 change for tiny inlet resistance, which rounded resistances below 1e-5 cmH₂O·min/mL to zero, made a custom diaphragm close and cycle when the exact solution stays open. That rounding is removed. Instead the time course reports flow on each segment from its own pressure change (Q = q + g·ΔP), which keeps the digits that (P − b)/U loses, and the equilibrium uses the same branch. Results now agree with the finite-resistance reference on both sides of the former cutoff.</p>
  <p><strong>2.0.7.</strong> ChatGPT execution audit of 2.0.5: three precision-edge discrepancies corrected. (1) The time course decided its starting valve and diaphragm states after merging thresholds within 1e-10 cmH₂O, which could reverse a decision the Simulator made; it now decides them from the unmerged thresholds under the same tolerance. (2) Flow on the diaphragm-limited branch with a tiny added resistance was lost to rounding (corrected in 2.0.8). (3) The cardiac-cycle mean used a different opening boundary from the instantaneous flow; both now use the 1e-10 cmH₂O dead band. Ordinary settings are unaffected.</p> <p><strong>2.0.6.</strong> New <strong>Teaching</strong> page: a seven-step animated sequence (valve lying flat and upright, anti-siphon device, device under scar, gravitational unit, raised abdominal pressure, free play). The patient tilts on a table, flow dots move at the computed flow, and a flow–angle graph tracks the current setting. Every number comes from the unchanged model; the page only builds settings and displays results.</p>
@@ -3401,10 +3727,11 @@ function buildReading(){
  </section>`;
 }
 
+
 return {buildReading};
 })();
 const mod_trends=(()=>{
-const {iapLabel,profile,base,display,distinct,release,geometryWarning,catheter}=mod_model;
+const {asdNames,iapLabel,profile,base,display,distinct,release,geometryWarning,catheter}=mod_model;
 const {courseDefaults,courseBounds,solveCourse,resting,limits,setTotals,venousBoundary}=mod_course;
 const {termButton}=mod_terms;
 const {icon}=mod_icons;
@@ -3666,7 +3993,7 @@ function createTrends(host){
   setText('close',s.shuntOn?(v.valid?pressure(v.closing):'Check input'):'Off');
   setText('drop',format(m.height)+' cm');
   setText('distal',pressure(m.distal));
-  setText('mode',letters[active]+' · '+s.angle+'° body tilt · '+(s.vp?'VP '+(s.pelvis?'pelvis':'upper peritoneum')+' · '+iapLabel(s):'Bench outlet')+' · '+(s.asd?(s.device==='none'?'Fixed DP → ASD':s.gravityAfter?'Fixed DP → ASD → gravity':'Fixed DP → gravity → ASD')+' · Drop to ASD '+format(m.drop)+' cm':'ASD off')+(m.custom?' · Custom diaphragm O/C '+distinct(m.opening/factor,m.closing/factor,format).join(' / ')+' '+unit+' · ASD inlet resistance '+format(m.intrinsic/factor)+' '+unit+'·min/mL':'')+' · Open resistance '+format(m.total/factor,3)+' '+unit+'·min/mL. '+(s.device==='none'?'Only the fixed valve sets the thresholds.':'Pressure thresholds refer to the combined valve.'));
+  setText('mode',letters[active]+' · '+s.angle+'° body tilt · '+(s.vp?'VP '+(s.pelvis?'pelvis':'upper peritoneum')+' · '+iapLabel(s):'Bench outlet')+' · '+(!s.asd?'ASD off':m.route?asdNames[s.asdMode]+' · '+m.pathState:(s.device==='none'?'Fixed DP → ASD':s.gravityAfter?'Fixed DP → ASD → gravity':'Fixed DP → gravity → ASD')+' · Drop to ASD '+format(m.drop)+' cm'+(m.custom?' · '+asdNames[s.asdMode]+' O/C '+distinct(m.opening/factor,m.closing/factor,format).join(' / ')+' '+unit+' · ASD inlet resistance '+format(m.intrinsic/factor)+' '+unit+'·min/mL':''))+(m.route?(m.flow>0?' · Effective series resistance ':' · Initial series resistance '):' · Open resistance ')+format(m.total/factor,3)+' '+unit+'·min/mL. '+(m.route?'Path thresholds refer to net forward drive.':s.device==='none'?'Only the fixed valve sets the DP threshold.':'Pressure thresholds refer to the combined valve.'));
   const problems=[],warnings=[];
   runs=[];
   for(const i of list){
@@ -3676,14 +4003,14 @@ function createTrends(host){
     if(r.maxResidual>1e-7)warnings.push(label+'Volume balance residual exceeds 10⁻⁷ mL. Check the exported series before interpreting the result.');
     const note=equilibriumNote(r,pressure);
     if(note)warnings.push(label+note);
-    if(r.s.shuntOn&&r.s.asd&&r.s.gravityAfter&&r.lim.closing<r.lim.opening)
+    if(r.s.shuntOn&&r.s.asd&&!r.m.route&&r.s.gravityAfter&&r.lim.closing<r.lim.opening)
      warnings.push(label+'Closing threshold before ASD '+pressure(r.upstreamClosing)+'. The model assigns the opening–closing gap to fixed DP first, then gravity.');
     if(z.impossible)warnings.push(label+geometryWarning(z)+'.');
     if(r.s.pulse||r.s.vals&&r.s.vp)warnings.push(label+'Resting trend excludes the cardiac wave and Valsalva increments.');
     if(r.stopped)warnings.push(label+r.stopped+' Stopped at '+format(r.end,4)+' min. The curve beyond this point is undefined.');
     if(r.boundary)warnings.push(label+'The ideal zero-resistance diaphragm is at its switching boundary. Flow is an average that balances production and absorption.');
     if(r.s.g90<r.s.g0||r.lim.c90<r.lim.c0)warnings.push(label+'An inverse orientation response is hypothetical.');
-    if(r.s.shuntOn&&r.s.asd&&r.m.upstream===0&&!r.boundary)warnings.push(label+'An ideal diaphragm at zero upstream resistance has a flow discontinuity.');
+    if(r.s.shuntOn&&r.s.asd&&!r.m.route&&r.m.upstream===0&&!r.boundary)warnings.push(label+'An ideal diaphragm at zero upstream resistance has a flow discontinuity.');
     if(z.valveAngle>180)warnings.push(label+'Beyond 180° zero additional gravity load is an extrapolation.');
     if(r.samples.some(row=>row.flow*4*1000/(6e7*Math.PI*(catheter(r.s).narrow/1000)*(r.s.mu/1000))>=2000))warnings.push(label+'Peak Reynolds number reaches 2,000. Laminar flow may fail.');
     if(!r.expo&&r.samples.some(row=>Math.abs(row.p-r.P0)>10))warnings.push(label+'Large pressure excursion. Constant compliance is a local approximation. Consider the exponential model under Starting conditions.');
@@ -3698,7 +4025,7 @@ function createTrends(host){
    return;
   }
   setText('balance','Residual = produced − absorbed − shunted − change in volume. Largest absolute residual in exported samples · '+runs.map(r=>letters[r.index]+' '+residualText(r.maxResidual)+' mL').join(' · '));
-  setText('events',runs.map(r=>letters[r.index]+' · '+(r.events.length?r.events.map(e=>e.kind+' at '+format(e.t,4)+' min, ICP '+pressure(e.p)).join(' · '):r.s.shuntOn?'Valve remains '+r.start.status.toLowerCase()+'.':'Shunt off.')).join('   '));
+  setText('events',runs.map(r=>letters[r.index]+' · '+(r.events.length?r.events.map(e=>e.kind+' at '+format(e.t,4)+' min, ICP '+pressure(e.p)).join(' · '):r.s.shuntOn?(r.m.route?'Device state · '+r.start.status+'.':'Valve remains '+r.start.status.toLowerCase()+'.'):'Shunt off.')).join('   '));
   draw();
  }
  function warn(txt){setText('error',txt);$('error').hidden=false;host.toast(txt)}
@@ -3774,7 +4101,7 @@ function createTrends(host){
     j?'':'Educational trend. Fixed posture, '+(r.expo?'exponential (Marmarou) compliance, PVI '+r.s.pvi+' mL, P0 '+r.s.pref+' cmH2O':'constant compliance '+r.s.compliance+' mL/cmH2O')+', no pulsation or strain. '+$('warnings').textContent,
     j?'':JSON.stringify({...r.s,initial:r.P0,pressureUnit:'cmH2O',complianceUnit:'mL/cmH2O',duration,pulse:false,vals:false,close0:r.lim.c0,close90:r.lim.c90}),
     z.residual,r.s.nativeOn?r.sinus/factor:'',r.nativeEq===null?'':r.nativeEq/factor,
-    r.s.shuntOn&&r.s.asd?r.upstreamClosing/factor:'',r.s.shuntOn&&r.s.asd?r.m.drop:'',iapLabel(r.s),r.m.distal/factor,r.s.followICP?'Resting simulator ICP':'Manual']));
+    r.s.shuntOn&&r.s.asd&&!r.m.route?r.upstreamClosing/factor:'',r.s.shuntOn&&r.s.asd&&!r.m.route?r.m.drop:'',iapLabel(r.s),r.m.distal/factor,r.s.followICP?'Resting simulator ICP':'Manual']));
   }
   const content=rows.map(row=>row.map(v=>typeof v==='number'?String(v):'"'+v.replaceAll('"','""')+'"').join(',')).join('\r\n');
   host.download('\ufeff'+content+'\r\n','text/csv;charset=utf-8','ShuntLab-time-course.csv');
@@ -3787,6 +4114,7 @@ function createTrends(host){
   }
  }};
 }
+
 
 return {equilibriumNote,createTrends};
 })();
@@ -3954,10 +4282,11 @@ function mountBench(host,download){
  }};
 }
 
+
 return {instructions,brochure,referenceFlow,experiment,comparisonCSV,mountBench};
 })();
 const mod_asd=(()=>{
-const {simulate,display,distinct,release,geometryWarning}=mod_model;
+const {simulate,display,distinct,release,geometryWarning,asdNames}=mod_model;
 // Pairs from Freimann et al. (2014), abstract, results. Errors are reported
 // ± values. Neither their distribution nor a path between points is assumed.
 const asdDOI='10.1007/s00701-014-2201-y';
@@ -4151,7 +4480,7 @@ function mountASD(download){
   el('Edit').textContent=bench?'Back to simulator':'Edit settings';
   el('Caption').textContent=bench?'Published bench measurements':'Configuration '+id+' · '+(m.custom?'Custom diaphragm':'Idealised diaphragm');
   if(bench){
-   el('Protocol').textContent=d.type+' · Inflow held at '+num(10/k)+' '+unit+'. Only the two tested suction settings are shown. Simulator '+id+' stays '+(!s.asd?'off':m.custom?'custom':'idealised')+'.';
+   el('Protocol').textContent=d.type+' · Inflow held at '+num(10/k)+' '+unit+'. Only the two tested suction settings are shown. Simulator '+id+' stays '+(!s.asd?'off':asdNames[s.asdMode])+'.';
    el('Data').innerHTML=benchHTML(points,device,k)+'<p class="asd-source">'+d.name+' · Flow '+(d.points[1][0]>d.points[0][0]?'rose':'fell')+' from '+d.points[0][0].toFixed(1)+' to '+d.points[1][0].toFixed(1)+' mL/min as suction increased.</p>';
    el('Caution').innerHTML='<a href="https://doi.org/'+asdDOI+'" target="_blank" rel="noopener">Freimann et al. (2014) [10]</a> · Whiskers reproduce the reported ± values. Points within each group share one pressure. These data do not identify opening, closing or hysteresis. They are excluded from simulator calculations.';
   }else{
@@ -4217,6 +4546,7 @@ function mountASD(download){
  };
  return refresh;
 }
+
 
 return {asdDOI,commercial,benchPoints,branchAt,pressureSweep,curveSVG,benchSVG,mountASD};
 })();
@@ -4419,13 +4749,263 @@ function mountTeach(root){
   state:()=>({...s}),go,model:()=>lastModel
  };
 }
+
 return {mountTeach,teachBase,steps};
 })();
+const mod_dynamics=(()=>{
+const {simulate,asdNames,advanced,display,release,geometryWarning,recoveryEstimate}=mod_model;
+const {commercial,benchPoints}=mod_asd;
+function describe(s,m,k,u){
+ const d=v=>display(v/k)+' '+u,ru=v=>d(v)+'·min/mL';
+ if(m.membrane){
+  const rec=recoveryEstimate(s,m);
+  const sensitivity=m.flow>0&&m.recoveryGain>0?' Downstream-friction sensitivity κ = '+display(m.recoveryGain)+'.':'';
+  const change=rec?(rec.increase===0?'no change':rec.increase<.0005?'increase below 0.1%':'+'+(100*rec.increase).toFixed(1)+'%'):'';
+  const note=rec?' Including downstream friction in the suction load would give an estimated '+display(rec.flow,3)+' mL/min ('+change+', '+rec.bound+'). This comparison does not change the simulation.':'';
+  return 'Static outlet at the diaphragm '+d(m.pilot)+'. Suction adds '+d(m.load)+' to the opening and closing thresholds at an area ratio of '+display(s.ratio,1)+':1. Effective opening '+d(m.opening)+', closing '+d(m.closing)+' above tissue pressure.'+sensitivity+note;
+ }
+ if(m.sw)return 'The primary path switches above '+display(s.trip)+' mL/min and returns at '+display(s.trip*s.resetPct/100,3)+' mL/min of prospective primary flow. These correspond to net drives of '+d(m.law.up)+' and '+d(m.law.down)+'. Restricted resistance '+ru(s.lowR+s.addedR)+'.';
+ if(m.reg)return 'Target '+display(s.targetQ)+' mL/min from '+d(m.law.up)+' to '+d(m.law.down)+' of net drive. The fixed DP valve stays in series. Set its pressure to zero to omit that threshold.';
+ return m.custom?'Two thresholds control the diaphragm. External pressure and the upstream pressure loss limit flow.':'The ideal diaphragm keeps its inlet pressure at or above local tissue pressure.';
+}
+function explanation(s){
+ const intro='<p>All pressures use the same reference. D is the pressure drive after the active valve threshold and height. B is the resistance of the tubing plus any extra valve resistance. The mechanism adds its own losses once.</p>';
+ if(s.asdMode==='switching')return intro+'<p>Compute prospective primary flow q = max(D, 0)/(B + R₁). Above the switch setting, Q = D/(B + R₁ + ΔR). At or below the return setting, Q = q. In between, the previous path persists. Closing the DP valve resets the primary path. The switch uses q on both branches to avoid immediate reversal caused by the fall in actual flow.</p><p>This is a two-path analogue. A bench study reported switching at 1.39 ± 0.42 mL/min <a target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/28660395/">(PMID 28660395)</a>. The reset fraction and resistances are illustrative.</p>';
+ if(s.asdMode==='regulated')return intro+'<p>Let T be the target flow, L = T(B + R₁) and H = L + plateau width. Below L, Q = max(D, 0)/(B + R₁). Between L and H, Q = T. Above H, Q = T + (D − H)/(B + R₃). R₃ is the incremental relief resistance. The effective device resistance during flow is D/Q − B.</p><p>This ideal plateau illustrates the three operating stages of a flow regulator. The <a target="_blank" rel="noopener" href="https://www.accessdata.fda.gov/cdrh_docs/pdf/K971799.pdf">OSV II description</a> gives design context. No OSV II curve has been fitted.</p>';
+ return intro+'<p>Let M equal proximal pressure plus the drop to the diaphragm, less upstream valve thresholds and surrounding tissue pressure. On the open branch, Q is the smaller of D/(B + Rₐ) and (M − C)/Rᵤ, bounded below by zero. C is effective closing pressure. Rᵤ includes the upstream tube, valve and inlet passage. With zero Rᵤ a positive margin permits the series flow.</p>'+
+ (s.asdMode==='membrane'?'<p>For projected outlet pressure Pₒ = Pdist − downstream height + downstream closing threshold, the opposing pressure is L = max(0, Ptissue − Pₒ)/(Ain/Aout). This follows from balancing projected pressure forces. Add L to both intrinsic thresholds. The membrane opens when M exceeds effective opening and closes at or below C.</p><p>The pilot uses the static distal column. It omits pressure recovery from downstream flow and any opening assistance from a positive outlet. During flow the outlet side rises by Q·R<sub>d</sub>, where R<sub>d</sub> is the tubing after the diaphragm, so the load would fall to max(0, S − Q·R<sub>d</sub>)/(A<sub>in</sub>/A<sub>out</sub>). κ = R<sub>d</sub>/((A<sub>in</sub>/A<sub>out</sub>)·Rᵤ) measures that sensitivity. For a static suction S = max(0, Ptissue − Pₒ), the remaining suction reaches zero when Q = S/R<sub>d</sub> for R<sub>d</sub> &gt; 0. For a conducting, limiting diaphragm the estimated flow cannot exceed either series flow or the zero-suction inlet limit (M − C<sub>a</sub>)/Rᵤ. While suction remains and κ &lt; 1, the estimate is the static flow divided by (1 − κ). Only the comparison uses this estimate. The main simulation, pulse mean and time course use the static column. The area ratio of 20:1 illustrates Delta Chamber leverage [6]. The state graph alone shows an optional motion estimate dz/dt = (command − z)/τ. Motion does not feed back into the hydraulic solver. No product-specific time constant is assumed.</p>':'<p>The ideal model sets the thresholds and inlet passage resistance to zero. The custom model uses the entered pressures and history. Both omit suction loading of the membrane.</p>');
+}
+function point(m,x){
+ const loss=m.flow>0?m.asdLoss+m.passageLoss:null;
+ const state=m.route?m.pathState:!m.valveOpen?'DP closed':!m.gateOpen?'ASD closed':m.asdLoss>0?'Limiting':'Open';
+ const code=m.reg?(!m.valveOpen?0:state==='Stage III'?3:state==='Stage II'?2:1):m.sw?+m.high:+m.asdOpenNow;
+ return {x,q:m.flow,p:m.proximal,out:m.distal,drive:m.net,loss,r:loss===null?null:loss/m.flow,code,state,dp:m.valveOpen,gate:m.asdOpenNow,high:m.high,re:m.re};
+}
+function experiment(s,view,ref=''){
+ const time=view==='time',suction=view==='suction',overlay=suction&&!!ref;
+ const now=simulate(s);
+ const input=overlay?{...s,vp:false,angle:0,linked:false,distLinked:false,independentDrop:false,dropShare:s.position,height:0,prox:10,dist:0,open:0,extra:0,device:'none',gravityAfter:false,tissue:0,splitClose:false,pulse:false,priorOpen:false,asdPrior:false,wasHigh:false}:s;
+ const m=simulate(input),dp=m.proximal-m.head+m.threshold;
+ let low=0,high=2,current=m.proximal;
+ if(suction){low=overlay?-40:Math.min(-40,Math.floor(m.distal));high=overlay?0:Math.max(5,Math.ceil(m.distal));current=m.distal}
+ else if(!time){
+  low=Math.max(-490,Math.floor(Math.min(m.proximal,dp,m.proximal-m.head+m.closingThreshold,0))-2);
+  const reach=m.route?m.proximal-m.head+m.closingThreshold+Math.max(m.law.up,m.law.down):m.upClose+s.tissue+m.opening-m.drop;
+  high=Math.min(490,Math.ceil(Math.max(20,m.proximal+2,dp+5,reach+5)));
+ }else current=s.time;
+ const xs=new Set([current,low,high]);
+ for(let i=0;i<=240;i++)xs.add(low+(high-low)*i/240);
+ if(suction){xs.add(-20);xs.add(0)}
+ if(overlay)xs.add(-10);
+ if(time)for(let t=15/s.bpm;t<2;t+=30/s.bpm)xs.add(t);
+ const grid=[...xs].filter(x=>x>=low&&x<=high).sort((a,b)=>a-b);
+ function trace(domain,seed){
+  let v=seed?.dp??(suction&&!!input.priorOpen),g=seed?.gate??(suction&&!!input.asdPrior),h=seed?.high??(suction&&!!input.wasHigh);
+  // Freeze the current instantaneous inlet while probing the outlet, including
+  // any pulse offset. The MC perturbation key here is a deterministic offset.
+  const fixedOffset=suction?(input.mcICP??0)+m.pulsation:input.mcICP;
+  const measure=x=>point(simulate(time?{...input,time:x}:{...input,mcICP:fixedOffset,pulse:false,priorOpen:v,asdPrior:g,wasHigh:h,probe:{key:suction?'dist':'prox',x}}),x);
+  const path=[],at=new Map();
+  const put=z=>{
+   v=z.dp;g=z.gate;h=z.high;
+   const prev=path.at(-1);
+   if(time&&m.membrane){
+    // Piecewise constant command, exact first-order response on each interval.
+    z.lift=prev&&s.lagMs>0?prev.code+(prev.lift-prev.code)*Math.exp(-1000*(z.x-prev.x)/s.lagMs):z.code;
+   }
+   path.push(z);
+  };
+  for(const x of domain){
+   let z=measure(x),atEnd=false;
+   for(let event=0;event<5&&path.length;event++){
+    const prev=path.at(-1),same=y=>y.dp===prev.dp&&y.code===prev.code&&y.gate===prev.gate;
+    if(same(z))break;
+    let a=prev.x,b=x;
+    for(let j=0;j<48;j++){
+     const c=(a+b)/2;if(c===a||c===b)break;
+     if(same(measure(c)))a=c;else b=c;
+    }
+    const left=measure(a),right=measure(b);
+    if(a!==prev.x)put(left);
+    right.jump=left.code!==right.code||Math.abs(right.q-left.q)>1e-7;
+    put(right);
+    if(b===x){z=right;atEnd=true;break}
+    z=measure(x);
+   }
+   if(!atEnd)put(z);
+   at.set(x,z);
+  }
+  return {path,at};
+ }
+ const forward=trace(suction?[...grid].reverse():grid);
+ const backward=time?null:trace(suction?grid:[...grid].reverse(),forward.path.at(-1));
+ return {s,input,m,now,view,low,high,current,grid,forward,backward,points:overlay?benchPoints(ref):[],ref:overlay?ref:''};
+}
+const num=(v,d=2)=>display(v,d).replace(/(\.\d*?[1-9])0+$|\.0+$/,'$1');
+function graph(c,width,index){
+ const {e,k,u}=c,{view,m,forward,backward,points,grid}=e;
+ const time=view==='time',R=view==='resistance',suc=view==='suction',small=width<480;
+ const left=small?49:65,right=width-16,top=35,height=small?268:300,bottom=height-49;
+ const fx=z=>R?z.q:time?z.x:z.x/k,fy=z=>R?(z.r===null?null:z.r/k):time?z.code:z.q;
+ const series=[forward,backward].filter(Boolean);
+ const all=series.flatMap(t=>t.path);
+ const xmin=R?0:fx({x:e.low}),xmax=R?Math.max(.1,...all.map(fx))*1.04:fx({x:e.high});
+ let raw=Math.max(.001,...all.map(z=>fy(z)||0),...points.map(z=>z.flow+z.spread)),clipped=false;
+ const peak=raw;
+ if(R&&!m.route){
+  // Pressure-floor diaphragms have R = ΔP_device / Q → ∞ as Q → 0+. Cap the
+  // vertical axis when a near-zero-flow pole dominates so the operating curve stays readable.
+  const gridVals=series.flatMap(t=>grid.map(x=>t.at.get(x))).filter(z=>z.r!==null&&Number.isFinite(z.r)).map(z=>z.r/k).sort((a,b)=>a-b);
+  const p90=gridVals.length?gridVals[Math.floor(.9*(gridVals.length-1))]:0;
+  if(peak>Math.max(4*p90,10/k))raw=Math.max(2.5*p90,10/k);
+ }
+ const step=10**Math.floor(Math.log10(raw));
+ const ymax=time?(m.reg?3:1):Math.ceil(1.045*raw/step*2)*step/2;
+ clipped=R&&ymax<peak;
+ const X=x=>left+(right-left)*(x-xmin)/(xmax-xmin),Y=y=>bottom-(bottom-top)*y/ymax;
+ const txt=(x,y,t,align='middle',color='#425970')=>'<text x="'+x+'" y="'+y+'" fill="'+color+'" font-size="13" text-anchor="'+align+'">'+t+'</text>';
+ const line=(a,b,d,g,col,attrs='')=>'<line x1="'+a+'" y1="'+b+'" x2="'+d+'" y2="'+g+'" stroke="'+col+'" '+attrs+'/>';
+ const xTitle=R?'Flow (mL/min)':time?'Time (s)':(suc?'Distal pressure':'Inlet pressure')+' ('+u+')';
+ const yTitle=R?'Device resistance ('+u+'·min/mL)':time?(m.reg?'Regulator stage':m.sw?'Restricted path active':'Open state'):'Flow (mL/min)';
+ let svg=txt(4,18,yTitle,'start')+txt((left+right)/2,height-6,xTitle);
+ const nx=small?3:5,ny=time?(m.reg?3:2):4;
+ for(let j=0;j<=ny;j++){
+  const y=ymax*j/ny;
+  svg+=line(left,Y(y),right,Y(y),'#cedde6','stroke-dasharray="4 4"')+txt(left-7,Y(y)+4,num(y,ymax<.1?4:2),'end');
+ }
+ for(let j=0;j<=nx;j++){
+  const x=xmin+(xmax-xmin)*j/nx;
+  svg+=line(X(x),top,X(x),bottom,'#e0e8ee')+txt(X(x),bottom+21,num(x,xmax-xmin<1?3:1),j===nx?'end':j?'middle':'start');
+ }
+ const colors=['#007d7b','#7641bb'],z0=grid[index];
+ if(!R)svg+=line(X(fx({x:z0})),top,X(fx({x:z0})),bottom,'#708da3','stroke-dasharray="3 3"');
+ function path(t,j,lag=false){
+  let d='',start=true,prev=null;
+  for(const z of t.path){
+   const y=lag?z.lift:fy(z);
+   if(y===null){start=true;prev=null;continue}
+   const x=fx(z);
+   if(!time&&z.jump){start=true;prev=null}
+   if(clipped&&y>ymax){
+    if(prev&&prev.y<=ymax){
+     const f=(ymax-prev.y)/(y-prev.y);
+     d+='L'+X(prev.x+f*(x-prev.x)).toFixed(3)+' '+Y(ymax).toFixed(3)+' ';
+    }
+    start=true;prev={x,y};continue;
+   }
+   if(clipped&&prev&&prev.y>ymax){
+    const f=(ymax-prev.y)/(y-prev.y);
+    d+='M'+X(prev.x+f*(x-prev.x)).toFixed(3)+' '+Y(ymax).toFixed(3)+' L'+X(x).toFixed(3)+' '+Y(y).toFixed(3)+' ';
+    start=false;prev={x,y};continue;
+   }
+   d+=(start?'M':'L')+X(x).toFixed(3)+' '+Y(y).toFixed(3)+' ';
+   start=false;prev={x,y};
+  }
+  const z=t.at.get(z0),val=lag?z.lift:fy(z);
+  return '<path fill="none" stroke="'+colors[j]+'" stroke-width="'+(j?2.35:3)+'" '+(j?'stroke-dasharray="7 5"':'')+' d="'+d+'"/>'+(val===null||clipped&&val>ymax?'':'<circle cx="'+X(fx(z))+'" cy="'+Y(val)+'" r="'+(j?3.5:5.5)+'" fill="'+colors[j]+'" stroke="white" stroke-width="1.4"/>');
+ }
+ series.forEach((t,j)=>svg+=path(t,j));
+ if(time&&m.membrane)svg+=path(forward,1,true);
+ for(const z of points){
+  const x=X(z.suction/k),y=Y(z.flow),a=Y(z.flow-z.spread),b=Y(z.flow+z.spread),co='#a05015';
+  svg+=line(x,a,x,b,co,'stroke-width="2"')+line(x-5,a,x+5,a,co)+line(x-5,b,x+5,b,co)+'<circle cx="'+x+'" cy="'+y+'" fill="'+co+'" r="4"/>';
+ }
+ return {svg,height,left,right,xmin,xmax,ymax,clipped,fx,xTitle,yTitle};
+}
+function mountDynamics(download,change){
+ const get=id=>document.getElementById('mx'+id),panel=document.getElementById('mech'),slider=get('Slider'),plot=get('Plot');
+ let c=null,view='suction',idx=null,w=0;
+ const tabs=[...panel.querySelectorAll('[data-mx]')];
+ function draw(){
+  if(!c||panel.hidden)return;
+  const {e,u,k}=c,{grid,forward,backward,m}=e;
+  w=Math.max(246,Math.round(get('Frame').clientWidth));
+  const i=idx===null?Math.max(0,grid.indexOf(e.current)):Math.min(grid.length-1,idx);
+  const x=grid[i],t=forward.at.get(x),z=backward?.at.get(x);
+  const g=graph(c,w,i);c.g=g;
+  plot.setAttribute('viewBox','0 0 '+w+' '+g.height);plot.setAttribute('aria-label',g.yTitle+' versus '+g.xTitle+'. Use the slider for exact readings.');
+  plot.innerHTML=g.svg;
+  slider.max=grid.length-1;slider.value=i;slider.style.setProperty('--pos',100*i/(grid.length-1)+'%');
+  const tm=view==='time',res=view==='resistance';
+  get('Inspect').textContent=tm?'Time '+display(x,3)+' s · ICP '+display(t.p/k)+' '+u:(view==='suction'?'Distal':'Inlet')+' pressure '+display(x/k)+' '+u;
+  slider.setAttribute('aria-valuetext',get('Inspect').textContent);
+  const box=(a,j)=>'<div>'+c.labels[j]+'<b>'+display(a.q,3)+' mL/min</b>'+a.state+(res?'<br>'+(a.r===null?'R undefined at zero flow':'R = '+display(a.r/k,3)+' '+u+'·min/mL'):'')+'</div>';
+  get('Readout').innerHTML=box(t,0)+(z?box(z,1):'<div>'+(m.membrane?'Estimated opening<b>'+display(100*t.lift,1)+'%</b>Illustrative lag':'Net drive<b>'+display(t.drive/k)+' '+u+'</b>After valve threshold')+'</div>');
+ }
+ function refresh(s,id,u,k,show){
+  panel.hidden=!show;if(!show){c=null;return}
+  const e=experiment(s,view,get('Reference').value),{ref,m,now,points,forward,backward}=e;
+  const tm=view==='time',suc=view==='suction',res=view==='resistance',name=asdNames[s.asdMode];
+  const labels=tm?[m.reg?'Stage':m.sw?'Restricted path':'Open command',...(m.membrane?['Estimated opening']:[])]:suc?['Increasing suction','Releasing suction']:['Rising pressure','Falling pressure'];
+  c={s,e,id,u,k,labels};idx=null;
+  get('Mode').value=s.asdMode;
+  get('Legacy').hidden=advanced(s);
+  get('Brief').innerHTML='<strong>'+(ref?'Your configuration ':'')+id+' · '+name+' · '+display(now.flow,3)+' mL/min</strong><br>'+describe(s,now,k,u);
+  tabs.forEach(b=>b.setAttribute('aria-pressed',b.dataset.mx===view));
+  get('Bench').hidden=!suc;get('Pulse').hidden=!tm;
+  get('PulseText').textContent=s.pulse?'Pulse · '+display(s.pp/k)+' '+u+' peak to peak · '+s.bpm+' bpm':'Pulse off · fixed ICP';
+  get('PulseOn').textContent=s.pulse?'Disable ICP pulse':'Enable ICP pulse';
+  get('Keys').innerHTML=labels.map(t=>'<span>'+t+'</span>').join('')+(ref?'<span>'+commercial[ref].short+' · measured ± spread</span>':'');
+  get('Protocol').textContent=ref?'Separate bench comparison at '+display(10/k)+' '+u+' inflow. Height, DP, gravity, extra resistance and tissue pressure are zero. The model retains your tube, device and position. The test rig may differ. Your main configuration stays unchanged.':
+   suc?'Read right to left as the outlet pressure falls. Inlet held at '+display(m.proximal/k)+' '+u+'. Height and tilt stay fixed. The dashed line follows the return sweep.':
+   tm?(m.sw?'1 = restricted path, 0 = primary path or no drive.':m.reg?'0 = closed, 1 = initial, 2 = regulated, 3 = relief.':'1 = through-path open, 0 = closed.')+(m.membrane?' Dashed trace estimates fractional opening with τ = '+s.lagMs+' ms, starting from the command at time zero.':'')+' Two seconds at the selected posture.':
+   res?'Device pressure loss divided by nonzero flow. Follow the slider in inlet-pressure order. Several pressures can give the same flow.':'The inlet pressure rises from a closed start, then falls from the final state. Other pressures and posture stay fixed.';
+  const rr=get('Residuals');
+  rr.innerHTML=ref?'<p><b>'+commercial[ref].name+' · flow in mL/min</b></p><table><thead><tr><th>Outlet<br>'+u+'</th><th>Bench</th><th>Model</th><th>Model − bench</th></tr></thead><tbody>'+points.map(p=>{
+   const a=forward.at.get(p.suction);return '<tr><td>'+num(p.suction/k)+'</td><td>'+p.flow.toFixed(1)+' ± '+p.spread.toFixed(1)+'</td><td>'+display(a.q,3)+'</td><td>'+display(a.q-p.flow,3)+'</td></tr>';
+  }).join('')+'</tbody></table><p><a href="https://pubmed.ncbi.nlm.nih.gov/25123252/" target="_blank" rel="noopener">Freimann et al. [10]</a> reported two suction conditions. Differences use the increasing-suction branch and include setup differences. No parameters were fitted. Without an ASD the same rig gave 11.1 ± 0.4 mL/min at '+num(-20/k)+' '+u+' outlet, about '+display(30/11.1/k)+' '+u+'·min/mL across a '+num(30/k)+' '+u+' drive. Tubing alone in this overlay gives '+display(m.tube/k,3)+' '+u+'·min/mL. In your configuration, tubing plus open-valve resistance gives '+display(now.bare/k,3)+' '+u+'·min/mL.</p>':'';
+  const re=Math.max(...[forward,backward].filter(Boolean).flatMap(v=>v.path.map(p=>p.re)));
+  get('Explain').innerHTML=explanation(s);draw();
+  get('Foot').textContent=(m.impossible?geometryWarning(m)+' ':'')+(re>=2000?'Re reaches '+Math.round(re)+'. Laminar assumptions may fail. ':'')+(res&&!forward.path.some(a=>a.q>0)&&!backward.path.some(a=>a.q>0)?'No positive flow. Resistance is undefined throughout. ':'')+(c.g?.clipped?'High ΔP/Q values near zero flow extend above the graph. The slider and CSV retain the values. Axis limit '+num(c.g.ymax)+' '+u+'·min/mL. ':'')+(tm&&m.membrane?'The lag estimate is separate from the flow calculation. ':'')+(!tm?'Coincident branches overlap. Gaps mark jumps or undefined resistance. ':'')+'Illustrative model. Commercial measurements are references only.';
+ }
+ function update(){if(c)refresh(c.s,c.id,c.u,c.k,true)}
+ tabs.forEach(b=>b.onclick=()=>{view=b.dataset.mx;update()});
+ get('Reference').onchange=update;
+ get('Mode').onchange=()=>change('mode',get('Mode').value);
+ get('PulseOn').onclick=()=>change('pulse');
+ get('Edit').onclick=()=>document.getElementById('asdEdit').click();
+ get('Legacy').onclick=()=>change('legacy');
+ slider.oninput=()=>{idx=Number(slider.value);draw()};
+ plot.onclick=event=>{
+  if(!c)return;
+  const b=plot.getBoundingClientRect(),{g,e}=c;
+  const x=g.xmin+((event.clientX-b.left)*w/b.width-g.left)/(g.right-g.left)*(g.xmax-g.xmin);
+  let best=Infinity;
+  e.grid.forEach((v,i)=>{const d=Math.abs(g.fx(e.forward.at.get(v))-x);if(d<best){best=d;idx=i}});draw();
+ };
+ new ResizeObserver(()=>{if(c&&Math.abs(w-get('Frame').clientWidth)>1)draw()}).observe(get('Frame'));
+ get('CSV').onclick=()=>{
+  if(!c)return;
+  const {e,id,u,k}=c,rows=[['release','configuration','mechanism','graph','branch','inlet '+u,'outlet '+u,'time s','flow mL/min','device loss '+u,'device R '+u+'·min/mL','state','state code','estimated fraction','reference only','measured mL/min','reported spread','model minus measured mL/min','Re','geometry feasible','graph setup in base units']];
+  [e.forward,e.backward].filter(Boolean).forEach((t,j)=>t.path.forEach((z,i)=>{
+   const p=j?null:e.points.find(a=>a.suction===z.x);
+   rows.push([release,id,e.s.asdMode,view,c.labels[j],z.p/k,z.out/k,view==='time'?z.x:'',z.q,z.loss===null?'':z.loss/k,z.r===null?'':z.r/k,z.state,z.code,z.lift??'',e.ref?commercial[e.ref].name:'',p?.flow??'',p?.spread??'',p?z.q-p.flow:'',z.re,!e.m.impossible,i||j?'':JSON.stringify(e.input)]);
+  }));
+  download('\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n')+'\r\n','text/csv;charset=utf-8','ShuntLab-ASD-'+view+'.csv');
+ };
+ get('SVG').onclick=()=>{
+  if(!c)return;
+  const {e,id,labels,k,u}=c,g=graph(c,900,Number(slider.value));
+  const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  const title=esc(release+' · '+id+' · '+asdNames[e.s.asdMode]+' · illustrative model');
+  const keys=esc('Solid teal · '+labels[0]+(labels[1]?'     /     Dashed violet · '+labels[1]:'')+(e.ref?'     /     Ochre · '+commercial[e.ref].short+' [10]':''));
+  const sub=esc(e.ref?'Reference setup · inlet '+display(10/k)+' '+u+', horizontal, zero DP and tissue pressure · Freimann et al. (2014)':
+    view==='time'&&e.m.membrane?'Estimated opening only · τ = '+e.s.lagMs+' ms. No feedback to flow.':
+    g.clipped?'High ΔP/Q near zero flow · axis limit '+num(g.ymax)+' '+u+'·min/mL · Educational simulation':'Educational simulation · no commercial calibration');
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="940" height="445" viewBox="0 0 940 445" font-family="Arial,sans-serif"><rect width="940" height="445" fill="white"/><g fill="#183653"><text x="20" y="29" font-size="18">'+title+'</text><text x="20" y="53" font-size="15">'+keys+'</text><g transform="translate(20 73)">'+g.svg+'</g><text x="20" y="397" font-size="14">'+sub+'</text><text x="20" y="423" font-size="14">Developed with Dr Ganesalingam Narenthiran · g_narenthiran@hotmail.com · First released 13 December 2026</text></g></svg>';
+  download(svg,'image/svg+xml;charset=utf-8','ShuntLab-ASD-'+view+'.svg');
+ };
+ return refresh;
+}
+
+return {mountDynamics,experiment,graph,describe};
+})();
 const mod_app=(()=>{
+const {mountDynamics,describe}=mod_dynamics;
 const {mountASD}=mod_asd;
 const {definition,termButton}=mod_terms;
 const {mountBench}=mod_devices;
-const {distinct,openRange,horizontalOpening,startCase,bactiseal,monteCarlo,iapPredictiveSD,iapPostures,usesRegression,iapLabel,devices,controlRangeFor,profile,configure,permittedAxis,activation,HG,cases,fields,parameters,vpFields,vpActive,motionFields,motionActive,beatSummary,flowScales,simulate,plots,display,flags,geometryWarning,release,inputRange,inputValue,inputText,roundingRisk}=mod_model;
+const {advanced,asdNames,mechanicsFields,distinct,openRange,horizontalOpening,startCase,bactiseal,monteCarlo,iapPredictiveSD,iapPostures,usesRegression,iapLabel,devices,controlRangeFor,profile,configure,permittedAxis,activation,HG,cases,fields,parameters,vpFields,vpActive,motionFields,motionActive,beatSummary,flowScales,simulate,plots,display,flags,geometryWarning,release,inputRange,inputValue,inputText,roundingRisk}=mod_model;
 const {courseDefaults,limits,bmiResponse}=mod_course;
 const {createTrends}=mod_trends;
 const {ris,refs}=mod_references;
@@ -4502,6 +5082,7 @@ for(const [container,keys] of Object.entries({
  pulseFields:['pp','bpm','time'],neckFields:['pillow','erectFlex'],
  refGeometry:['refSpan'],pelvicGeometry:['depth0','depth90','transmission'],vpICP:['icp0','icp90'],vpIAPFields:['iap0','iap90'],
  bodyMass:['bmi'],rises:['icpRise','iapRise','effort'],tilt:['angle'],heightSettings:['span','height'],fixed:['open'],valve:['g0','g90'],axis:['offset'],outletEnd:['dist90'],
+ memFields:['ratio','lagMs'],switchFields:['lowR','addedR','trip','resetPct'],regFields:['stageR','targetQ','plateau','reliefR'],
  asdParams:['asdOpen','asdClose','asdR'],placement:['position'],dropFields:['dropShare'],external:['tissue'],pressures:['prox','dist'],tubing:['ventLen','ventDia','len','dia','mu'],valveR:['extra']
 }))get(container).innerHTML=keys.map(k=>fieldHTML(field(k))).join('');
 for(const id of ['in-offset','sl-offset']){
@@ -4541,9 +5122,29 @@ for(const b of all('[data-tip]'))b.onclick=()=>{
  render();
 };
 $('#align').onclick=()=>{snapshot();states[active].offset=0;render();toast(letter(active)+' · Implant angle set to 0°. <button id="undo">Undo</button>')};
-let benchASD=false;
+let benchASD=false,showDynamics=false;
+$('#mxMode').innerHTML=Object.entries(asdNames).map(([id,n])=>'<option value="'+id+'">'+n+'</option>').join('');
+$('#wasHigh').onchange=e=>{states[active].wasHigh=e.target.checked;render()};
+const refreshDynamics=mountDynamics(download,(what,value)=>{
+ const s=states[active];
+ if(what==='legacy'){showDynamics=false;render();$('#asdStudy').scrollIntoView({block:'center'});return}
+ snapshot();
+ if(what==='mode')s.asdMode=value;
+ else {s.pulse=!s.pulse;if(s.pulse&&!s.pp)s.pp=4}
+ render();
+});
+function openDynamics(){
+ if($('#chartPanel').classList.contains('big'))expand();
+ const s=states[active];snapshot();
+ if(!s.asd){s.asd=true;if(s.asdMode==='ideal')s.asdMode='membrane'}
+ showDynamics=true;benchASD=false;pane('devices');render();
+ $('#mxTitle').focus({preventScroll:true});$('#mech').scrollIntoView({block:'center'});
+}
+
 const refreshASD=mountASD(download);
 function study(view,scroll=true){
+ if(view==='dynamics')return openDynamics();
+ showDynamics=false;
  if($('#chartPanel').classList.contains('big'))expand();
  const s=states[active];
  benchASD=view==='bench';
@@ -4553,7 +5154,10 @@ function study(view,scroll=true){
   pane('devices');
  }
  render();
- if(scroll){$('#asdStudyTitle').focus({preventScroll:true});$('#asdStudy').scrollIntoView({block:'center'})}
+ if(scroll){
+  const dyn=!$('#mech').hidden;
+  $(dyn?'#mxTitle':'#asdStudyTitle').focus({preventScroll:true});$(dyn?'#mech':'#asdStudy').scrollIntoView({block:'center'})
+ }
 }
 $('#asdMode').onchange=e=>study(e.target.value,e.target.value==='bench');
 $('#asdPrior').onchange=e=>{states[active].asdPrior=e.target.checked;render()};
@@ -4641,6 +5245,7 @@ $('#asdEdit').onclick=()=>{
  target.focus({preventScroll:true});target.scrollIntoView({block:'center'});
 };
 function toggleASD(on){
+ showDynamics=false;
  benchASD=false;
  states[active].asd=on;pane('devices');render();
 }
@@ -4657,7 +5262,7 @@ $('#quickASD').onclick=()=>{
  if(states[active].asd)$('#asdControls').scrollIntoView({block:'nearest'});
 };
 $('#scenarios').innerHTML='<div class="menu-label">Replace both configurations</div>'+cases.map((c,i)=>'<button data-scenario="'+i+'">'+c.title+'<small>'+c.subtitle+'</small></button>').join('');
-$('#morePlots').innerHTML='<button data-asd-view="curve">ASD pressure–flow<small>Enable ASD and inspect the model</small></button><button data-asd-view="bench">Commercial ASD profiles<small>Published bench data</small></button><button data-bmi-open>Dynamic ICP vs BMI</button>'+plots.map((p,i)=>i<4?'':'<button data-plot="'+i+'">'+(p.y==='flow'?'Flow vs '+p.label.toLowerCase():p.short)+'</button>').join('');
+$('#morePlots').innerHTML='<button data-asd-view="dynamics">ASD dynamics<small>Suction, resistance and state</small></button><button data-asd-view="curve">ASD pressure–flow<small>Enable ASD and inspect the model</small></button><button data-asd-view="bench">Commercial ASD profiles<small>Published bench data</small></button><button data-bmi-open>Dynamic ICP vs BMI</button>'+plots.map((p,i)=>i<4?'':'<button data-plot="'+i+'">'+(p.y==='flow'?'Flow vs '+p.label.toLowerCase():p.short)+'</button>').join('');
 const controlRange=f=>controlRangeFor(states[active],f);
 function rangeText(f){
  f=controlRange(f);
@@ -4921,7 +5526,7 @@ function card(key,label,value,units,meta){
 }
 function rows(){
  const beats=states.some(s=>s.pulse);
- const vals=states.map(s=>{const m=simulate(s);return {...m,...flowScales(s,m),...(beats?beatSummary(s):{}),qOverF:s.production>0?m.flow/s.production:undefined}});
+ const vals=states.map(s=>{const m=simulate(s);return {...m,pathLoss:m.route&&m.flow?m.passageLoss:undefined,pathResistance:m.route&&m.flow?m.intrinsic:undefined,...flowScales(s,m),...(beats?beatSummary(s):{}),qOverF:s.production>0?m.flow/s.production:undefined}});
  const input=[
   ['Combined opening, neutral supine',unit,...states.map(s=>(s.open+s.g0)/factor)],
   ['Combined opening, neutral erect',unit,...states.map(s=>(s.open+s.g90)/factor)],
@@ -4939,20 +5544,24 @@ function rows(){
   ['Distal pressure linked to tilt','1 = yes',...states.map(s=>+(s.vp||s.distLinked))],
   ['Anti-siphon enabled','1 = yes',...states.map(s=>+s.asd)],
   ...(states.some(s=>s.asd)?[
-   ['Custom diaphragm','1 = yes',...states.map(s=>s.asd?+(s.asdMode==='custom'):null)],
-   ...(states.some(s=>s.asd&&s.asdMode==='custom')?[
-    ...['asdOpen','asdClose','asdR'].map(id=>[field(id).label,unitOf(field(id)),...states.map(s=>s.asd&&s.asdMode==='custom'?s[id]/factor:null)]),
-    ['ASD previously open','1 = yes',...states.map(s=>s.asd&&s.asdMode==='custom'?+s.asdPrior:null)]
+   ['Custom diaphragm','1 = yes',...states.map((s,i)=>s.asd&&!vals[i].route?+(s.asdMode==='custom'):null)],
+   ...(states.some(s=>s.asd&&['custom','membrane'].includes(s.asdMode))?[
+    ...['asdOpen','asdClose','asdR'].map(id=>[field(id).label,unitOf(field(id)),...states.map(s=>s.asd&&['custom','membrane'].includes(s.asdMode)?s[id]/factor:null)]),
+    ['ASD previously open','1 = yes',...states.map(s=>s.asd&&['custom','membrane'].includes(s.asdMode)?+s.asdPrior:null)]
    ]:[]),
-   ['Gravity unit after ASD','1 = yes',...states.map(s=>s.asd&&s.device!=='none'?+s.gravityAfter:null)],
-   ['Independent drop to ASD','1 = yes',...states.map(s=>s.asd?+s.independentDrop:null)],
-   ['Drop to ASD','% of height',...states.map((s,i)=>s.asd?100*vals[i].dropFraction:null)]
+   ...mechanicsFields.filter(f=>states.some(s=>s.asd&&s.asdMode===f.mode)).map(f=>[f.label,unitOf(f),...states.map(s=>s.asd&&s.asdMode===f.mode?s[f.id]/scale(f):null)]),
+   ...(vals.some(v=>v.sw)?[['Previously restricted','1 = yes',...states.map((s,i)=>vals[i].sw?+s.wasHigh:null)]]:[]),
+   ...(states.some((s,i)=>s.asd&&!vals[i].route)?[
+    ['Gravity unit after ASD','1 = yes',...states.map((s,i)=>s.asd&&!vals[i].route&&s.device!=='none'?+s.gravityAfter:null)],
+    ['Independent drop to ASD','1 = yes',...states.map((s,i)=>s.asd&&!vals[i].route?+s.independentDrop:null)],
+    ['Drop to ASD','% of height',...states.map((s,i)=>s.asd&&!vals[i].route?100*vals[i].dropFraction:null)]
+   ]:[])
   ]:[]),
   ...(states.some(s=>s.vp)?vpFields.map(f=>[f.label,unitOf(f),...states.map(s=>vpActive(s,f.id)?s[f.id]/scale(f):null)]):[]),
-  ...fields.map(f=>[f.id==='dist'?'Distal pressure (fixed or supine)':f.label,unitOf(f),...states.map(s=>{
+  ...fields.map(f=>[f.id==='dist'?'Distal pressure (fixed or supine)':f.label,unitOf(f),...states.map((s,i)=>{
    if(s.device==='none'&&f.id==='offset')return null;
    if(s.vp&&['prox','dist','dist90','height','span'].includes(f.id))return null;
-   if((f.id==='dist90'&&!s.distLinked)||(f.id==='height'&&s.linked)||(f.id==='span'&&!s.linked)||(['position','tissue'].includes(f.id)&&!s.asd))return null;
+   if((f.id==='dist90'&&!s.distLinked)||(f.id==='height'&&s.linked)||(f.id==='span'&&!s.linked)||(['position','tissue'].includes(f.id)&&(!s.asd||vals[i].route)))return null;
    return s[f.id]/scale(f)
   })])
  ];
@@ -4979,10 +5588,13 @@ function rows(){
  ['Net drive before ASD',unit,'net',factor],
  ['Flow without ASD','mL/min','free',1],['ASD distance from inlet','cm','distance',1],
  ['Upstream threshold at ASD',unit,'beforeASD',factor],['Vertical drop to ASD','cm','drop',1],['Static margin at ASD',unit,'margin',factor],
- ...(states.some(s=>s.asd&&s.asdMode==='custom')?[
+ ...(states.some(s=>s.asd&&['custom','membrane'].includes(s.asdMode))?[
   ['Open passage flow','mL/min','series',1],['ASD regulating head',unit,'available',factor],
   ['ASD passage loss',unit,'passageLoss',factor],['ASD gate open','1 = yes','asdOpenNow',1]
  ]:[]),
+ ...(vals.some(v=>v.membrane)?[['Suction load',unit,'load',factor],['Static outlet at ASD',unit,'pilot',factor]]:[]),
+ ...(vals.some(v=>v.route)?[['Device path loss',unit,'pathLoss',factor],['Effective device resistance',resUnit(),'pathResistance',factor]]:[]),
+ ...(vals.some(v=>v.sw)?[['Restricted path','1 = active','high',1]]:[]),
  ['Flowing pressure loss at ASD',unit,'asdLoss',factor],
  ['Unallocated static pressure',unit,'unallocated',factor],
  ['Catheter resistance',resUnit(),'tube',factor],['Total open resistance',resUnit(),'total',factor],
@@ -4992,8 +5604,10 @@ function rows(){
  ['Approx. laminar entrance length','cm','entryLength',1],
  ...(states.some(s=>s.vp)?[['Straight-line VP distance','cm','tipSpan',1]]:[]),
  ...(beats?[['Womersley number','','womersley',1],['Inertial time scale','ms','inertiaMs',1],['Inertial ratio ωτ','','inertiaRatio',1]]:[])
- ].map(([label,units,key,k])=>[label,units,...vals.map((v,i)=>(v[key]===undefined||(states[i].device==='none'&&['flexion','valveAngle','verticalAngle'].includes(key))||(key==='hour'&&(v.strain>0||states[i].pulse))||(!states[i].asd&&['distance','beforeASD','drop','margin','available','gateOpen','asdOpenNow','passageLoss'].includes(key))||(key==='asdLoss'&&(!states[i].asd||!v.flow)))?null:v[key]/k)]);
- return {input,output}
+ ].map(([label,units,key,k])=>[label,units,...vals.map((v,i)=>(v[key]===undefined||(['load','pilot'].includes(key)&&!v.membrane)||(key==='high'&&!v.sw)||(v.route&&['distance','beforeASD','drop','margin','available','asdLoss','asdOpenNow','passageLoss','series'].includes(key))||(states[i].device==='none'&&['flexion','valveAngle','verticalAngle'].includes(key))||(key==='hour'&&(v.strain>0||states[i].pulse))||(!states[i].asd&&['distance','beforeASD','drop','margin','available','gateOpen','asdOpenNow','passageLoss'].includes(key))||(key==='asdLoss'&&(!states[i].asd||!v.flow)))?null:v[key]/k)]);
+ // Do not display empty device-specific rows for two series configurations.
+ const used=row=>row.slice(2).some(x=>x!==null);
+ return {input:input.filter(used),output:output.filter(used)}
 }
 function dataTable(data,inputs=false){
  const cell=x=>x===null?'—':inputs?String(x).replaceAll('-','−'):fmt(x);
@@ -5008,7 +5622,7 @@ function deviceSummary(s,m){
    'Nominal rating at '+d.ref+' mL/h used as a threshold. Flow is illustrative.'+
    (d.dp?' The IFU description lists 0, 5 and 10. Figures 21–22 also show 15 cmH₂O.':'');
  }
- const state=!s.asd?'Off':m.net<=0?'No drive':!m.flow?'Closed':m.asdLoss>0?'Limiting':'Open';
+ const state=!s.asd?'Off':m.route?m.pathState:m.net<=0?'No drive':!m.flow?'Closed':m.asdLoss>0?'Limiting':'Open';
  all('[data-angle]').forEach(b=>b.setAttribute('aria-pressed',s.angle===+b.dataset.angle));
  for(const key of ['vp','vals','bmiOn','pulse','retro'])get(key).checked=s[key];
  $('#pulseControls').hidden=$('#pulseSummary').hidden=!s.pulse;
@@ -5102,18 +5716,26 @@ function deviceSummary(s,m){
  $('#headNow').textContent=s.linked?val(m.height)+' cm':'';
  $('#asd').checked=s.asd;
  $('#asdControls').hidden=!s.asd;
- $('#browseASD').hidden=s.asd;
+ $('#browseASD').hidden=$('#exploreMechanics').hidden=s.asd;
  $('#asdMode').value=benchASD?'bench':s.asdMode;
- $('#asdIntro').textContent=s.asd?'The diaphragm responds to pressure relative to surrounding tissue.':'Enable for idealised or custom behaviour. Bench data are available separately.';
- $('#asdModeHint').textContent=benchASD?'Bench comparison only. '+letter(active)+' still uses the '+(m.custom?'custom':'idealised')+' diaphragm below.':m.custom?'Illustrative settings above external pressure. Lowering opening also caps closing.':'No intrinsic threshold or added resistance. The pressure floor equals external pressure.';
+ $('#asdIntro').textContent=!s.asd?'Enable a diaphragm, dual-path switch or flow regulator.':m.route?'The selected mechanism acts in series with the DP valve. Position and tissue pressure do not control this path.':'The diaphragm responds to pressure relative to surrounding tissue.';
+ $('#asdModeHint').textContent=benchASD?'Bench comparison only. '+letter(active)+' still uses '+asdNames[s.asdMode]+'.':advanced(s)?describe(s,m,factor,unit):m.custom?'Illustrative settings above external pressure. Lowering opening also caps closing.':'No intrinsic threshold or added resistance. The pressure floor equals external pressure.';
+ $('#memFields').hidden=!m.membrane;$('#switchFields').hidden=$('#previousPath').hidden=!m.sw;
+ $('#wasHigh').checked=s.wasHigh;$('#regFields').hidden=!m.reg;
+ $('#external').hidden=m.route;
+ $('#asdControls').querySelector('[data-plot="3"]').hidden=m.route;
+ const dyn=s.asd&&!benchASD&&(showDynamics||advanced(s));
+ refreshDynamics(s,letter(active),unit,factor,dyn);
  $('#customASD').hidden=!m.custom;
  $('#asdPrior').checked=s.asdPrior;
- $('#asdPrior').disabled=s.asdOpen===s.asdClose;
- $('#asdGap').textContent='Gap '+fmt((s.asdOpen-s.asdClose)/factor)+' '+unit+'. '+(s.asdOpen===s.asdClose?'No hysteresis.':'This sets the initial state between thresholds. Pulses use repeated cycles.');
- try{refreshASD(s,letter(active),unit,factor,benchASD)}catch(e){console.error(e);$('#asdPlot').innerHTML='';$('#asdValues').textContent='ASD graph unavailable for these settings. '+e.message}
+ $('#asdPrior').disabled=m.opening===m.closing;
+ $('#asdGap').textContent='Gap '+fmt((s.asdOpen-s.asdClose)/factor)+' '+unit+'. '+(m.opening===m.closing?'No hysteresis.':'This sets the initial state between thresholds. Pulses use repeated cycles.');
+ try{if(dyn)refreshASD({...s,asd:false},letter(active),unit,factor,false);else refreshASD(s,letter(active),unit,factor,benchASD)}catch(e){console.error(e);$('#asdPlot').innerHTML='';$('#asdValues').textContent='ASD graph unavailable for these settings. '+e.message}
  $('#gravityAfter').checked=s.gravityAfter;
+ $('#gravityAfter').closest('label').hidden=d.absent||!!d.dp||m.route;
  $('#independentDrop').checked=s.independentDrop;
- $('#dropControls').hidden=!s.independentDrop;
+ $('#deviceOrder').hidden=$('#placement').hidden=$('#placement').nextElementSibling.hidden=$('#independentDrop').closest('label').hidden=$('#locationNow').hidden=m.route;
+ $('#dropControls').hidden=m.route||!s.independentDrop;
  $('#deviceOrder').textContent=(d.absent?'Fixed DP → ASD':s.gravityAfter?'Fixed DP → ASD → gravity':'Fixed DP → gravity → ASD')+' · '+p(m.beforeASD)+' '+unit+' upstream threshold';
  $('#openNow').textContent=d.absent?'Fixed DP at every angle · '+p(s.open)+' '+unit:'Total at '+theta+' · '+p(s.open)+' + '+p(m.gravity)+(Math.abs(p(s.open)+p(m.gravity)-p(m.threshold))>.001?' ≈ ':' = ')+p(m.threshold)+' '+unit;
  $('#locationNow').textContent=val(m.distance)+' cm along tube · '+val(m.drop)+' cm vertical drop from inlet';
@@ -5124,22 +5746,24 @@ function deviceSummary(s,m){
  $('#asdNow').textContent=state;
  $('#quickASD').setAttribute('aria-controls','asdControls');
  $('#quickASD').textContent=s.asd?'Disable ASD':'Enable ASD';
- $('#asdMeta').textContent=s.asd?(m.custom?'Custom · ':'Ideal · ')+val(s.position)+'% · '+val(m.distance)+' cm from inlet · '+(d.absent?'ASD after fixed DP':s.gravityAfter?'ASD before gravity':'ASD after gravity'):'';
+ $('#asdMeta').textContent=s.asd?(m.route?asdNames[s.asdMode]+' · in series with valve':(asdNames[s.asdMode]+' · ')+val(s.position)+'% · '+val(m.distance)+' cm from inlet · '+(d.absent?'ASD after fixed DP':s.gravityAfter?'ASD before gravity':'ASD after gravity')):'';
  $('#asdBalance').hidden=!s.asd;
  $('#asdBalance').textContent='Without ASD, flow would be '+fmt(m.free)+' mL/min. '+
   (m.custom?'Static margin '+fmt(m.margin/factor)+' '+unit+' · '+(!m.valveOpen?'ASD closed with the DP valve. ':m.gateOpen?'ASD gate open. ':'ASD gate closed. ')+'Inlet passage loss '+fmt(m.passageLoss/factor)+' '+unit+'. ':'')+
   (m.net<=0?'There is no forward drive.':m.unallocated>0?'No flow. The remaining '+fmt(m.unallocated/factor)+' '+unit+' cannot be apportioned between closed elements.':
   m.asdLoss>0?'The flowing diaphragm loss is '+fmt(m.asdLoss/factor)+' '+unit+', leaving '+fmt(m.flow*m.total/factor)+' '+unit+' for the series resistances.':'The diaphragm does not limit this flow.');
+ if(m.route)$('#asdBalance').textContent=asdNames[s.asdMode]+' · '+m.pathState+'. Without this device '+fmt(m.free,3)+' mL/min. '+(m.flow>0?'Device pressure loss '+p(m.passageLoss)+' '+unit+'. Effective device resistance '+fmt(m.intrinsic/factor,3)+' '+resUnit()+'.':'Device resistance from ΔP/Q is undefined at zero flow.');
+ if(m.membrane)$('#asdBalance').textContent+=' Suction load '+p(m.load)+' '+unit+'.';
  // Angle guide around the outlet. The marked point is a fraction of the
  // path from the inlet. In manual mode the guide shows orientation only.
  const r=s.angle*Math.PI/180,x=14+67*Math.cos(r),y=79-67*Math.sin(r),f=s.position/100;
  const guide=$('#sketch');
- guide.setAttribute('aria-label','Body angle '+theta+' from horizontal. '+(s.asd?'Diamond at '+val(s.position)+'% from the inlet.':'Anti-siphon off.'));
+ guide.setAttribute('aria-label','Body angle '+theta+' from horizontal. '+(s.asd?(m.route?asdNames[s.asdMode]+' in series.':'Diamond at '+val(s.position)+'% from the inlet.'):'Anti-siphon off.'));
  guide.innerHTML='<g fill="none" stroke="#b4c6d4" stroke-width="1.4" stroke-linecap="round"><path d="M14 12V79H81" stroke-dasharray="3 4"/><path d="M14 12 A67 67 0 0 1 81 79" stroke="#d8e4ee"/>'+
  '<path d="M14 79L42 79A28 28 0 0 0 '+(14+28*Math.cos(r))+' '+(79-28*Math.sin(r))+'Z" fill="currentColor" stroke="none" opacity=".13"/>'+
  '<path d="M14 79L'+x+' '+y+'" stroke="currentColor" stroke-width="5"/>'+
  '<circle cx="14" cy="79" r="5" fill="white" stroke="currentColor" stroke-width="3"/><circle cx="'+x+'" cy="'+y+'" r="7" fill="#234563" stroke="white" stroke-width="2"/>'+
- (s.asd?'<path transform="translate('+(x+(14-x)*f)+' '+(y+(79-y)*f)+')" d="M0 -7L7 0 0 7 -7 0Z" fill="#f9bd51" stroke="#6e4b16" stroke-width="1.5"/>':'')+'</g>';
+ (s.asd&&!m.route?'<path transform="translate('+(x+(14-x)*f)+' '+(y+(79-y)*f)+')" d="M0 -7L7 0 0 7 -7 0Z" fill="#f9bd51" stroke="#6e4b16" stroke-width="1.5"/>':'')+'</g>';
 }
 // One invalid state must never blank the simulator. Report it and keep the
 // controls usable so the user can correct or undo the change.
@@ -5154,13 +5778,13 @@ function results(){
 function resultsCore(){
  const s=states[active],m=simulate(s);
  deviceSummary(s,m);
- $('#comparisonNames').textContent=states.map((v,i)=>letter(i)+' · '+profile(v).name+(v.asd?(v.asdMode==='custom'?' · Custom ASD':' · Ideal ASD'):'')+(v.vp?' · '+iapLabel(v):'')).join('     /     ');
+ $('#comparisonNames').textContent=states.map((v,i)=>letter(i)+' · '+profile(v).name+(v.asd?(' · '+asdNames[v.asdMode]):'')+(v.vp?' · '+iapLabel(v):'')).join('     /     ');
  // Side panels must never leave the result cards stale.
  if(s.device!=='none')try{bench.refresh(s,active)}catch(e){console.error(e)}
- const tag=m.net<=0?(m.net===0?'At threshold':'Valve closed'):m.unallocated>0?'ASD closed':m.asdLoss>0?'ASD limiting':'Valve open';
+ const tag=m.route?m.pathState:m.net<=0?(m.net===0?'At threshold':'Valve closed'):m.unallocated>0?'ASD closed':m.asdLoss>0?'ASD limiting':'Valve open';
  $('#metrics').innerHTML=card('flow',s.pulse?'Flow now':'Flow rate',fmt(m.flow),'mL/min',(s.pulse?'<span>At '+fmt(s.time,3)+' s</span>':m.strain>0?'<span>Strain snapshot</span>':'<span>'+fmt(m.hour,1)+' mL/h</span>')+(s.production>0?'<span title="Flow ÷ CSF production">· '+fmt(m.flow/s.production,1)+'× production</span>':''))+
  card('gauge',s.asd?'Drive before ASD':'Net driving pressure',fmt(m.net/factor),unit,'<span class="status '+(m.flow>0?'':'closed')+'">'+tag+'</span>')+
- card('res','Open resistance',fmt(m.total/factor),resUnit(),m.custom?'Includes ASD '+fmt(m.intrinsic/factor):s.extra?'Tube '+fmt(m.tube/factor)+' + valve '+fmt(s.extra/factor):'Catheter only');
+ card('res',m.route?'Series resistance':'Open resistance',fmt(m.total/factor),resUnit(),m.route?(m.flow>0?'Effective at this flow':'Initial path') :m.custom?'Includes ASD '+fmt(m.intrinsic/factor):s.extra?'Tube '+fmt(m.tube/factor)+' + valve '+fmt(s.extra/factor):'Catheter only');
  $('#mobileResult').innerHTML='<div><b class="dot '+(active?'b':'a')+'"></b> '+letter(active)+' &nbsp; <strong>'+fmt(m.flow)+'</strong> mL/min</div><div>ΔP<sub>'+(s.asd?'pre-ASD':'net')+'</sub> &nbsp;<strong>'+fmt(m.net/factor)+'</strong> '+unit+'</div>';
  const warnings=[];
  states.forEach((v,i)=>{
@@ -5173,7 +5797,7 @@ function resultsCore(){
   else if(v.vp&&v.bmiOn&&v.bmi!==25)warnings.push(letter(i)+' · BMI is an illustrative pressure adjustment. The same numerical slope in both positions remains unvalidated.');
   if(v.g90<v.g0)warnings.push(letter(i)+' · The upright setting is below the supine setting. This inverse response is hypothetical.');
   if(o.impossible)warnings.push(letter(i)+' · '+geometryWarning(o)+'. This configuration is a mathematical extrapolation.');
-  if(o.singular&&o.custom)warnings.push(letter(i)+' · Zero upstream resistance. The custom diaphragm can switch abruptly or cycle.');
+  if(o.singular&&o.custom)warnings.push(letter(i)+' · Zero upstream resistance. The '+asdNames[v.asdMode].toLowerCase()+' can switch abruptly or cycle.');
   if(o.singular&&!o.custom)warnings.push(letter(i)+' · At the inlet with zero upstream resistance, the ideal ASD closes at equality and jumps to unrestricted flow above it. Retyping rounded pressures can switch states.');
   if(o.valveAngle>180)warnings.push(letter(i)+' · Beyond 180° from horizontal the model assumes zero additional gravity load. This is an extrapolation.');
   if(v.pulse&&o.re<2000&&beatSummary(v).peakRe>=2000)warnings.push(letter(i)+' · The pulse reaches Re ≥ 2,000. The laminar assumption may fail during part of the beat.');
@@ -5207,8 +5831,8 @@ $('#showMath').onclick=()=>{
   (sc.entryLength?'Approximate laminar entrance length '+fmt(sc.entryLength)+' cm. ':'')+
   (s.pulse?'Womersley number '+fmt(sc.womersley)+' · τ '+fmt(sc.inertiaMs)+' ms · ωτ '+fmt(sc.inertiaRatio)+'. ':'')+
   'These estimates do not change the calculated flow.</p>';
- const asdMath=!s.asd?'':m.custom?(
-  '<h3>Custom diaphragm</h3><p>Opening '+distinct(m.opening/factor,m.closing/factor,fmt).join(' and closing ')+' '+unit+' above tissue pressure. The prior state was '+(m.prior?'open':'closed')+'.</p>'+
+ const asdMath=!s.asd?'':m.route?'<h3>'+asdNames[s.asdMode]+'</h3><p>'+describe(s,m,factor,unit)+'</p><div class="math">'+m.pathState+' · device loss '+p(m.passageLoss)+' '+unit+' · series R '+n(m.total/factor)+' '+resUnit()+'</div>':m.custom?(
+  '<h3>'+asdNames[s.asdMode]+'</h3><p>'+(m.membrane?describe(s,m,factor,unit)+' ':'')+'Opening '+distinct(m.opening/factor,m.closing/factor,fmt).join(' and closing ')+' '+unit+' above tissue pressure. The prior state was '+(m.prior?'open':'closed')+'.</p>'+
   '<div class="math">M = '+p(m.proximal)+' + ('+p(m.drop)+') − '+p(m.beforeASD)+' − ('+p(s.tissue)+') = '+p(m.margin)+' '+unit+
   '<br>M − closing = '+p(m.available)+' '+unit+'<br>Rᵤ = '+n(s.extra/factor)+' + '+upTubeText(s,m,n)+' + '+n(m.intrinsic/factor)+' = '+n(m.upstream/factor)+' '+resUnit()+
   '<br>Open passage = '+n(m.series)+' mL/min</div><p>'+
@@ -5220,7 +5844,7 @@ $('#showMath').onclick=()=>{
  '<h3>Outlet pressure</h3><div class="math">'+(s.distLinked?p(s.dist)+' + ('+p(s.dist90)+' − '+signedTerm(s.dist/factor)+') × sin('+s.angle+'°) = ':'Fixed at ')+p(m.distal)+' '+unit+'</div>')+
  (s.pulse?'<h3>Cardiac variation</h3><div class="math">ICP = '+p(m.meanICP)+' + ('+p(s.pp/2)+') sin(2π × '+s.bpm+' × '+s.time+' / 60) = '+p(m.proximal)+' '+unit+'</div><p>Mean flow over one beat is '+fmt(beatSummary(s).flowMean)+' mL/min. The pressure balance below is for the selected instant.</p>':'')+
  '<h3>Driving pressure before ASD</h3><p>Apply the vertical head once. Subtract the outlet pressure and the active valve threshold'+(m.hysteresis?(m.valveOpen?': the valve is open, so its closing threshold applies':': the valve is closed, so its opening threshold applies'):', here fixed DP plus gravity')+'.</p><div class="math">'+p(m.proximal)+' + ('+p(m.height)+') − ('+p(m.distal)+') − '+(m.hysteresis&&m.valveOpen?p(m.activeThreshold)+' (closing)':p(s.open)+' − '+p(m.gravity))+' = <b>'+p(m.net)+' '+unit+'</b></div>'+
- '<h3>Resistance in series</h3><p>Convert the inputs to metres and Pa·s before applying the Hagen–Poiseuille equation.</p><div class="math">'+(s.ventLen>0?'R<sub>ventricular</sub> = 128 × '+n(s.mu/1000)+' × '+n(s.ventLen/100)+' / (π × '+n(s.ventDia/1000)+'⁴) = '+n(m.tubeVent/factor)+' '+resUnit()+'<br>R<sub>distal</sub> = 128 × '+n(s.mu/1000)+' × '+n(s.len/100)+' / (π × '+n(s.dia/1000)+'⁴) = '+n(m.tubeDistal/factor)+' '+resUnit()+'<br>R<sub>tube</sub> = R<sub>ventricular</sub> + R<sub>distal</sub><br>':'R<sub>tube</sub> = 128 × '+n(s.mu/1000)+' × '+n(s.len/100)+' / (π × '+n(s.dia/1000)+'⁴)<br>')+'= '+(m.tube*98.0665*6e7).toExponential(5)+' Pa·s/m³<br>= '+n(m.tube/factor)+' '+resUnit()+'<br>R<sub>total</sub> = '+n(m.tube/factor)+' + '+n(s.extra/factor)+(m.custom?' + '+n(m.intrinsic/factor)+' (ASD)':'')+' = <b>'+n(m.total/factor)+' '+resUnit()+'</b></div>'+
+ '<h3>Resistance in series</h3><p>Convert the inputs to metres and Pa·s before applying the Hagen–Poiseuille equation.</p><div class="math">'+(s.ventLen>0?'R<sub>ventricular</sub> = 128 × '+n(s.mu/1000)+' × '+n(s.ventLen/100)+' / (π × '+n(s.ventDia/1000)+'⁴) = '+n(m.tubeVent/factor)+' '+resUnit()+'<br>R<sub>distal</sub> = 128 × '+n(s.mu/1000)+' × '+n(s.len/100)+' / (π × '+n(s.dia/1000)+'⁴) = '+n(m.tubeDistal/factor)+' '+resUnit()+'<br>R<sub>tube</sub> = R<sub>ventricular</sub> + R<sub>distal</sub><br>':'R<sub>tube</sub> = 128 × '+n(s.mu/1000)+' × '+n(s.len/100)+' / (π × '+n(s.dia/1000)+'⁴)<br>')+'= '+(m.tube*98.0665*6e7).toExponential(5)+' Pa·s/m³<br>= '+n(m.tube/factor)+' '+resUnit()+'<br>R<sub>total</sub> = '+n(m.tube/factor)+' + '+n(s.extra/factor)+(m.custom||m.route?' + '+n(m.intrinsic/factor)+' ('+(m.reg&&m.flow>0?'effective ASD':'ASD')+')':'')+' = <b>'+n(m.total/factor)+' '+resUnit()+'</b></div>'+
  '<h3>Flow without ASD</h3><div class="math">Q₀ = max(0, '+n(m.net/factor)+') / '+n(m.bare/factor)+' = '+n(m.free)+' mL/min</div>'+asdMath+'<div class="math">Q = <b>'+n(m.flow)+' mL/min</b>'+(s.pulse||m.strain>0?' · snapshot':' ≈ '+fmt(m.hour,1)+' mL/h')+'</div><p>The catheter pressure loss Q × R<sub>tube</sub> is '+p(m.tubeLoss)+' '+unit+'. '+(m.net<=0?'The ideal valve blocks reverse flow.':'The additional resistive loss through the valve is '+p(m.valveLoss)+' '+unit+'.')+'</p>'+scales+'<p class="note">Displayed values are rounded. Hourly equivalents require constant pressures and are omitted during strain or pulsation.</p><a href="#evidence">View model assumptions</a>');
 };
 // Upstream tube resistance as computed: the length fraction for one tube, or the
@@ -5242,14 +5866,15 @@ function route(){
  if(id==='simulator')render();
  if(id==='course')trends.refresh();
  if(id==='teach')teaching.refresh();
- if(id==='simulator'&&inDynamic())toChart();
+ if(id==='simulator'&&location.hash==='#asd-dynamics')requestAnimationFrame(()=>$('#mech').scrollIntoView({block:'center'}));
+ else if(id==='simulator'&&inDynamic())toChart();
  else if(id==='simulator'&&['#asd','#asd-profiles'].includes(location.hash)&&!$('#asdStudy').hidden)requestAnimationFrame(()=>$('#asdStudy').scrollIntoView({block:'center'}));
  else window.scrollTo(0,0);
 }
 function scenario(i){
  const choice=cases[i],target=plots.findIndex(p=>p.id===choice?.plot);
  if(!choice||target<0)return toast('This scenario has no matching plot. Choose another scenario.');
- benchASD=false;states=cloneCase(i);active=0;visible=[true,true];plot=target;
+ showDynamics=false;benchASD=false;states=cloneCase(i);active=0;visible=[true,true];plot=target;
  Object.assign(bmiView,{dynamic:!!choice.dynamic,timed:false,metric:'flow',minutes:30});
  pane(choice.pane);
  if(location.hash&&location.hash!=='#simulator')location.hash='simulator';
@@ -5389,15 +6014,20 @@ window.addEventListener('hashchange',route);
 new ResizeObserver(()=>{if(!$('#simulator').hidden)chart()}).observe($('#graph'));
 // Only an initial link to the worked example loads the preset. In-page
 // navigation and browser Back preserve the user's edits to A and B.
+if(location.hash==='#asd-dynamics'){
+ Object.assign(states[0],{device:'none',g0:0,g90:0,angle:0,open:5,prox:12,dist:0,tissue:2,position:20,asd:true,asdMode:'membrane',asdPrior:false,pulse:true,pp:6,time:0,linked:false,height:0});
+ showDynamics=true;pane('devices');
+}
 if(['#asd','#asd-profiles'].includes(location.hash)){
  const i=cases.findIndex(c=>c.diaphragm);
  states=cloneCase(i);plot=1;benchASD=location.hash==='#asd-profiles';pane('devices');
 }
 if(location.hash==='#bmi'){
  const i=cases.findIndex(c=>c.dynamic);
- benchASD=false;states=cloneCase(i);plot=bmiPlot;bmiView.dynamic=true;pane(cases[i].pane);
+ showDynamics=false;benchASD=false;states=cloneCase(i);plot=bmiPlot;bmiView.dynamic=true;pane(cases[i].pane);
 }
 route();
+
 
 return {};
 })();
